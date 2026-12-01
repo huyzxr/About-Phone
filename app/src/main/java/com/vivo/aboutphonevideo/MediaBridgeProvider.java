@@ -17,7 +17,9 @@ public class MediaBridgeProvider extends ContentProvider {
     public static final String KEY_LAST_HOOK_OS = "last_hook_os";
     public static final Uri URI_CONFIG = Uri.parse("content://com.vivo.aboutphonevideo.provider");
     public static final Uri URI_CARD_VIDEO = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_video");
+    public static final Uri URI_CARD_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_image");
     public static final Uri URI_BG_VIDEO = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_video");
+    public static final Uri URI_BG_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_image");
 
     @Override
     public boolean onCreate() {
@@ -49,13 +51,17 @@ public class MediaBridgeProvider extends ContentProvider {
         String path = uri.getPath();
         if ("/card_video".equals(path)) {
             target = ConfigStore.getCardVideoFile(ctx);
+        } else if ("/card_image".equals(path)) {
+            target = ConfigStore.getCardImageFile(ctx);
         } else if ("/bg_video".equals(path)) {
             target = ConfigStore.getBgVideoFile(ctx);
+        } else if ("/bg_image".equals(path)) {
+            target = ConfigStore.getBgImageFile(ctx);
         } else {
             throw new FileNotFoundException("Unknown URI: " + uri);
         }
         if (!target.exists() || target.length() == 0) {
-            throw new FileNotFoundException("Video not configured: " + target.getName());
+            throw new FileNotFoundException("Media not configured: " + target.getName());
         }
         return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY);
     }
@@ -67,6 +73,10 @@ public class MediaBridgeProvider extends ContentProvider {
 
     @Override
     public String getType(Uri uri) {
+        String path = uri != null ? uri.getPath() : null;
+        if ("/card_image".equals(path) || "/bg_image".equals(path)) {
+            return "image/jpeg";
+        }
         return "video/mp4";
     }
 

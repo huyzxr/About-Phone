@@ -3,8 +3,10 @@ package com.vivo.aboutphonevideo;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ImageDecoder;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
@@ -36,6 +38,9 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final int REQ_PICK_CARD_VIDEO = 1001;
     private static final int REQ_PICK_BG_VIDEO = 1002;
+    private static final int REQ_PICK_CARD_IMAGE = 1003;
+    private static final int REQ_PICK_BG_IMAGE = 1004;
+
     private static final String KEY_APP_LANG = "app_lang";
     private static final String LANG_EN = "en";
     private static final String LANG_VI = "vi";
@@ -56,7 +61,6 @@ public class MainActivity extends Activity {
 
     /**
      * Hooked by HookEntry when module is active in LSPosed.
-     * Uses non-constant evaluation so ART/compiler will not inline it.
      */
     public boolean isModuleActive() {
         return Boolean.FALSE.equals(Boolean.TRUE);
@@ -69,7 +73,7 @@ public class MainActivity extends Activity {
         this.isVi = LANG_VI.equals(sp.getString(KEY_APP_LANG, LANG_EN));
         setupEdgeToEdge();
         setContentView(buildLiquidGlassUi());
-        refreshVideoStatuses();
+        refreshMediaStatuses();
     }
 
     private String t(String en, String vi) {
@@ -135,37 +139,50 @@ public class MainActivity extends Activity {
         // Top Card: Module Activation Status + Force Stop Settings button
         content.addView(createModuleStatusCard(sp), cardLayoutParams());
 
-        // Card 1: About Phone Image Video
+        // Card 1: About Phone Image / Video
         LinearLayout card1 = createGlassCard();
         card1.addView(createCardTitle(t(
-                "About Phone Image Video",
-                "Video ảnh thẻ Giới thiệu điện thoại")));
+                "About Phone Image / Video",
+                "Ảnh / Video thẻ Giới thiệu điện thoại")));
         card1.addView(createCardDesc(t(
-                "Replaces the stock OriginOS 5 / 6 banner with a looping video.",
-                "Thay thế ảnh biểu ngữ OriginOS 5 / 6 mặc định bằng video lặp lại.")));
+                "Replaces the stock OriginOS 5 / 6 banner with a looping video or custom image (supports crop & rotate).",
+                "Thay thế ảnh biểu ngữ OriginOS 5 / 6 mặc định bằng video lặp lại hoặc ảnh tùy chỉnh (hỗ trợ cắt & xoay).")));
 
         card1.addView(createSwitchRow(
-                t("Enable card video", "Bật video ảnh thẻ"),
+                t("Enable card media", "Bật ảnh / video thẻ"),
                 sp.getBoolean(ConfigStore.KEY_CARD_ENABLED, true),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_CARD_ENABLED, checked).apply()));
 
         cardStatusText = createStatusChip();
         card1.addView(cardStatusText);
 
-        LinearLayout cardBtnRow = new LinearLayout(this);
-        cardBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        cardBtnRow.setPadding(0, dp(10), 0, dp(12));
-        cardBtnRow.addView(createPillButton(
+        LinearLayout cardPickRow = new LinearLayout(this);
+        cardPickRow.setOrientation(LinearLayout.HORIZONTAL);
+        cardPickRow.setPadding(0, dp(10), 0, dp(8));
+        cardPickRow.addView(createPillButton(
                 t("Pick Video", "Chọn video"),
                 "#4E8CFF",
-                v -> pickVideo(REQ_PICK_CARD_VIDEO)));
-        View spacer1 = new View(this);
-        cardBtnRow.addView(spacer1, new LinearLayout.LayoutParams(dp(10), 1));
-        cardBtnRow.addView(createPillButton(
+                v -> pickMedia(REQ_PICK_CARD_VIDEO, "video/*")));
+        cardPickRow.addView(hSpacer(8));
+        cardPickRow.addView(createPillButton(
+                t("Pick Image", "Chọn ảnh"),
+                "#18A8B8",
+                v -> pickMedia(REQ_PICK_CARD_IMAGE, "image/*")));
+        card1.addView(cardPickRow);
+
+        LinearLayout cardEditRow = new LinearLayout(this);
+        cardEditRow.setOrientation(LinearLayout.HORIZONTAL);
+        cardEditRow.setPadding(0, 0, 0, dp(12));
+        cardEditRow.addView(createPillButton(
+                t("Crop & Rotate", "Cắt & Xoay"),
+                "#3B5BDB",
+                v -> openEditor(true)));
+        cardEditRow.addView(hSpacer(8));
+        cardEditRow.addView(createPillButton(
                 t("Clear", "Xóa"),
                 "#33FFFFFF",
-                v -> clearVideo(true)));
-        card1.addView(cardBtnRow);
+                v -> clearMedia(true)));
+        card1.addView(cardEditRow);
 
         card1.addView(createSwitchRow(
                 t("Mute card video", "Tắt tiếng video ảnh thẻ"),
@@ -188,37 +205,50 @@ public class MainActivity extends Activity {
 
         content.addView(card1, cardLayoutParams());
 
-        // Card 2: About Phone Background Video
+        // Card 2: About Phone Background Image / Video
         LinearLayout card2 = createGlassCard();
         card2.addView(createCardTitle(t(
-                "About Phone Background Video",
-                "Video nền Giới thiệu điện thoại")));
+                "About Phone Background",
+                "Hình nền Giới thiệu điện thoại")));
         card2.addView(createCardDesc(t(
-                "Plays a full-screen looping video behind the About Phone page with readable dim & glass cards.",
-                "Phát video lặp lại toàn màn hình phía sau trang Giới thiệu điện thoại với lớp phủ tối và thẻ kính dễ đọc.")));
+                "Displays a full-screen looping video or custom photo behind the About Phone page with readable dim & glass cards.",
+                "Hiển thị video lặp lại hoặc ảnh toàn màn hình phía sau trang Giới thiệu điện thoại với lớp phủ tối và thẻ kính dễ đọc.")));
 
         card2.addView(createSwitchRow(
-                t("Enable background video", "Bật video nền"),
+                t("Enable background media", "Bật ảnh / video nền"),
                 sp.getBoolean(ConfigStore.KEY_BG_ENABLED, true),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_BG_ENABLED, checked).apply()));
 
         bgStatusText = createStatusChip();
         card2.addView(bgStatusText);
 
-        LinearLayout bgBtnRow = new LinearLayout(this);
-        bgBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        bgBtnRow.setPadding(0, dp(10), 0, dp(12));
-        bgBtnRow.addView(createPillButton(
+        LinearLayout bgPickRow = new LinearLayout(this);
+        bgPickRow.setOrientation(LinearLayout.HORIZONTAL);
+        bgPickRow.setPadding(0, dp(10), 0, dp(8));
+        bgPickRow.addView(createPillButton(
                 t("Pick Video", "Chọn video"),
                 "#8B6BFF",
-                v -> pickVideo(REQ_PICK_BG_VIDEO)));
-        View spacer2 = new View(this);
-        bgBtnRow.addView(spacer2, new LinearLayout.LayoutParams(dp(10), 1));
-        bgBtnRow.addView(createPillButton(
+                v -> pickMedia(REQ_PICK_BG_VIDEO, "video/*")));
+        bgPickRow.addView(hSpacer(8));
+        bgPickRow.addView(createPillButton(
+                t("Pick Image", "Chọn ảnh"),
+                "#B85CD6",
+                v -> pickMedia(REQ_PICK_BG_IMAGE, "image/*")));
+        card2.addView(bgPickRow);
+
+        LinearLayout bgEditRow = new LinearLayout(this);
+        bgEditRow.setOrientation(LinearLayout.HORIZONTAL);
+        bgEditRow.setPadding(0, 0, 0, dp(12));
+        bgEditRow.addView(createPillButton(
+                t("Crop & Rotate", "Cắt & Xoay"),
+                "#6741D9",
+                v -> openEditor(false)));
+        bgEditRow.addView(hSpacer(8));
+        bgEditRow.addView(createPillButton(
                 t("Clear", "Xóa"),
                 "#33FFFFFF",
-                v -> clearVideo(false)));
-        card2.addView(bgBtnRow);
+                v -> clearMedia(false)));
+        card2.addView(bgEditRow);
 
         card2.addView(createSwitchRow(
                 t("Mute background video", "Tắt tiếng video nền"),
@@ -253,10 +283,10 @@ public class MainActivity extends Activity {
         card3.addView(createCardTitle(t("How to Apply", "Hướng dẫn áp dụng")));
         card3.addView(createCardDesc(t(
                 "1. Enable this module in LSPosed and select System Settings (com.android.settings).\n"
-                        + "2. Pick your Card Video and/or Background Video above.\n"
+                        + "2. Pick a Video or Image for Card and/or Background, then Crop & Rotate as desired.\n"
                         + "3. Tap Force Stop Settings at the top, then open Settings \u2192 About phone.",
                 "1. Bật mô-đun này trong LSPosed và chọn Cài đặt hệ thống (com.android.settings).\n"
-                        + "2. Chọn Video ảnh thẻ và/hoặc Video nền ở phía trên.\n"
+                        + "2. Chọn Video hoặc Ảnh cho Thẻ và/hoặc Nền, sau đó Cắt & Xoay theo ý muốn.\n"
                         + "3. Nhấn Buộc dừng Cài đặt ở đầu ứng dụng rồi mở Cài đặt \u2192 Giới thiệu về điện thoại.")));
         content.addView(card3, cardLayoutParams());
 
@@ -265,7 +295,7 @@ public class MainActivity extends Activity {
         card4.addView(createCardTitle(t("About App", "Giới thiệu ứng dụng")));
 
         TextView appMeta = new TextView(this);
-        appMeta.setText("About Phone Video \u2022 v2.0.1 (OS5 & OS6)");
+        appMeta.setText("About Phone Video \u2022 v2.1.0 (OS5 & OS6)");
         appMeta.setTextColor(Color.parseColor("#8CF0B6"));
         appMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         appMeta.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -273,9 +303,9 @@ public class MainActivity extends Activity {
         card4.addView(appMeta);
 
         card4.addView(createCardDesc(t(
-                "About Phone Video is a lightweight LSPosed module supporting both OriginOS 5 and OriginOS 6. It replaces the About Phone banner image with a looping video and adds a full-screen ambient video background.\n\n"
+                "About Phone Video is a lightweight LSPosed module supporting both OriginOS 5 and OriginOS 6. Customize your About Phone banner & full-screen background with Videos or Images, complete with built-in Crop & Rotate.\n\n"
                         + "Maintained & localized by huyzxr.",
-                "About Phone Video là mô-đun LSPosed gọn nhẹ hỗ trợ cả OriginOS 5 và OriginOS 6, giúp thay thế ảnh biểu ngữ Giới thiệu điện thoại bằng video lặp lại và thêm hình nền video toàn màn hình.\n\n"
+                "About Phone Video là mô-đun LSPosed gọn nhẹ hỗ trợ cả OriginOS 5 và OriginOS 6. Tùy biến ảnh thẻ & hình nền toàn màn hình trang Giới thiệu điện thoại bằng Video hoặc Ảnh, tích hợp sẵn trình Cắt & Xoay.\n\n"
                         + "Phát triển & Việt hóa bởi huyzxr.")));
 
         TextView repoChip = createStatusChip();
@@ -299,6 +329,31 @@ public class MainActivity extends Activity {
         return root;
     }
 
+    private View hSpacer(int dpWidth) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(dpWidth), 1));
+        return v;
+    }
+
+    private void openEditor(boolean isCard) {
+        boolean has = isCard ? ConfigStore.hasCardMedia(this) : ConfigStore.hasBgMedia(this);
+        if (!has) {
+            Toast.makeText(
+                    this,
+                    t("Pick a video or image first", "Hãy chọn video hoặc ảnh trước"),
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        MediaEditorDialog.show(this, isCard, isVi, () -> {
+            refreshMediaStatuses();
+            Toast.makeText(
+                    this,
+                    t("Crop & rotate saved \u2014 tap Force Stop Settings to apply",
+                            "Đã lưu cắt & xoay \u2014 nhấn Buộc dừng Cài đặt để áp dụng"),
+                    Toast.LENGTH_LONG).show();
+        });
+    }
+
     private LinearLayout createModuleStatusCard(SharedPreferences sp) {
         boolean active = isModuleActive();
         String lastOs = sp.getString(MediaBridgeProvider.KEY_LAST_HOOK_OS, "");
@@ -319,7 +374,6 @@ public class MainActivity extends Activity {
         }
         card.setBackground(bg);
 
-        // Status header row with glowing indicator dot
         LinearLayout headerRow = new LinearLayout(this);
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -371,17 +425,13 @@ public class MainActivity extends Activity {
         desc.setPadding(0, dp(6), 0, dp(12));
         card.addView(desc);
 
-        // Action buttons row: Force Stop Settings + Open Settings App Info
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
         actionRow.addView(createPillButton(
                 t("Force Stop Settings", "Buộc dừng Cài đặt"),
                 "#E85D5D",
                 v -> forceStopSettings()));
-
-        View gap = new View(this);
-        actionRow.addView(gap, new LinearLayout.LayoutParams(dp(10), 1));
-
+        actionRow.addView(hSpacer(10));
         actionRow.addView(createPillButton(
                 t("App Info", "Thông tin Cài đặt"),
                 "#33FFFFFF",
@@ -488,22 +538,24 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void pickVideo(int requestCode) {
+    private void pickMedia(int requestCode, String mimeType) {
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("video/*");
+        intent.setType(mimeType);
         startActivityForResult(intent, requestCode);
     }
 
-    private void clearVideo(boolean isCard) {
-        File f = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
-        if (f.exists()) {
-            f.delete();
-        }
-        refreshVideoStatuses();
+    private void clearMedia(boolean isCard) {
+        File vf = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
+        File imf = isCard ? ConfigStore.getCardImageFile(this) : ConfigStore.getBgImageFile(this);
+        if (vf.exists()) vf.delete();
+        if (imf.exists()) imf.delete();
+        SharedPreferences sp = ConfigStore.prefs(this);
+        ConfigStore.resetTransform(sp, isCard);
+        refreshMediaStatuses();
         String msg = isCard
-                ? t("Card video cleared", "Đã xóa video ảnh thẻ")
-                : t("Background video cleared", "Đã xóa video nền");
+                ? t("Card media cleared", "Đã xóa ảnh / video thẻ")
+                : t("Background media cleared", "Đã xóa ảnh / video nền");
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
@@ -513,58 +565,99 @@ public class MainActivity extends Activity {
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
-        Uri uri = data.getData();
-        boolean isCard = (requestCode == REQ_PICK_CARD_VIDEO);
-        File dst = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
+        final Uri uri = data.getData();
+        final boolean isCard = (requestCode == REQ_PICK_CARD_VIDEO || requestCode == REQ_PICK_CARD_IMAGE);
+        final boolean isImage = (requestCode == REQ_PICK_CARD_IMAGE || requestCode == REQ_PICK_BG_IMAGE);
 
         new Thread(() -> {
-            try (InputStream in = getContentResolver().openInputStream(uri);
-                 FileOutputStream out = new FileOutputStream(dst)) {
-                if (in == null) {
-                    throw new IllegalStateException(t("Cannot open video stream", "Không thể mở luồng video"));
+            try {
+                if (isImage) {
+                    File dst = isCard ? ConfigStore.getCardImageFile(this) : ConfigStore.getBgImageFile(this);
+                    File oldVideo = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
+                    saveImageNormalized(uri, dst);
+                    if (oldVideo.exists()) oldVideo.delete();
+                } else {
+                    File dst = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
+                    File oldImg = isCard ? ConfigStore.getCardImageFile(this) : ConfigStore.getBgImageFile(this);
+                    try (InputStream in = getContentResolver().openInputStream(uri);
+                         FileOutputStream out = new FileOutputStream(dst)) {
+                        if (in == null) {
+                            throw new IllegalStateException(t("Cannot open stream", "Không thể mở tệp"));
+                        }
+                        byte[] buf = new byte[16384];
+                        int n;
+                        while ((n = in.read(buf)) > 0) {
+                            out.write(buf, 0, n);
+                        }
+                        out.flush();
+                    }
+                    if (oldImg.exists()) oldImg.delete();
                 }
-                byte[] buf = new byte[16384];
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                }
-                out.flush();
+
+                SharedPreferences sp = ConfigStore.prefs(this);
+                sp.edit().putString(
+                        isCard ? ConfigStore.KEY_CARD_MEDIA_TYPE : ConfigStore.KEY_BG_MEDIA_TYPE,
+                        isImage ? ConfigStore.MEDIA_IMAGE : ConfigStore.MEDIA_VIDEO
+                ).apply();
+                ConfigStore.resetTransform(sp, isCard);
+
                 runOnUiThread(() -> {
-                    refreshVideoStatuses();
-                    String prefix = isCard
-                            ? t("Card video saved", "Đã lưu video ảnh thẻ")
-                            : t("Background video saved", "Đã lưu video nền");
-                    String suffix = t(
-                            " \u2014 tap Force Stop Settings to apply",
-                            " \u2014 nhấn Buộc dừng Cài đặt để áp dụng");
-                    Toast.makeText(this, prefix + suffix, Toast.LENGTH_LONG).show();
+                    refreshMediaStatuses();
+                    // Open Crop & Rotate editor immediately so user can frame & rotate
+                    openEditor(isCard);
                 });
             } catch (Throwable tErr) {
                 runOnUiThread(() -> Toast.makeText(
                         this,
-                        t("Copy failed: ", "Sao chép thất bại: ") + tErr.getMessage(),
+                        t("Import failed: ", "Nhập tệp thất bại: ") + tErr.getMessage(),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
     }
 
-    private void refreshVideoStatuses() {
-        File card = ConfigStore.getCardVideoFile(this);
-        if (card.exists() && card.length() > 0L) {
-            cardStatusText.setText(t("Selected: ", "Đã chọn: ") + formatSize(card.length()));
-            cardStatusText.setTextColor(Color.parseColor("#8CF0B6"));
-        } else {
-            cardStatusText.setText(t("No card video selected", "Chưa chọn video ảnh thẻ"));
-            cardStatusText.setTextColor(Color.parseColor("#9FB0CF"));
+    private void saveImageNormalized(Uri uri, File dst) throws Exception {
+        ImageDecoder.Source source = ImageDecoder.createSource(getContentResolver(), uri);
+        Bitmap bmp = ImageDecoder.decodeBitmap(source, (decoder, info, src) -> {
+            int w = info.getSize().getWidth();
+            int h = info.getSize().getHeight();
+            int maxDim = 2160;
+            if (w > maxDim || h > maxDim) {
+                float scale = Math.min((float) maxDim / w, (float) maxDim / h);
+                decoder.setTargetSize(Math.max(1, Math.round(w * scale)), Math.max(1, Math.round(h * scale)));
+            }
+            decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+        });
+        try (FileOutputStream out = new FileOutputStream(dst)) {
+            bmp.compress(Bitmap.CompressFormat.JPEG, 92, out);
+            out.flush();
+        } finally {
+            bmp.recycle();
         }
+    }
 
-        File bg = ConfigStore.getBgVideoFile(this);
-        if (bg.exists() && bg.length() > 0L) {
-            bgStatusText.setText(t("Selected: ", "Đã chọn: ") + formatSize(bg.length()));
-            bgStatusText.setTextColor(Color.parseColor("#8CF0B6"));
+    private void refreshMediaStatuses() {
+        updateStatusChip(cardStatusText, true);
+        updateStatusChip(bgStatusText, false);
+    }
+
+    private void updateStatusChip(TextView tv, boolean isCard) {
+        SharedPreferences sp = ConfigStore.prefs(this);
+        File activeFile = ConfigStore.getActiveMediaFile(this, isCard);
+        if (activeFile.exists() && activeFile.length() > 0L) {
+            String type = ConfigStore.getMediaType(this, isCard);
+            String typeLabel = ConfigStore.MEDIA_IMAGE.equals(type)
+                    ? t("Image", "Ảnh")
+                    : t("Video", "Video");
+            int rot = sp.getInt(isCard ? ConfigStore.KEY_CARD_ROTATION : ConfigStore.KEY_BG_ROTATION, 0);
+            float zoom = sp.getFloat(isCard ? ConfigStore.KEY_CARD_ZOOM : ConfigStore.KEY_BG_ZOOM, 1.0f);
+            tv.setText(String.format(Locale.US, "%s \u2022 %s \u2022 %d\u00B0 \u2022 %.2fx",
+                    typeLabel, formatSize(activeFile.length()), rot, zoom));
+            tv.setTextColor(Color.parseColor("#8CF0B6"));
         } else {
-            bgStatusText.setText(t("No background video selected", "Chưa chọn video nền"));
-            bgStatusText.setTextColor(Color.parseColor("#9FB0CF"));
+            tv.setText(isCard
+                    ? t("No card video or image selected", "Chưa chọn ảnh / video thẻ")
+                    : t("No background video or image selected", "Chưa chọn ảnh / video nền"));
+            tv.setTextColor(Color.parseColor("#9FB0CF"));
         }
     }
 
@@ -628,10 +721,10 @@ public class MainActivity extends Activity {
         btn.setText(label);
         btn.setAllCaps(false);
         btn.setTextColor(Color.WHITE);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        btn.setPadding(dp(18), dp(8), dp(18), dp(8));
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        btn.setPadding(dp(16), dp(8), dp(16), dp(8));
         GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(24));
+        gd.setCornerRadius(dp(22));
         gd.setColor(Color.parseColor(hexColor));
         btn.setBackground(gd);
         btn.setOnClickListener(listener);

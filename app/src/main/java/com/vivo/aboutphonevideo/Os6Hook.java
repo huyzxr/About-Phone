@@ -50,8 +50,8 @@ public class Os6Hook {
     private final Set<Drawable> romDrawables = Collections.newSetFromMap(new WeakHashMap<>());
     private volatile boolean romIdsResolved = false;
 
-    private WeakReference<VideoSurfaceView> activeCardVideo = new WeakReference<>(null);
-    private WeakReference<VideoSurfaceView> activeBgVideo = new WeakReference<>(null);
+    private WeakReference<MediaHostView> activeCardVideo = new WeakReference<>(null);
+    private WeakReference<MediaHostView> activeBgVideo = new WeakReference<>(null);
     private WeakReference<View> activeBgLayer = new WeakReference<>(null);
 
     public void init(XC_LoadPackage.LoadPackageParam lpparam) {
@@ -193,11 +193,11 @@ public class Os6Hook {
         XposedBridge.hookAllMethods(fragClass, "onResume", new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
-                VideoSurfaceView card = activeCardVideo.get();
+                MediaHostView card = activeCardVideo.get();
                 if (card != null) {
                     card.resumePlayback();
                 }
-                VideoSurfaceView bg = activeBgVideo.get();
+                MediaHostView bg = activeBgVideo.get();
                 if (bg != null) {
                     bg.resumePlayback();
                 }
@@ -206,11 +206,11 @@ public class Os6Hook {
         XposedBridge.hookAllMethods(fragClass, "onPause", new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                VideoSurfaceView card = activeCardVideo.get();
+                MediaHostView card = activeCardVideo.get();
                 if (card != null) {
                     card.pausePlayback();
                 }
-                VideoSurfaceView bg = activeBgVideo.get();
+                MediaHostView bg = activeBgVideo.get();
                 if (bg != null) {
                     bg.pausePlayback();
                 }
@@ -220,7 +220,7 @@ public class Os6Hook {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
                 cleanupBackgroundLayer();
-                VideoSurfaceView card = activeCardVideo.get();
+                MediaHostView card = activeCardVideo.get();
                 if (card != null) {
                     card.releasePlayer();
                     activeCardVideo = new WeakReference<>(null);
@@ -308,11 +308,7 @@ public class Os6Hook {
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerPx);
             }
         });
-        VideoSurfaceView videoView = new VideoSurfaceView(
-                ctx,
-                MediaBridgeProvider.URI_CARD_VIDEO,
-                cfg.getBoolean(ConfigStore.KEY_CARD_MUTED, true),
-                cfg.getInt(ConfigStore.KEY_CARD_VOLUME, 60));
+        MediaHostView videoView = new MediaHostView(ctx, true, cfg);
         wrapper.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
 
         int index = parent.indexOfChild(target);
@@ -449,11 +445,7 @@ public class Os6Hook {
         window.setBackgroundDrawable(new ColorDrawable(0));
         FrameLayout bgLayer = new FrameLayout(activity);
         bgLayer.setTag(TAG_BG_LAYER);
-        VideoSurfaceView bgVideo = new VideoSurfaceView(
-                activity,
-                MediaBridgeProvider.URI_BG_VIDEO,
-                cfg.getBoolean(ConfigStore.KEY_BG_MUTED, true),
-                cfg.getInt(ConfigStore.KEY_BG_VOLUME, 40));
+        MediaHostView bgVideo = new MediaHostView(activity, false, cfg);
         bgLayer.addView(bgVideo, new FrameLayout.LayoutParams(-1, -1));
         int dimPercent = Math.max(0, Math.min(85, cfg.getInt(ConfigStore.KEY_BG_DIM_ALPHA, 35)));
         View scrim = new View(activity);
@@ -510,7 +502,7 @@ public class Os6Hook {
     }
 
     private void cleanupBackgroundLayer() {
-        VideoSurfaceView bg = this.activeBgVideo.get();
+        MediaHostView bg = this.activeBgVideo.get();
         if (bg != null) {
             bg.releasePlayer();
             this.activeBgVideo = new WeakReference<>(null);

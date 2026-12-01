@@ -2,7 +2,6 @@ package com.vivo.aboutphonevideo;
 
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
-import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
@@ -12,26 +11,70 @@ import android.view.TextureView;
 
 import de.robv.android.xposed.XposedBridge;
 
+import java.io.File;
+
 public class VideoSurfaceView extends TextureView implements TextureView.SurfaceTextureListener {
     private MediaPlayer mediaPlayer;
     private final boolean muted;
     private boolean prepared;
     private Surface surface;
     private int videoHeight;
-    private final Uri videoUri;
     private int videoWidth;
+    private final Uri videoUri;
+    private final File videoFile;
     private final float volume;
 
+    private int rotation;
+    private float zoom;
+    private float offsetX;
+    private float offsetY;
+
     public VideoSurfaceView(Context context, Uri videoUri, boolean muted, int volumePercent) {
+        this(context, videoUri, null, muted, volumePercent, 0, 1.0f, 0.0f, 0.0f);
+    }
+
+    public VideoSurfaceView(Context context, Uri videoUri, boolean muted, int volumePercent,
+                            int rotation, float zoom, float offsetX, float offsetY) {
+        this(context, videoUri, null, muted, volumePercent, rotation, zoom, offsetX, offsetY);
+    }
+
+    public VideoSurfaceView(Context context, File videoFile, boolean muted, int volumePercent,
+                            int rotation, float zoom, float offsetX, float offsetY) {
+        this(context, null, videoFile, muted, volumePercent, rotation, zoom, offsetX, offsetY);
+    }
+
+    private VideoSurfaceView(Context context, Uri videoUri, File videoFile, boolean muted, int volumePercent,
+                             int rotation, float zoom, float offsetX, float offsetY) {
         super(context);
         this.videoWidth = 0;
         this.videoHeight = 0;
         this.prepared = false;
         this.videoUri = videoUri;
+        this.videoFile = videoFile;
         this.muted = muted;
         this.volume = Math.max(0.0f, Math.min(1.0f, volumePercent / 100.0f));
+        this.rotation = TransformMath.normalizeRotation(rotation);
+        this.zoom = TransformMath.clampZoom(zoom);
+        this.offsetX = TransformMath.clampOffset(offsetX);
+        this.offsetY = TransformMath.clampOffset(offsetY);
         setOpaque(false);
         setSurfaceTextureListener(this);
+    }
+
+    public void setTransformParams(int rotation, float zoom, float offsetX, float offsetY) {
+        this.rotation = TransformMath.normalizeRotation(rotation);
+        this.zoom = TransformMath.clampZoom(zoom);
+        this.offsetX = TransformMath.clampOffset(offsetX);
+        this.offsetY = TransformMath.clampOffset(offsetY);
+        updateCenterCropTransform(getWidth(), getHeight());
+    }
+
+    public int getContentWidth() {
+        return this.videoWidth;
+    }
+
+    public int getContentHeight() {
+        return this.videoHeight;
     }
 
     @Override
@@ -98,16 +141,24 @@ public class VideoSurfaceView extends TextureView implements TextureView.Surface
         releasePlayer();
         AssetFileDescriptor afd = null;
         try {
-            afd = getContext().getContentResolver().openAssetFileDescriptor(this.videoUri, "r");
-            if (afd == null) {
-                return;
-            }
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
                     .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
                     .build());
-            mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            if (this.videoFile != null) {
+                mp.setDataSource(this.videoFile.getAbsolutePath());
+            } else if (this.videoUri != null) {
+                afd = getContext().getContentResolver().openAssetFileDescriptor(this.videoUri, "r");
+                if (afd == null) {
+                    mp.release();
+                    return;
+                }
+                mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+            } else {
+                mp.release();
+                return;
+            }
             this.surface = new Surface(st);
             mp.setSurface(this.surface);
             mp.setLooping(true);
@@ -132,7 +183,10 @@ public class VideoSurfaceView extends TextureView implements TextureView.Surface
             mp.prepareAsync();
             this.mediaPlayer = mp;
         } catch (Throwable t) {
-            XposedBridge.log("[AboutPhoneVideo-OS5] Playback error (" + this.videoUri + "): " + t.getMessage());
+            try {
+                XposedBridge.log("[AboutPhoneVideo] Playback error: " + t.getMessage());
+            } catch (Throwable ignored) {
+            }
             releasePlayer();
         } finally {
             if (afd != null) {
@@ -148,18 +202,9 @@ public class VideoSurfaceView extends TextureView implements TextureView.Surface
         if (viewW <= 0 || viewH <= 0 || this.videoWidth <= 0 || this.videoHeight <= 0) {
             return;
         }
-        float viewRatio = (float) viewW / (float) viewH;
-        float videoRatio = (float) this.videoWidth / (float) this.videoHeight;
-        float scaleX = 1.0f;
-        float scaleY = 1.0f;
-        if (videoRatio > viewRatio) {
-            scaleX = videoRatio / viewRatio;
-        } else {
-            scaleY = viewRatio / videoRatio;
-        }
-        Matrix matrix = new Matrix();
-        matrix.setScale(scaleX, scaleY, viewW / 2.0f, viewH / 2.0f);
-        setTransform(matrix);
+        setTransform(TransformMath.buildTextureMatrix(
+                viewW, viewH, this.videoWidth, this.videoHeight,
+                this.rotation, this.zoom, this.offsetX, this.offsetY));
     }
 
     @Override

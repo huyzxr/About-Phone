@@ -36,8 +36,8 @@ public class Os5Hook {
     private static final String TAG_BG_LAYER = "apv_os5_bg_video_layer";
     private static final String TAG_CARD_OVERLAY = "apv_os5_card_video_overlay";
 
-    private WeakReference<VideoSurfaceView> activeCardVideo = new WeakReference<>(null);
-    private WeakReference<VideoSurfaceView> activeBgVideo = new WeakReference<>(null);
+    private WeakReference<MediaHostView> activeCardVideo = new WeakReference<>(null);
+    private WeakReference<MediaHostView> activeBgVideo = new WeakReference<>(null);
     private WeakReference<View> activeBgLayer = new WeakReference<>(null);
 
     public void init(XC_LoadPackage.LoadPackageParam lpparam) {
@@ -91,11 +91,11 @@ public class Os5Hook {
             XposedBridge.hookAllMethods(fragRom15, "onResume", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
-                    VideoSurfaceView card = activeCardVideo.get();
+                    MediaHostView card = activeCardVideo.get();
                     if (card != null) {
                         card.resumePlayback();
                     }
-                    VideoSurfaceView bg = activeBgVideo.get();
+                    MediaHostView bg = activeBgVideo.get();
                     if (bg != null) {
                         bg.resumePlayback();
                     }
@@ -114,11 +114,11 @@ public class Os5Hook {
             XposedBridge.hookAllMethods(fragRom13, "onPause", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
-                    VideoSurfaceView card = activeCardVideo.get();
+                    MediaHostView card = activeCardVideo.get();
                     if (card != null) {
                         card.pausePlayback();
                     }
-                    VideoSurfaceView bg = activeBgVideo.get();
+                    MediaHostView bg = activeBgVideo.get();
                     if (bg != null) {
                         bg.pausePlayback();
                     }
@@ -251,11 +251,7 @@ public class Os5Hook {
             }
         });
 
-        VideoSurfaceView videoView = new VideoSurfaceView(
-                ctx,
-                MediaBridgeProvider.URI_CARD_VIDEO,
-                cfg.getBoolean(ConfigStore.KEY_CARD_MUTED, true),
-                cfg.getInt(ConfigStore.KEY_CARD_VOLUME, 60));
+        MediaHostView videoView = new MediaHostView(ctx, true, cfg);
         wrapper.addView(videoView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -298,11 +294,7 @@ public class Os5Hook {
         FrameLayout bgLayer = new FrameLayout(activity);
         bgLayer.setTag(TAG_BG_LAYER);
 
-        VideoSurfaceView bgVideo = new VideoSurfaceView(
-                activity,
-                MediaBridgeProvider.URI_BG_VIDEO,
-                cfg.getBoolean(ConfigStore.KEY_BG_MUTED, true),
-                cfg.getInt(ConfigStore.KEY_BG_VOLUME, 40));
+        MediaHostView bgVideo = new MediaHostView(activity, false, cfg);
         bgLayer.addView(bgVideo, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -396,7 +388,7 @@ public class Os5Hook {
     }
 
     private void cleanupAll() {
-        VideoSurfaceView bg = this.activeBgVideo.get();
+        MediaHostView bg = this.activeBgVideo.get();
         if (bg != null) {
             bg.releasePlayer();
             this.activeBgVideo = new WeakReference<>(null);
@@ -406,7 +398,7 @@ public class Os5Hook {
             ((ViewGroup) layer.getParent()).removeView(layer);
             this.activeBgLayer = new WeakReference<>(null);
         }
-        VideoSurfaceView card = this.activeCardVideo.get();
+        MediaHostView card = this.activeCardVideo.get();
         if (card != null) {
             card.releasePlayer();
             this.activeCardVideo = new WeakReference<>(null);

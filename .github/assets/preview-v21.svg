@@ -1,0 +1,275 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 760" width="1160" height="760">
+  <defs>
+    <radialGradient id="pOrb1" cx="20%" cy="16%" r="55%">
+      <stop offset="0%" stop-color="#3E7EFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#3E7EFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pOrb2" cx="85%" cy="44%" r="50%">
+      <stop offset="0%" stop-color="#9254FF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#9254FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pOrb3" cx="30%" cy="88%" r="55%">
+      <stop offset="0%" stop-color="#1CC6D6" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#1CC6D6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cropArt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1A3263"/>
+      <stop offset="45%" stop-color="#4E8CFF"/>
+      <stop offset="100%" stop-color="#8B6BFF"/>
+    </linearGradient>
+    <clipPath id="phoneL"><rect x="30" y="24" width="346" height="712" rx="34"/></clipPath>
+    <clipPath id="phoneM"><rect x="407" y="14" width="346" height="732" rx="34"/></clipPath>
+    <clipPath id="phoneR"><rect x="784" y="24" width="346" height="712" rx="34"/></clipPath>
+    <clipPath id="cropClip"><rect x="435" y="130" width="290" height="200" rx="18"/></clipPath>
+  </defs>
+
+  <rect width="1160" height="760" rx="26" fill="#060A14"/>
+
+  <!-- ================= PHONE 1 (LEFT): ENGLISH UI ================= -->
+  <g clip-path="url(#phoneL)">
+    <rect x="30" y="24" width="346" height="712" fill="#0A0F1F"/>
+    <rect x="30" y="24" width="346" height="712" fill="url(#pOrb1)"/>
+    <rect x="30" y="24" width="346" height="712" fill="url(#pOrb2)"/>
+    <rect x="30" y="24" width="346" height="712" fill="url(#pOrb3)"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+      <text x="54" y="48" fill="#E2ECFF" font-size="10.5" font-weight="600">01:36</text>
+      <circle cx="203" cy="43" r="5.5" fill="#050811"/>
+      <text x="352" y="48" fill="#E2ECFF" font-size="10" font-weight="600" text-anchor="end">5G  92%</text>
+
+      <text x="50" y="82" fill="#FFFFFF" font-size="20" font-weight="700">About Phone Video</text>
+      <text x="50" y="99" fill="#B8C7E8" font-size="10">OriginOS 5 &amp; 6 • Companion module for Vivo Tool</text>
+
+      <text x="50" y="126" fill="#D9E4FA" font-size="11.5" font-weight="500">Language</text>
+      <rect x="206" y="109" width="150" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
+      <rect x="210" y="112" width="68" height="20" rx="10" fill="#4E8CFF"/>
+      <text x="244" y="126" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">English</text>
+      <text x="316" y="126" fill="#B8C7E8" font-size="10" text-anchor="middle">Tiếng Việt</text>
+
+      <!-- Module Active Card -->
+      <rect x="48" y="146" width="310" height="96" rx="18" fill="#48D189" fill-opacity="0.18" stroke="#8CF0B6" stroke-opacity="0.52" stroke-width="1"/>
+      <circle cx="67" cy="166" r="4.5" fill="#4ADE80"/>
+      <text x="79" y="170" fill="#FFFFFF" font-size="13" font-weight="700">Module Active</text>
+      <text x="62" y="187" fill="#D3F9E3" font-size="9.5">LSPosed hooked • OriginOS 6 mode detected</text>
+      <rect x="62" y="200" width="132" height="28" rx="14" fill="#E85D5D"/>
+      <text x="128" y="218" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Force Stop Settings</text>
+      <rect x="202" y="200" width="76" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="240" y="218" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">App Info</text>
+
+      <!-- Card 1: Card Image / Video -->
+      <rect x="48" y="254" width="310" height="196" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="62" y="276" fill="#FFFFFF" font-size="13" font-weight="700">About Phone Image / Video</text>
+      <text x="62" y="291" fill="#B6C5E2" font-size="9.5">Video or custom image with Crop &amp; Rotate.</text>
+      <text x="62" y="311" fill="#FFFFFF" font-size="11">Enable card media</text>
+      <rect x="312" y="299" width="32" height="16" rx="8" fill="#4E8CFF"/>
+      <circle cx="336" cy="307" r="6" fill="#FFFFFF"/>
+      <rect x="62" y="322" width="282" height="21" rx="10.5" fill="#000000" fill-opacity="0.22"/>
+      <text x="72" y="336" fill="#8CF0B6" font-size="9.5">Image • 1.24 MB • 90° • 1.35x</text>
+
+      <!-- Row 1: Pick Video + Pick Image -->
+      <rect x="62" y="351" width="90" height="26" rx="13" fill="#4E8CFF"/>
+      <text x="107" y="368" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Pick Video</text>
+      <rect x="160" y="351" width="90" height="26" rx="13" fill="#18A8B8"/>
+      <text x="205" y="368" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Pick Image</text>
+
+      <!-- Row 2: Crop & Rotate + Clear -->
+      <rect x="62" y="384" width="106" height="26" rx="13" fill="#3B5BDB"/>
+      <text x="115" y="401" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Crop &amp; Rotate</text>
+      <rect x="176" y="384" width="64" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="208" y="401" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Clear</text>
+
+      <text x="62" y="428" fill="#D9E4FA" font-size="10">Corner radius</text>
+      <text x="344" y="428" fill="#FFFFFF" font-size="10" text-anchor="end">18dp</text>
+      <rect x="62" y="434" width="282" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="62" y="434" width="141" height="4" rx="2" fill="#4E8CFF"/>
+
+      <!-- Card 2: Background -->
+      <rect x="48" y="462" width="310" height="162" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="62" y="484" fill="#FFFFFF" font-size="13" font-weight="700">About Phone Background</text>
+      <text x="62" y="499" fill="#B6C5E2" font-size="9.5">Full-screen looping video or photo background.</text>
+      <rect x="62" y="510" width="90" height="25" rx="12.5" fill="#8B6BFF"/>
+      <text x="107" y="526" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Pick Video</text>
+      <rect x="160" y="510" width="90" height="25" rx="12.5" fill="#B85CD6"/>
+      <text x="205" y="526" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Pick Image</text>
+      <rect x="62" y="542" width="106" height="25" rx="12.5" fill="#6741D9"/>
+      <text x="115" y="558" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Crop &amp; Rotate</text>
+      <rect x="176" y="542" width="64" height="25" rx="12.5" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="208" y="558" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Clear</text>
+      <text x="62" y="586" fill="#D9E4FA" font-size="10">Dark scrim dim</text>
+      <text x="344" y="586" fill="#FFFFFF" font-size="10" text-anchor="end">35%</text>
+      <rect x="62" y="592" width="282" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="62" y="592" width="116" height="4" rx="2" fill="#8B6BFF"/>
+
+      <!-- About Footer -->
+      <rect x="48" y="636" width="310" height="76" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="62" y="657" fill="#FFFFFF" font-size="12.5" font-weight="700">About App</text>
+      <text x="62" y="673" fill="#8CF0B6" font-size="10" font-weight="700">About Phone Video • v2.1.0 (OS5 &amp; OS6)</text>
+      <text x="62" y="692" fill="#B8D4FF" font-size="9.5">github.com/huyzxr</text>
+      <rect x="252" y="674" width="92" height="24" rx="12" fill="#4E8CFF"/>
+      <text x="298" y="689" fill="#FFFFFF" font-size="9.5" font-weight="600" text-anchor="middle">Open GitHub</text>
+
+      <rect x="158" y="724" width="90" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.35"/>
+    </g>
+  </g>
+  <rect x="30" y="24" width="346" height="712" rx="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- ================= PHONE 2 (CENTER): CROP & ROTATE EDITOR ================= -->
+  <g clip-path="url(#phoneM)">
+    <rect x="407" y="14" width="346" height="732" fill="#0A0F1F"/>
+    <rect x="407" y="14" width="346" height="732" fill="url(#pOrb1)"/>
+    <rect x="407" y="14" width="346" height="732" fill="url(#pOrb2)"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+      <text x="431" y="40" fill="#E2ECFF" font-size="10.5" font-weight="600">01:36</text>
+      <circle cx="580" cy="35" r="5.5" fill="#050811"/>
+      <text x="729" y="40" fill="#E2ECFF" font-size="10" font-weight="600" text-anchor="end">5G  92%</text>
+
+      <text x="431" y="76" fill="#FFFFFF" font-size="17" font-weight="700">Crop &amp; Rotate — Card Media</text>
+      <text x="431" y="96" fill="#9FB0CF" font-size="10.5">Drag to pan • Pinch or slider to zoom • Rotate 90°</text>
+
+      <!-- Live Crop Frame (Card Ratio with 3x3 Grid) -->
+      <g clip-path="url(#cropClip)">
+        <rect x="435" y="130" width="290" height="200" fill="url(#cropArt)"/>
+        <!-- Stylized scene artwork inside crop frame -->
+        <circle cx="635" cy="185" r="58" fill="#8CF0B6" fill-opacity="0.28"/>
+        <circle cx="510" cy="280" r="95" fill="#0A0F1F" fill-opacity="0.45"/>
+        <path d="M435,280 Q520,210 610,255 T725,220 L725,330 L435,330 Z" fill="#0A0F1F" fill-opacity="0.55"/>
+        <polygon points="564,205 564,255 608,230" fill="#FFFFFF" fill-opacity="0.88"/>
+        <!-- 3x3 Rule-of-Thirds Grid -->
+        <g stroke="#FFFFFF" stroke-opacity="0.42" stroke-width="1">
+          <line x1="531" y1="130" x2="531" y2="330"/>
+          <line x1="628" y1="130" x2="628" y2="330"/>
+          <line x1="435" y1="196" x2="725" y2="196"/>
+          <line x1="435" y1="263" x2="725" y2="263"/>
+        </g>
+      </g>
+      <rect x="435" y="130" width="290" height="200" rx="18" fill="none" stroke="#8CF0B6" stroke-opacity="0.85" stroke-width="2"/>
+
+      <!-- Secondary Background Crop Mini Illustration -->
+      <rect x="435" y="346" width="290" height="96" rx="16" fill="#FFFFFF" fill-opacity="0.08" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+      <text x="451" y="368" fill="#FFFFFF" font-size="11.5" font-weight="700">Live Real-Time Matrix Transform</text>
+      <text x="451" y="387" fill="#B8C7E8" font-size="10">• Works instantly on both Videos &amp; Photos</text>
+      <text x="451" y="404" fill="#B8C7E8" font-size="10">• Zero quality loss — no slow video re-encoding</text>
+      <text x="451" y="421" fill="#B8C7E8" font-size="10">• Re-editable anytime with exact pixel match</text>
+
+      <!-- Live Angle & Zoom Badge -->
+      <text x="580" y="482" fill="#8CF0B6" font-size="14" font-weight="700" text-anchor="middle">90°  •  1.35x</text>
+
+      <!-- Zoom Slider -->
+      <text x="435" y="518" fill="#D9E4FA" font-size="12" font-weight="500">Zoom</text>
+      <rect x="484" y="512" width="240" height="5" rx="2.5" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="484" y="512" width="84" height="5" rx="2.5" fill="#4E8CFF"/>
+      <circle cx="568" cy="514.5" r="7" fill="#FFFFFF"/>
+
+      <!-- Rotate & Reset Controls -->
+      <rect x="435" y="550" width="90" height="38" rx="19" fill="#2A395F"/>
+      <text x="480" y="573" fill="#FFFFFF" font-size="12" font-weight="600" text-anchor="middle">⟲ -90°</text>
+
+      <rect x="535" y="550" width="90" height="38" rx="19" fill="#2A395F"/>
+      <text x="580" y="573" fill="#FFFFFF" font-size="12" font-weight="600" text-anchor="middle">⟳ +90°</text>
+
+      <rect x="635" y="550" width="90" height="38" rx="19" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="680" y="573" fill="#FFFFFF" font-size="12" font-weight="600" text-anchor="middle">Reset</text>
+
+      <!-- Cancel & Save Controls -->
+      <rect x="435" y="612" width="138" height="42" rx="21" fill="#FFFFFF" fill-opacity="0.18"/>
+      <text x="504" y="638" fill="#FFFFFF" font-size="13" font-weight="600" text-anchor="middle">Cancel</text>
+
+      <rect x="587" y="612" width="138" height="42" rx="21" fill="#4E8CFF"/>
+      <text x="656" y="638" fill="#FFFFFF" font-size="13" font-weight="700" text-anchor="middle">Save</text>
+
+      <!-- Highlight pill -->
+      <rect x="498" y="680" width="164" height="24" rx="12" fill="#8CF0B6" fill-opacity="0.16" stroke="#8CF0B6" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="580" y="696" fill="#8CF0B6" font-size="10" font-weight="700" text-anchor="middle">NEW IN v2.1.0</text>
+
+      <rect x="535" y="732" width="90" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.35"/>
+    </g>
+  </g>
+  <rect x="407" y="14" width="346" height="732" rx="34" fill="none" stroke="#8CF0B6" stroke-opacity="0.45" stroke-width="2"/>
+
+  <!-- ================= PHONE 3 (RIGHT): VIETNAMESE UI ================= -->
+  <g clip-path="url(#phoneR)">
+    <rect x="784" y="24" width="346" height="712" fill="#0A0F1F"/>
+    <rect x="784" y="24" width="346" height="712" fill="url(#pOrb1)"/>
+    <rect x="784" y="24" width="346" height="712" fill="url(#pOrb2)"/>
+    <rect x="784" y="24" width="346" height="712" fill="url(#pOrb3)"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+      <text x="808" y="48" fill="#E2ECFF" font-size="10.5" font-weight="600">01:36</text>
+      <circle cx="957" cy="43" r="5.5" fill="#050811"/>
+      <text x="1106" y="48" fill="#E2ECFF" font-size="10" font-weight="600" text-anchor="end">5G  92%</text>
+
+      <text x="804" y="82" fill="#FFFFFF" font-size="20" font-weight="700">About Phone Video</text>
+      <text x="804" y="99" fill="#B8C7E8" font-size="10">OriginOS 5 &amp; 6 • Mô-đun bổ trợ cho Vivo Tool</text>
+
+      <text x="804" y="126" fill="#D9E4FA" font-size="11.5" font-weight="500">Ngôn ngữ</text>
+      <rect x="960" y="109" width="150" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
+      <text x="996" y="126" fill="#B8C7E8" font-size="10" text-anchor="middle">English</text>
+      <rect x="1032" y="112" width="74" height="20" rx="10" fill="#4E8CFF"/>
+      <text x="1069" y="126" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">Tiếng Việt</text>
+
+      <!-- Module Active Card -->
+      <rect x="802" y="146" width="310" height="96" rx="18" fill="#48D189" fill-opacity="0.18" stroke="#8CF0B6" stroke-opacity="0.52" stroke-width="1"/>
+      <circle cx="821" cy="166" r="4.5" fill="#4ADE80"/>
+      <text x="833" y="170" fill="#FFFFFF" font-size="13" font-weight="700">Mô-đun đã kích hoạt</text>
+      <text x="816" y="187" fill="#D3F9E3" font-size="9.5">LSPosed đang hoạt động • Đã nhận diện OriginOS 5</text>
+      <rect x="816" y="200" width="132" height="28" rx="14" fill="#E85D5D"/>
+      <text x="882" y="218" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Buộc dừng Cài đặt</text>
+      <rect x="956" y="200" width="112" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="1012" y="218" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Thông tin Cài đặt</text>
+
+      <!-- Card 1: Card Image / Video -->
+      <rect x="802" y="254" width="310" height="196" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="816" y="276" fill="#FFFFFF" font-size="13" font-weight="700">Ảnh / Video thẻ Giới thiệu điện thoại</text>
+      <text x="816" y="291" fill="#B6C5E2" font-size="9.5">Video hoặc ảnh tùy chỉnh kèm Cắt &amp; Xoay.</text>
+      <text x="816" y="311" fill="#FFFFFF" font-size="11">Bật ảnh / video thẻ</text>
+      <rect x="1066" y="299" width="32" height="16" rx="8" fill="#4E8CFF"/>
+      <circle cx="1090" cy="307" r="6" fill="#FFFFFF"/>
+      <rect x="816" y="322" width="282" height="21" rx="10.5" fill="#000000" fill-opacity="0.22"/>
+      <text x="826" y="336" fill="#8CF0B6" font-size="9.5">Ảnh • 1.24 MB • 90° • 1.35x</text>
+
+      <rect x="816" y="351" width="90" height="26" rx="13" fill="#4E8CFF"/>
+      <text x="861" y="368" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Chọn video</text>
+      <rect x="914" y="351" width="90" height="26" rx="13" fill="#18A8B8"/>
+      <text x="959" y="368" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Chọn ảnh</text>
+
+      <rect x="816" y="384" width="106" height="26" rx="13" fill="#3B5BDB"/>
+      <text x="869" y="401" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Cắt &amp; Xoay</text>
+      <rect x="930" y="384" width="64" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="962" y="401" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Xóa</text>
+
+      <text x="816" y="428" fill="#D9E4FA" font-size="10">Bo góc</text>
+      <text x="1098" y="428" fill="#FFFFFF" font-size="10" text-anchor="end">18dp</text>
+      <rect x="816" y="434" width="282" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="816" y="434" width="141" height="4" rx="2" fill="#4E8CFF"/>
+
+      <!-- Card 2: Background -->
+      <rect x="802" y="462" width="310" height="162" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="816" y="484" fill="#FFFFFF" font-size="13" font-weight="700">Hình nền Giới thiệu điện thoại</text>
+      <text x="816" y="499" fill="#B6C5E2" font-size="9.5">Phát video nền hoặc ảnh toàn màn hình.</text>
+      <rect x="816" y="510" width="90" height="25" rx="12.5" fill="#8B6BFF"/>
+      <text x="861" y="526" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chọn video</text>
+      <rect x="914" y="510" width="90" height="25" rx="12.5" fill="#B85CD6"/>
+      <text x="959" y="526" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Chọn ảnh</text>
+      <rect x="816" y="542" width="106" height="25" rx="12.5" fill="#6741D9"/>
+      <text x="869" y="558" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Cắt &amp; Xoay</text>
+      <rect x="930" y="542" width="64" height="25" rx="12.5" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="962" y="558" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Xóa</text>
+      <text x="816" y="586" fill="#D9E4FA" font-size="10">Độ tối lớp phủ nền</text>
+      <text x="1098" y="586" fill="#FFFFFF" font-size="10" text-anchor="end">35%</text>
+      <rect x="816" y="592" width="282" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="816" y="592" width="116" height="4" rx="2" fill="#8B6BFF"/>
+
+      <!-- About Footer -->
+      <rect x="802" y="636" width="310" height="76" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="816" y="657" fill="#FFFFFF" font-size="12.5" font-weight="700">Giới thiệu ứng dụng</text>
+      <text x="816" y="673" fill="#8CF0B6" font-size="10" font-weight="700">About Phone Video • v2.1.0 (OS5 &amp; OS6)</text>
+      <text x="816" y="692" fill="#B8D4FF" font-size="9.5">github.com/huyzxr</text>
+      <rect x="1006" y="674" width="92" height="24" rx="12" fill="#4E8CFF"/>
+      <text x="1052" y="689" fill="#FFFFFF" font-size="9.5" font-weight="600" text-anchor="middle">Mở GitHub</text>
+
+      <rect x="912" y="724" width="90" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.35"/>
+    </g>
+  </g>
+  <rect x="784" y="24" width="346" height="712" rx="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+</svg>
