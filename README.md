@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner.svg" width="100%" alt="About Phone Video Banner" />
+<img src=".github/assets/banner-v2.svg" width="100%" alt="About Phone Video Banner" />
 
 <br/>
 
@@ -41,7 +41,7 @@
 ## 🖼️ UI Preview
 
 <div align="center">
-  <img src=".github/assets/preview.svg" width="92%" alt="About Phone Video English and Vietnamese UI Preview" />
+  <img src=".github/assets/preview-v2.svg" width="92%" alt="About Phone Video English and Vietnamese UI Preview" />
   <br/>
   <sub><i>Live LSPosed module status card, 1-tap Force Stop Settings, and instant <b>English</b> / <b>Tiếng Việt</b> switcher</i></sub>
 </div>
@@ -130,8 +130,8 @@
 ```text
 About-Phone-Video/
 ├── .github/assets/
-│   ├── banner.svg                 # Custom Liquid Glass repository banner
-│   └── preview.svg                # Bilingual UI preview mockup
+│   ├── banner-v2.svg              # Custom Liquid Glass repository banner
+│   └── preview-v2.svg             # Bilingual v2.0.1 UI preview mockup
 ├── app/
 │   ├── build.gradle
 │   └── src/main/
