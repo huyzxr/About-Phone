@@ -5,9 +5,9 @@
 <br/>
 
 [![Android](https://img.shields.io/badge/Android-9.0%2B%20(API%2028%2B)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://www.android.com/)
-[![OriginOS](https://img.shields.io/badge/OriginOS-6-4E8CFF?style=for-the-badge)](#)
+[![OriginOS](https://img.shields.io/badge/OriginOS-5%20%26%206-4E8CFF?style=for-the-badge)](#)
 [![LSPosed](https://img.shields.io/badge/LSPosed-API%2082%2B-8B6BFF?style=for-the-badge)](https://github.com/LSPosed/LSPosed)
-[![Version](https://img.shields.io/badge/Version-v1.0.0-0A0F1F?style=for-the-badge)](#download)
+[![Version](https://img.shields.io/badge/Version-v2.0.1-0A0F1F?style=for-the-badge)](#download)
 [![Languages](https://img.shields.io/badge/UI-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-1CC6D6?style=for-the-badge)](#preview)
 
 <p align="center">
@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  A lightweight <b>LSPosed module</b> for <b>OriginOS 6</b> that replaces the <b>About Phone</b> banner image with a looping video and plays a full-screen ambient video background with translucent Liquid Glass info cards.
+  A lightweight unified <b>LSPosed module</b> for <b>OriginOS 5 &amp; OriginOS 6</b> that replaces the <b>About Phone</b> banner image with a looping video and plays a full-screen ambient video background with translucent Liquid Glass styling.
 </p>
 
 <p align="center">
   <a href="https://github.com/huyzxr/About-Phone-Video/releases/latest">
-    <img src="https://img.shields.io/badge/Download_APK-v1.0.0_(69_KB)-4E8CFF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download_APK-v2.0.1_(OS5_%26_OS6)-4E8CFF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
   </a>
   &nbsp;
   <a href="https://github.com/huyzxr/About-Phone-Video/releases">
@@ -43,7 +43,7 @@
 <div align="center">
   <img src=".github/assets/preview.svg" width="92%" alt="About Phone Video English and Vietnamese UI Preview" />
   <br/>
-  <sub><i>Instant in-app language switcher: <b>English</b> (Default) &amp; <b>Tiếng Việt</b> — Liquid Glass dark theme</i></sub>
+  <sub><i>Live LSPosed module status card, 1-tap Force Stop Settings, and instant <b>English</b> / <b>Tiếng Việt</b> switcher</i></sub>
 </div>
 
 ---
@@ -53,21 +53,34 @@
 <table>
   <tr>
     <td width="50%" valign="top">
+      <h3>🔀 Unified OriginOS 5 &amp; 6 Support</h3>
+      <ul>
+        <li>Automatically detects ROM architecture inside <code>com.android.settings</code> with strictly isolated engines:</li>
+        <li><b>OriginOS 5:</b> Dedicated <code>Os5Hook</code> targeting <code>ThemeDeviceFragmentRom15</code> &amp; <code>vv_origin_ocean_card_view</code>.</li>
+        <li><b>OriginOS 6:</b> Preserved <code>Os6Hook</code> targeting <code>VivoAboutPhoneFragment</code> &amp; <code>about_phone_origin_os_rom16</code>.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🟢 Live Module Status &amp; 1-Tap Apply</h3>
+      <ul>
+        <li>Built-in <b>Module Active / Not Active</b> status card right at the top of the app (with detected OriginOS version).</li>
+        <li><b>Force Stop Settings</b> button (uses Root <code>su -c am force-stop com.android.settings</code>, with automatic fallback to Settings App Info).</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <h3>🎬 About Phone Image Video</h3>
       <ul>
-        <li>Replaces the stock <code>about_phone_origin_os_rom16</code> banner with any looping video.</li>
-        <li>Independent <b>Enable / Disable</b> toggle.</li>
-        <li><b>Mute toggle</b> &amp; fine-grained <b>Volume</b> control (0–100%).</li>
-        <li>Adjustable <b>Corner radius</b> (0–36 dp) to match OriginOS card styling.</li>
+        <li>Replaces the stock OriginOS 5 / 6 banner with any looping video.</li>
+        <li>Independent <b>Enable / Disable</b> toggle, <b>Mute</b>, <b>Volume</b> (0–100%), and <b>Corner radius</b> (0–36 dp).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
       <h3>🌌 Full-Screen Background Video</h3>
       <ul>
-        <li>Plays a smooth looping video behind the entire <b>About phone</b> page.</li>
-        <li>Independent <b>Mute</b> &amp; <b>Volume</b> controls (0–100%).</li>
-        <li><b>Dark scrim dim</b> slider (0–85%) for crisp readability on bright videos.</li>
-        <li><b>Info card opacity</b> slider (0–100%) for frosted glass cards.</li>
+        <li>Plays a smooth full-screen looping video behind the entire <b>About phone</b> page.</li>
+        <li>Independent <b>Mute</b> &amp; <b>Volume</b> controls, <b>Dark scrim dim</b> (0–85%), and <b>Info card opacity</b> (0–100%).</li>
       </ul>
     </td>
   </tr>
@@ -75,15 +88,15 @@
     <td width="50%" valign="top">
       <h3>🌐 Built-in Bilingual UI</h3>
       <ul>
-        <li>Defaults to <b>English</b>, with a one-tap glass pill switcher between <b>English</b> and <b>Tiếng Việt</b>.</li>
-        <li>Retains the original <b>About Phone Video</b> branding across all languages.</li>
+        <li>Defaults to <b>English</b> with an instant in-app switcher between <b>English</b> and <b>Tiếng Việt</b>.</li>
+        <li>Retains original <b>About Phone Video</b> branding with a Liquid Glass dark interface.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>⚡ Lightweight &amp; Clean Architecture</h3>
+      <h3>⚡ Lightweight &amp; Pure Android SDK</h3>
       <ul>
-        <li>Zero external UI libraries — pure Android SDK (~69 KB APK).</li>
-        <li>Streams local video files safely into <code>com.android.settings</code> via <code>MediaBridgeProvider</code>.</li>
+        <li>Tiny ~81 KB APK, zero third-party UI bloatware.</li>
+        <li>Streams local video files safely into System Settings via <code>MediaBridgeProvider</code>.</li>
       </ul>
     </td>
   </tr>
@@ -95,18 +108,18 @@
 
 ## 🚀 Installation & Usage
 
-1. **Download** [`AboutPhoneVideo_v1.0.0_huyzxr.apk`](release/AboutPhoneVideo_v1.0.0_huyzxr.apk) (or from the **Releases** tab) and install it.
+1. **Download** [`AboutPhoneVideo_v2.0.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest) (or from `release/`) and install it.
 2. Open **LSPosed Manager** → **Modules** → enable **About Phone Video**.
 3. Select **System Settings** (`com.android.settings`) in the module scope.
-4. Open **About Phone Video**, choose your language (**English** / **Tiếng Việt**), and pick your **Card Video** and/or **Background Video**.
-5. **Force stop Settings** (`com.android.settings`), then open **Settings → About phone** to apply.
+4. Open **About Phone Video** — verify the top status card shows **Module Active**, choose your language (**English** / **Tiếng Việt**), and pick your **Card Video** and/or **Background Video**.
+5. Tap **Force Stop Settings** right at the top of the app, then open **Settings → About phone** to enjoy!
 
 ### ⚙️ Recommended Settings
 
 | Setting | Default | Recommended | Notes |
 | :--- | :---: | :---: | :--- |
 | **Card volume** | `60%` | `0%` (Muted) | Clean, distraction-free system page |
-| **Corner radius** | `18 dp` | `18–24 dp` | Matches OriginOS 6 banner corners |
+| **Corner radius** | `18 dp` | `18–24 dp` | Matches OriginOS 5 & 6 banner corners |
 | **Dark scrim dim** | `35%` | `30–45%` | Improves text contrast on bright clips |
 | **Info card opacity** | `75%` | `65–80%` | Balanced translucent glass effect |
 
@@ -126,13 +139,15 @@ About-Phone-Video/
 │       ├── assets/xposed_init     # Hook entry point
 │       ├── java/com/vivo/aboutphonevideo/
 │       │   ├── ConfigStore.java          # SharedPreferences & video file storage
-│       │   ├── HookEntry.java            # Xposed hooks for VivoAboutPhoneFragment
-│       │   ├── MainActivity.java         # Liquid Glass UI + EN/VI switcher + About card
+│       │   ├── HookEntry.java            # Self-hook + OriginOS 5 / 6 auto-router
+│       │   ├── Os5Hook.java              # Dedicated OriginOS 5 hook (ThemeDeviceFragmentRom15)
+│       │   ├── Os6Hook.java              # Dedicated OriginOS 6 hook (VivoAboutPhoneFragment)
+│       │   ├── MainActivity.java         # Liquid Glass UI + Status + Force Stop + EN/VI
 │       │   ├── MediaBridgeProvider.java  # Cross-process config & video FD bridge
 │       │   └── VideoSurfaceView.java     # Looping MediaPlayer TextureView surface
 │       └── res/                   # Adaptive icon & xposed_scope array
 ├── release/
-│   └── AboutPhoneVideo_v1.0.0_huyzxr.apk
+│   └── AboutPhoneVideo_v2.0.1_OS5_OS6_huyzxr.apk
 └── README.md
 ```
 
@@ -142,19 +157,20 @@ About-Phone-Video/
 
 ## 🇻🇳 Tiếng Việt
 
-**About Phone Video** là mô-đun **LSPosed** gọn nhẹ dành cho **OriginOS 6**, giúp thay thế ảnh biểu ngữ mặc định trong mục **Cài đặt → Giới thiệu về điện thoại** bằng video lặp lại và thêm hình nền video toàn màn hình kết hợp thẻ kính mờ.
+**About Phone Video** là mô-đun **LSPosed** gọn nhẹ hỗ trợ **cả OriginOS 5 và OriginOS 6** trong cùng một file APK, giúp thay thế ảnh biểu ngữ mặc định trong mục **Cài đặt → Giới thiệu về điện thoại** bằng video lặp lại và thêm hình nền video toàn màn hình cực đẹp.
 
-### ✨ Tính năng chính
-- **Video ảnh thẻ (Card Video):** Thay ảnh `about_phone_origin_os_rom16` mặc định bằng video lặp lại, hỗ trợ bật/tắt, tắt tiếng, âm lượng (`0–100%`) và bo góc (`0–36 dp`).
-- **Video nền toàn màn hình (Background Video):** Phát video lặp lại phía sau trang *Giới thiệu về điện thoại*, tùy chỉnh độ tối lớp phủ nền (`0–85%`) và độ mờ thẻ thông tin (`0–100%`).
-- **Song ngữ tích hợp sẵn:** Ngôn ngữ gốc là **English**, có thanh chuyển nhanh **English / Tiếng Việt** ngay đầu ứng dụng.
-- **Nhẹ & mượt:** Chỉ ~69 KB, giao diện **Liquid Glass** tối giản, có mục **Giới thiệu ứng dụng** tích hợp sẵn liên kết GitHub.
+### ✨ Tính năng nổi bật
+- **Hỗ trợ cả OriginOS 5 & OriginOS 6 tự động:** Tự nhận diện phiên bản ROM với 2 engine hook độc lập (`Os5Hook` cho OriginOS 5 và `Os6Hook` cho OriginOS 6), không xung đột, giữ nguyên chuẩn lề giao diện.
+- **Kiểm tra trạng thái kích hoạt mô-đun ngay đầu app:** Hiển thị trực quan **Mô-đun đã kích hoạt / chưa kích hoạt** cùng chế độ OriginOS đang chạy.
+- **Nút Buộc dừng Cài đặt 1 chạm:** Tự động chạy lệnh Root (`am force-stop com.android.settings`) hoặc mở nhanh Thông tin ứng dụng Cài đặt nếu chưa cấp Root.
+- **Video ảnh thẻ & Video nền toàn màn hình:** Tùy chỉnh bật/tắt độc lập, tắt tiếng, âm lượng, bo góc (`0–36 dp`), độ tối lớp phủ nền (`0–85%`) và độ mờ thẻ thông tin (`0–100%`).
+- **Song ngữ tích hợp sẵn:** Mặc định **English**, nút chuyển nhanh **English / Tiếng Việt** ngay đầu ứng dụng.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhoneVideo_v1.0.0_huyzxr.apk`](release/AboutPhoneVideo_v1.0.0_huyzxr.apk).
+1. Tải và cài đặt [`AboutPhoneVideo_v2.0.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest).
 2. Mở **LSPosed** → bật mô-đun **About Phone Video** → tích chọn **Cài đặt hệ thống** (`com.android.settings`).
-3. Mở **About Phone Video**, chọn **Video ảnh thẻ** và/hoặc **Video nền**.
-4. **Buộc dừng Cài đặt** rồi mở **Cài đặt → Giới thiệu về điện thoại** để xem kết quả.
+3. Mở **About Phone Video**, kiểm tra thẻ đầu app báo **Mô-đun đã kích hoạt**, rồi chọn **Video ảnh thẻ** và/hoặc **Video nền**.
+4. Nhấn nút **Buộc dừng Cài đặt** ở ngay đầu app, sau đó vào **Cài đặt → Giới thiệu về điện thoại** để xem kết quả.
 
 ---
 
@@ -165,5 +181,5 @@ About-Phone-Video/
     <img src="https://img.shields.io/badge/GitHub-huyzxr-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub huyzxr" />
   </a>
   <br/><br/>
-  <sub>Maintained &amp; localized by <a href="https://github.com/huyzxr"><b>huyzxr</b></a> • Companion module for Vivo Tool (OriginOS 6)</sub>
+  <sub>Maintained &amp; localized by <a href="https://github.com/huyzxr"><b>huyzxr</b></a> • Companion module for Vivo Tool (OriginOS 5 &amp; 6)</sub>
 </div>

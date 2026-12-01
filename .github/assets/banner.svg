@@ -51,25 +51,25 @@
 
     <!-- Title & Subtitle -->
     <text x="260" y="144" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="48" font-weight="700" letter-spacing="-0.5">About Phone Video</text>
-    <text x="262" y="182" fill="#B8C7E8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="400">Looping Banner &amp; Full-Screen Background Video for OriginOS 6</text>
+    <text x="262" y="182" fill="#B8C7E8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="20" font-weight="400">Looping Banner &amp; Full-Screen Background Video for OriginOS 5 &amp; 6</text>
 
     <!-- Feature Pills -->
     <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="600">
       <rect x="260" y="206" width="136" height="34" rx="17" fill="#4E8CFF" fill-opacity="0.28" stroke="#4E8CFF" stroke-opacity="0.7" stroke-width="1"/>
       <text x="328" y="228" fill="#E6F0FF" text-anchor="middle">LSPosed Module</text>
 
-      <rect x="408" y="206" width="118" height="34" rx="17" fill="#8B6BFF" fill-opacity="0.28" stroke="#8B6BFF" stroke-opacity="0.7" stroke-width="1"/>
-      <text x="467" y="228" fill="#EFE8FF" text-anchor="middle">OriginOS 6</text>
+      <rect x="408" y="206" width="142" height="34" rx="17" fill="#8B6BFF" fill-opacity="0.28" stroke="#8B6BFF" stroke-opacity="0.7" stroke-width="1"/>
+      <text x="479" y="228" fill="#EFE8FF" text-anchor="middle">OriginOS 5 &amp; 6</text>
 
-      <rect x="538" y="206" width="144" height="34" rx="17" fill="#1CC6D6" fill-opacity="0.22" stroke="#1CC6D6" stroke-opacity="0.65" stroke-width="1"/>
-      <text x="610" y="228" fill="#DCF9FC" text-anchor="middle">EN / Tiếng Việt</text>
+      <rect x="562" y="206" width="144" height="34" rx="17" fill="#1CC6D6" fill-opacity="0.22" stroke="#1CC6D6" stroke-opacity="0.65" stroke-width="1"/>
+      <text x="634" y="228" fill="#DCF9FC" text-anchor="middle">EN / Tiếng Việt</text>
 
-      <rect x="694" y="206" width="128" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1"/>
-      <text x="758" y="228" fill="#FFFFFF" text-anchor="middle">by huyzxr</text>
+      <rect x="718" y="206" width="128" height="34" rx="17" fill="#FFFFFF" fill-opacity="0.12" stroke="#FFFFFF" stroke-opacity="0.3" stroke-width="1"/>
+      <text x="782" y="228" fill="#FFFFFF" text-anchor="middle">by huyzxr</text>
     </g>
 
     <!-- Version Tag (Right) -->
     <rect x="980" y="76" width="118" height="36" rx="18" fill="#8CF0B6" fill-opacity="0.16" stroke="#8CF0B6" stroke-opacity="0.55" stroke-width="1"/>
-    <text x="1039" y="99" fill="#8CF0B6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" text-anchor="middle">v1.0.0</text>
+    <text x="1039" y="99" fill="#8CF0B6" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="700" text-anchor="middle">v2.0.1</text>
   </g>
 </svg>

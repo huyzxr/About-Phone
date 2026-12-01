@@ -7,31 +7,39 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
+
 import java.io.File;
 import java.io.FileNotFoundException;
 
 public class MediaBridgeProvider extends ContentProvider {
     public static final String AUTHORITY = "com.vivo.aboutphonevideo.provider";
     public static final String METHOD_GET_CONFIG = "getConfig";
+    public static final String KEY_LAST_HOOK_OS = "last_hook_os";
     public static final Uri URI_CONFIG = Uri.parse("content://com.vivo.aboutphonevideo.provider");
     public static final Uri URI_CARD_VIDEO = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_video");
     public static final Uri URI_BG_VIDEO = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_video");
 
-    @Override // android.content.ContentProvider
+    @Override
     public boolean onCreate() {
         return true;
     }
 
-    @Override // android.content.ContentProvider
+    @Override
     public Bundle call(String method, String arg, Bundle extras) {
         Context ctx = getContext();
         if (ctx == null || !METHOD_GET_CONFIG.equals(method)) {
             return null;
         }
+        if ("os5".equals(arg) || "os6".equals(arg)) {
+            try {
+                ConfigStore.prefs(ctx).edit().putString(KEY_LAST_HOOK_OS, arg).apply();
+            } catch (Throwable ignored) {
+            }
+        }
         return ConfigStore.toBundle(ctx);
     }
 
-    @Override // android.content.ContentProvider
+    @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         File target;
         Context ctx = getContext();
@@ -49,30 +57,30 @@ public class MediaBridgeProvider extends ContentProvider {
         if (!target.exists() || target.length() == 0) {
             throw new FileNotFoundException("Video not configured: " + target.getName());
         }
-        return ParcelFileDescriptor.open(target, 268435456);
+        return ParcelFileDescriptor.open(target, ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
-    @Override // android.content.ContentProvider
+    @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] selectionArgs, String sortOrder) {
         return null;
     }
 
-    @Override // android.content.ContentProvider
+    @Override
     public String getType(Uri uri) {
         return "video/mp4";
     }
 
-    @Override // android.content.ContentProvider
+    @Override
     public Uri insert(Uri uri, ContentValues values) {
         return null;
     }
 
-    @Override // android.content.ContentProvider
+    @Override
     public int delete(Uri uri, String selection, String[] selectionArgs) {
         return 0;
     }
 
-    @Override // android.content.ContentProvider
+    @Override
     public int update(Uri uri, ContentValues values, String selection, String[] selectionArgs) {
         return 0;
     }

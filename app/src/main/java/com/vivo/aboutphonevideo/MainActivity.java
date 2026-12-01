@@ -12,6 +12,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -39,6 +40,7 @@ public class MainActivity extends Activity {
     private static final String LANG_EN = "en";
     private static final String LANG_VI = "vi";
     private static final String GITHUB_URL = "https://github.com/huyzxr";
+    private static final String SETTINGS_PKG = "com.android.settings";
 
     private TextView cardStatusText;
     private TextView bgStatusText;
@@ -50,6 +52,14 @@ public class MainActivity extends Activity {
 
     private interface IntCallback {
         void onChanged(int value);
+    }
+
+    /**
+     * Hooked by HookEntry when module is active in LSPosed.
+     * Uses non-constant evaluation so ART/compiler will not inline it.
+     */
+    public boolean isModuleActive() {
+        return Boolean.FALSE.equals(Boolean.TRUE);
     }
 
     @Override
@@ -110,8 +120,8 @@ public class MainActivity extends Activity {
 
         TextView subtitle = new TextView(this);
         subtitle.setText(t(
-                "OriginOS 6 \u2022 Companion module for Vivo Tool",
-                "OriginOS 6 \u2022 Mô-đun bổ trợ cho Vivo Tool"));
+                "OriginOS 5 & 6 \u2022 Companion module for Vivo Tool",
+                "OriginOS 5 & 6 \u2022 Mô-đun bổ trợ cho Vivo Tool"));
         subtitle.setTextColor(Color.parseColor("#B8C7E8"));
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         subtitle.setPadding(0, dp(4), 0, dp(14));
@@ -122,14 +132,17 @@ public class MainActivity extends Activity {
 
         SharedPreferences sp = ConfigStore.prefs(this);
 
+        // Top Card: Module Activation Status + Force Stop Settings button
+        content.addView(createModuleStatusCard(sp), cardLayoutParams());
+
         // Card 1: About Phone Image Video
         LinearLayout card1 = createGlassCard();
         card1.addView(createCardTitle(t(
                 "About Phone Image Video",
                 "Video ảnh thẻ Giới thiệu điện thoại")));
         card1.addView(createCardDesc(t(
-                "Replaces the stock about_phone_origin_os_rom16 banner with a looping video.",
-                "Thay thế ảnh biểu ngữ about_phone_origin_os_rom16 mặc định bằng video lặp lại.")));
+                "Replaces the stock OriginOS 5 / 6 banner with a looping video.",
+                "Thay thế ảnh biểu ngữ OriginOS 5 / 6 mặc định bằng video lặp lại.")));
 
         card1.addView(createSwitchRow(
                 t("Enable card video", "Bật video ảnh thẻ"),
@@ -241,10 +254,10 @@ public class MainActivity extends Activity {
         card3.addView(createCardDesc(t(
                 "1. Enable this module in LSPosed and select System Settings (com.android.settings).\n"
                         + "2. Pick your Card Video and/or Background Video above.\n"
-                        + "3. Force stop Settings and open Settings \u2192 About phone.",
+                        + "3. Tap Force Stop Settings at the top, then open Settings \u2192 About phone.",
                 "1. Bật mô-đun này trong LSPosed và chọn Cài đặt hệ thống (com.android.settings).\n"
                         + "2. Chọn Video ảnh thẻ và/hoặc Video nền ở phía trên.\n"
-                        + "3. Buộc dừng ứng dụng Cài đặt rồi mở Cài đặt \u2192 Giới thiệu về điện thoại.")));
+                        + "3. Nhấn Buộc dừng Cài đặt ở đầu ứng dụng rồi mở Cài đặt \u2192 Giới thiệu về điện thoại.")));
         content.addView(card3, cardLayoutParams());
 
         // Card 4: About App & GitHub
@@ -252,7 +265,7 @@ public class MainActivity extends Activity {
         card4.addView(createCardTitle(t("About App", "Giới thiệu ứng dụng")));
 
         TextView appMeta = new TextView(this);
-        appMeta.setText("About Phone Video \u2022 v1.0.0");
+        appMeta.setText("About Phone Video \u2022 v2.0.1 (OS5 & OS6)");
         appMeta.setTextColor(Color.parseColor("#8CF0B6"));
         appMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         appMeta.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -260,9 +273,9 @@ public class MainActivity extends Activity {
         card4.addView(appMeta);
 
         card4.addView(createCardDesc(t(
-                "About Phone Video is a lightweight LSPosed module for OriginOS 6 that replaces the About Phone banner image with a looping video and adds a full-screen ambient video background with customizable glass cards.\n\n"
+                "About Phone Video is a lightweight LSPosed module supporting both OriginOS 5 and OriginOS 6. It replaces the About Phone banner image with a looping video and adds a full-screen ambient video background.\n\n"
                         + "Maintained & localized by huyzxr.",
-                "About Phone Video là mô-đun LSPosed gọn nhẹ dành cho OriginOS 6, giúp thay thế ảnh biểu ngữ Giới thiệu điện thoại bằng video lặp lại và thêm hình nền video toàn màn hình với thẻ kính tùy chỉnh.\n\n"
+                "About Phone Video là mô-đun LSPosed gọn nhẹ hỗ trợ cả OriginOS 5 và OriginOS 6, giúp thay thế ảnh biểu ngữ Giới thiệu điện thoại bằng video lặp lại và thêm hình nền video toàn màn hình.\n\n"
                         + "Phát triển & Việt hóa bởi huyzxr.")));
 
         TextView repoChip = createStatusChip();
@@ -284,6 +297,137 @@ public class MainActivity extends Activity {
         scroll.addView(content);
         root.addView(scroll);
         return root;
+    }
+
+    private LinearLayout createModuleStatusCard(SharedPreferences sp) {
+        boolean active = isModuleActive();
+        String lastOs = sp.getString(MediaBridgeProvider.KEY_LAST_HOOK_OS, "");
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        int p = dp(18);
+        card.setPadding(p, p, p, p);
+
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(24));
+        if (active) {
+            bg.setColor(Color.argb(46, 72, 209, 137));
+            bg.setStroke(dp(1), Color.argb(120, 140, 240, 182));
+        } else {
+            bg.setColor(Color.argb(46, 255, 107, 107));
+            bg.setStroke(dp(1), Color.argb(120, 255, 128, 128));
+        }
+        card.setBackground(bg);
+
+        // Status header row with glowing indicator dot
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        View dot = new View(this);
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setShape(GradientDrawable.OVAL);
+        dotBg.setColor(Color.parseColor(active ? "#4ADE80" : "#FF6B6B"));
+        dot.setBackground(dotBg);
+        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(10), dp(10));
+        dotLp.rightMargin = dp(10);
+        headerRow.addView(dot, dotLp);
+
+        TextView statusTitle = new TextView(this);
+        statusTitle.setText(active
+                ? t("Module Active", "Mô-đun đã kích hoạt")
+                : t("Module Not Active", "Mô-đun chưa kích hoạt"));
+        statusTitle.setTextColor(Color.WHITE);
+        statusTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
+        statusTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        headerRow.addView(statusTitle);
+        card.addView(headerRow);
+
+        String subMsg;
+        if (active) {
+            if ("os5".equals(lastOs)) {
+                subMsg = t(
+                        "LSPosed hooked \u2022 OriginOS 5 mode detected",
+                        "LSPosed đang hoạt động \u2022 Đã nhận diện OriginOS 5");
+            } else if ("os6".equals(lastOs)) {
+                subMsg = t(
+                        "LSPosed hooked \u2022 OriginOS 6 mode detected",
+                        "LSPosed đang hoạt động \u2022 Đã nhận diện OriginOS 6");
+            } else {
+                subMsg = t(
+                        "LSPosed hooked \u2022 Make sure System Settings is checked in scope",
+                        "LSPosed đang hoạt động \u2022 Đảm bảo đã tích Cài đặt hệ thống trong phạm vi");
+            }
+        } else {
+            subMsg = t(
+                    "Enable this module in LSPosed Manager and select System Settings (com.android.settings).",
+                    "Hãy bật mô-đun này trong LSPosed Manager và chọn Cài đặt hệ thống (com.android.settings).");
+        }
+
+        TextView desc = new TextView(this);
+        desc.setText(subMsg);
+        desc.setTextColor(Color.parseColor(active ? "#D3F9E3" : "#FFD6D6"));
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        desc.setPadding(0, dp(6), 0, dp(12));
+        card.addView(desc);
+
+        // Action buttons row: Force Stop Settings + Open Settings App Info
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.addView(createPillButton(
+                t("Force Stop Settings", "Buộc dừng Cài đặt"),
+                "#E85D5D",
+                v -> forceStopSettings()));
+
+        View gap = new View(this);
+        actionRow.addView(gap, new LinearLayout.LayoutParams(dp(10), 1));
+
+        actionRow.addView(createPillButton(
+                t("App Info", "Thông tin Cài đặt"),
+                "#33FFFFFF",
+                v -> openSettingsAppInfo()));
+
+        card.addView(actionRow);
+        return card;
+    }
+
+    private void forceStopSettings() {
+        new Thread(() -> {
+            boolean success = false;
+            try {
+                Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "am force-stop " + SETTINGS_PKG});
+                int code = p.waitFor();
+                success = (code == 0);
+            } catch (Throwable ignored) {
+            }
+            final boolean ok = success;
+            runOnUiThread(() -> {
+                if (ok) {
+                    Toast.makeText(
+                            this,
+                            t("Settings force stopped! Open Settings \u2192 About phone.",
+                                    "Đã buộc dừng Cài đặt! Hãy mở Cài đặt \u2192 Giới thiệu về điện thoại."),
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    Toast.makeText(
+                            this,
+                            t("Root not granted \u2014 opening Settings App Info to force stop manually.",
+                                    "Chưa có quyền Root \u2014 đang mở Thông tin Cài đặt để bạn buộc dừng thủ công."),
+                            Toast.LENGTH_LONG).show();
+                    openSettingsAppInfo();
+                }
+            });
+        }).start();
+    }
+
+    private void openSettingsAppInfo() {
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + SETTINGS_PKG));
+            startActivity(intent);
+        } catch (Throwable e) {
+            Toast.makeText(this, t("Cannot open Settings info", "Không thể mở thông tin Cài đặt"), Toast.LENGTH_SHORT).show();
+        }
     }
 
     private View createLanguageSwitcherRow() {
@@ -338,8 +482,7 @@ public class MainActivity extends Activity {
 
     private void openUrl(String url) {
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-            startActivity(intent);
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable e) {
             Toast.makeText(this, t("Cannot open link", "Không thể mở liên kết"), Toast.LENGTH_SHORT).show();
         }
@@ -392,8 +535,8 @@ public class MainActivity extends Activity {
                             ? t("Card video saved", "Đã lưu video ảnh thẻ")
                             : t("Background video saved", "Đã lưu video nền");
                     String suffix = t(
-                            " \u2014 force stop Settings to apply",
-                            " \u2014 buộc dừng Cài đặt để áp dụng");
+                            " \u2014 tap Force Stop Settings to apply",
+                            " \u2014 nhấn Buộc dừng Cài đặt để áp dụng");
                     Toast.makeText(this, prefix + suffix, Toast.LENGTH_LONG).show();
                 });
             } catch (Throwable tErr) {
@@ -426,8 +569,7 @@ public class MainActivity extends Activity {
     }
 
     private String formatSize(long bytes) {
-        double mb = bytes / 1048576.0;
-        return String.format(Locale.US, "%.2f MB", mb);
+        return String.format(Locale.US, "%.2f MB", bytes / 1048576.0);
     }
 
     private LinearLayout createGlassCard() {
