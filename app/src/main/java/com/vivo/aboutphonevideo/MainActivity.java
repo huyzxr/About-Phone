@@ -12,6 +12,7 @@ import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -74,6 +75,22 @@ public class MainActivity extends Activity {
         setupEdgeToEdge();
         setContentView(buildLiquidGlassUi());
         refreshMediaStatuses();
+        ensurePostersForExistingVideos();
+    }
+
+    private void ensurePostersForExistingVideos() {
+        ConfigCache.executor().execute(() -> {
+            File cardVid = ConfigStore.getCardVideoFile(this);
+            File cardPoster = ConfigStore.getCardPosterFile(this);
+            if (cardVid.exists() && cardVid.length() > 0 && (!cardPoster.exists() || cardPoster.length() == 0)) {
+                generateVideoPoster(cardVid, cardPoster);
+            }
+            File bgVid = ConfigStore.getBgVideoFile(this);
+            File bgPoster = ConfigStore.getBgPosterFile(this);
+            if (bgVid.exists() && bgVid.length() > 0 && (!bgPoster.exists() || bgPoster.length() == 0)) {
+                generateVideoPoster(bgVid, bgPoster);
+            }
+        });
     }
 
     private String t(String en, String vi) {
@@ -295,7 +312,7 @@ public class MainActivity extends Activity {
         card4.addView(createCardTitle(t("About App", "Giới thiệu ứng dụng")));
 
         TextView appMeta = new TextView(this);
-        appMeta.setText("About Phone Video \u2022 v2.1.0 (OS5 & OS6)");
+        appMeta.setText("About Phone Video \u2022 v2.2.1 (OS5 & OS6)");
         appMeta.setTextColor(Color.parseColor("#8CF0B6"));
         appMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         appMeta.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -548,8 +565,10 @@ public class MainActivity extends Activity {
     private void clearMedia(boolean isCard) {
         File vf = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
         File imf = isCard ? ConfigStore.getCardImageFile(this) : ConfigStore.getBgImageFile(this);
+        File pf = isCard ? ConfigStore.getCardPosterFile(this) : ConfigStore.getBgPosterFile(this);
         if (vf.exists()) vf.delete();
         if (imf.exists()) imf.delete();
+        if (pf.exists()) pf.delete();
         SharedPreferences sp = ConfigStore.prefs(this);
         ConfigStore.resetTransform(sp, isCard);
         refreshMediaStatuses();
@@ -574,11 +593,14 @@ public class MainActivity extends Activity {
                 if (isImage) {
                     File dst = isCard ? ConfigStore.getCardImageFile(this) : ConfigStore.getBgImageFile(this);
                     File oldVideo = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
+                    File oldPoster = isCard ? ConfigStore.getCardPosterFile(this) : ConfigStore.getBgPosterFile(this);
                     saveImageNormalized(uri, dst);
                     if (oldVideo.exists()) oldVideo.delete();
+                    if (oldPoster.exists()) oldPoster.delete();
                 } else {
                     File dst = isCard ? ConfigStore.getCardVideoFile(this) : ConfigStore.getBgVideoFile(this);
                     File oldImg = isCard ? ConfigStore.getCardImageFile(this) : ConfigStore.getBgImageFile(this);
+                    File posterDst = isCard ? ConfigStore.getCardPosterFile(this) : ConfigStore.getBgPosterFile(this);
                     try (InputStream in = getContentResolver().openInputStream(uri);
                          FileOutputStream out = new FileOutputStream(dst)) {
                         if (in == null) {
@@ -592,6 +614,7 @@ public class MainActivity extends Activity {
                         out.flush();
                     }
                     if (oldImg.exists()) oldImg.delete();
+                    generateVideoPoster(dst, posterDst);
                 }
 
                 SharedPreferences sp = ConfigStore.prefs(this);
@@ -613,6 +636,46 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_LONG).show());
             }
         }).start();
+    }
+
+    private void generateVideoPoster(File videoFile, File posterFile) {
+        MediaMetadataRetriever mmr = new MediaMetadataRetriever();
+        Bitmap frame = null;
+        Bitmap scaled = null;
+        try {
+            mmr.setDataSource(videoFile.getAbsolutePath());
+            frame = mmr.getFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (frame == null) {
+                frame = mmr.getFrameAtTime(-1L);
+            }
+            if (frame != null) {
+                int w = frame.getWidth();
+                int h = frame.getHeight();
+                int maxDim = 1080;
+                Bitmap outBmp = frame;
+                if (w > maxDim || h > maxDim) {
+                    float s = Math.min((float) maxDim / w, (float) maxDim / h);
+                    scaled = Bitmap.createScaledBitmap(frame, Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)), true);
+                    outBmp = scaled;
+                }
+                try (FileOutputStream out = new FileOutputStream(posterFile)) {
+                    outBmp.compress(Bitmap.CompressFormat.JPEG, 82, out);
+                    out.flush();
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (scaled != null && scaled != frame && !scaled.isRecycled()) {
+                scaled.recycle();
+            }
+            if (frame != null && !frame.isRecycled()) {
+                frame.recycle();
+            }
+            try {
+                mmr.release();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private void saveImageNormalized(Uri uri, File dst) throws Exception {

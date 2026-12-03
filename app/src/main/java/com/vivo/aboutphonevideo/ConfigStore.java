@@ -11,8 +11,10 @@ public final class ConfigStore {
 
     public static final String FILE_CARD_VIDEO = "card_video.mp4";
     public static final String FILE_CARD_IMAGE = "card_image.jpg";
+    public static final String FILE_CARD_POSTER = "card_poster.jpg";
     public static final String FILE_BG_VIDEO = "bg_video.mp4";
     public static final String FILE_BG_IMAGE = "bg_image.jpg";
+    public static final String FILE_BG_POSTER = "bg_poster.jpg";
 
     public static final String MEDIA_VIDEO = "video";
     public static final String MEDIA_IMAGE = "image";
@@ -52,12 +54,20 @@ public final class ConfigStore {
         return new File(context.getFilesDir(), FILE_CARD_IMAGE);
     }
 
+    public static File getCardPosterFile(Context context) {
+        return new File(context.getFilesDir(), FILE_CARD_POSTER);
+    }
+
     public static File getBgVideoFile(Context context) {
         return new File(context.getFilesDir(), FILE_BG_VIDEO);
     }
 
     public static File getBgImageFile(Context context) {
         return new File(context.getFilesDir(), FILE_BG_IMAGE);
+    }
+
+    public static File getBgPosterFile(Context context) {
+        return new File(context.getFilesDir(), FILE_BG_POSTER);
     }
 
     public static String getMediaType(Context context, boolean isCard) {
@@ -92,6 +102,16 @@ public final class ConfigStore {
         return f.exists() && f.length() > 0;
     }
 
+    public static boolean hasCardPoster(Context context) {
+        File f = getCardPosterFile(context);
+        return f.exists() && f.length() > 0;
+    }
+
+    public static boolean hasBgPoster(Context context) {
+        File f = getBgPosterFile(context);
+        return f.exists() && f.length() > 0;
+    }
+
     public static boolean hasCardVideo(Context context) {
         File f = getCardVideoFile(context);
         return f.exists() && f.length() > 0;
@@ -120,6 +140,9 @@ public final class ConfigStore {
         b.putBoolean(KEY_CARD_ENABLED, sp.getBoolean(KEY_CARD_ENABLED, true));
         b.putBoolean("card_has_video", cardHas);
         b.putBoolean("card_has_media", cardHas);
+        b.putBoolean("card_has_poster", hasCardPoster(context));
+        b.putLong("card_poster_ts", getCardPosterFile(context).lastModified());
+        b.putLong("card_img_ts", getCardImageFile(context).lastModified());
         b.putString(KEY_CARD_MEDIA_TYPE, cardType);
         b.putBoolean(KEY_CARD_MUTED, sp.getBoolean(KEY_CARD_MUTED, true));
         b.putInt(KEY_CARD_VOLUME, sp.getInt(KEY_CARD_VOLUME, 60));
@@ -134,6 +157,9 @@ public final class ConfigStore {
         b.putBoolean(KEY_BG_ENABLED, sp.getBoolean(KEY_BG_ENABLED, true));
         b.putBoolean("bg_has_video", bgHas);
         b.putBoolean("bg_has_media", bgHas);
+        b.putBoolean("bg_has_poster", hasBgPoster(context));
+        b.putLong("bg_poster_ts", getBgPosterFile(context).lastModified());
+        b.putLong("bg_img_ts", getBgImageFile(context).lastModified());
         b.putString(KEY_BG_MEDIA_TYPE, bgType);
         b.putBoolean(KEY_BG_MUTED, sp.getBoolean(KEY_BG_MUTED, true));
         b.putInt(KEY_BG_VOLUME, sp.getInt(KEY_BG_VOLUME, 40));

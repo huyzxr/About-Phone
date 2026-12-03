@@ -39,9 +39,23 @@ public class Os5Hook {
     private WeakReference<MediaHostView> activeCardVideo = new WeakReference<>(null);
     private WeakReference<MediaHostView> activeBgVideo = new WeakReference<>(null);
     private WeakReference<View> activeBgLayer = new WeakReference<>(null);
+    private int bgTransparentPasses = 0;
+    private volatile boolean prewarmed = false;
 
     public void init(XC_LoadPackage.LoadPackageParam lpparam) {
         XposedBridge.log("[AboutPhoneVideo] OriginOS 5 mode active in com.android.settings");
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "onCreate", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (!prewarmed && param.thisObject instanceof Activity) {
+                        prewarmed = true;
+                        ConfigCache.prewarmAsync((Activity) param.thisObject, "os5");
+                    }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
         hookOriginOS5AboutPhone(lpparam.classLoader);
     }
 
@@ -65,11 +79,21 @@ public class Os5Hook {
                 }
                 final View rootView = (View) res;
                 final Object fragment = param.thisObject;
+                bgTransparentPasses = 0;
 
+                // Attach immediately during Activity transition (0ms delay!)
+                applyAllHooks(fragment, rootView);
                 rootView.post(() -> applyAllHooks(fragment, rootView));
-                rootView.postDelayed(() -> applyAllHooks(fragment, rootView), 200L);
-                rootView.postDelayed(() -> applyAllHooks(fragment, rootView), 600L);
-                rootView.postDelayed(() -> applyAllHooks(fragment, rootView), 1200L);
+                rootView.postDelayed(() -> {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                        applyAllHooks(fragment, rootView);
+                    }
+                }, 150L);
+                rootView.postDelayed(() -> {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                        applyAllHooks(fragment, rootView);
+                    }
+                }, 450L);
 
                 rootView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                     private int tries = 0;
@@ -77,9 +101,9 @@ public class Os5Hook {
                     @Override
                     public void onGlobalLayout() {
                         tries++;
-                        boolean cardDone = rootView.findViewWithTag(TAG_CARD_OVERLAY) != null;
-                        if (cardDone || tries >= 15) {
+                        if (rootView.findViewWithTag(TAG_CARD_OVERLAY) != null || tries >= 10) {
                             rootView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                            return;
                         }
                         applyAllHooks(fragment, rootView);
                     }
@@ -127,6 +151,14 @@ public class Os5Hook {
         }
 
         if (actClass != null) {
+            XposedBridge.hookAllMethods(actClass, "onCreate", new XC_MethodHook() {
+                @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    if (param.thisObject instanceof Context) {
+                        ConfigCache.prewarmAsync((Context) param.thisObject, "os5");
+                    }
+                }
+            });
             XposedBridge.hookAllMethods(actClass, "onDestroy", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
@@ -139,16 +171,7 @@ public class Os5Hook {
     }
 
     private Bundle loadConfig(Context context) {
-        try {
-            return context.getContentResolver().call(
-                    MediaBridgeProvider.URI_CONFIG,
-                    MediaBridgeProvider.METHOD_GET_CONFIG,
-                    "os5",
-                    null);
-        } catch (Throwable t) {
-            XposedBridge.log("[AboutPhoneVideo-OS5] Failed to read config: " + t.getMessage());
-            return null;
-        }
+        return ConfigCache.getFast(context, "os5");
     }
 
     private void applyAllHooks(Object fragment, View fragmentRoot) {
@@ -282,14 +305,17 @@ public class Os5Hook {
         float cardAlpha = cardAlphaPercent / 100.0f;
 
         if (decorGroup.findViewWithTag(TAG_BG_LAYER) != null) {
-            makeContainersTransparent(decorGroup, cardAlpha);
+            if (bgTransparentPasses < 2) {
+                bgTransparentPasses++;
+                makeContainersTransparent(decorGroup, cardAlpha);
+            }
             return;
         }
 
         window.addFlags(Integer.MIN_VALUE);
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        window.setBackgroundDrawable(new ColorDrawable(Color.parseColor("#0B0F18")));
 
         FrameLayout bgLayer = new FrameLayout(activity);
         bgLayer.setTag(TAG_BG_LAYER);
@@ -318,6 +344,13 @@ public class Os5Hook {
     }
 
     private void clearBackgroundKeepingPadding(View view) {
+        Drawable bg = view.getBackground();
+        if (bg == null) {
+            return;
+        }
+        if ((bg instanceof ColorDrawable) && ((ColorDrawable) bg).getColor() == Color.TRANSPARENT) {
+            return;
+        }
         int pl = view.getPaddingLeft();
         int pt = view.getPaddingTop();
         int pr = view.getPaddingRight();
@@ -348,7 +381,10 @@ public class Os5Hook {
         if (bg != null) {
             String bgCls = bg.getClass().getName().toLowerCase();
             if (bgCls.contains("aboutphonecardbg") || bgCls.contains("vlistitemselector")) {
-                bg.mutate().setAlpha((int) (255.0f * cardAlpha));
+                int targetAlpha = (int) (255.0f * cardAlpha);
+                if (bg.getAlpha() != targetAlpha) {
+                    bg.mutate().setAlpha(targetAlpha);
+                }
                 return;
             }
         }
@@ -388,6 +424,7 @@ public class Os5Hook {
     }
 
     private void cleanupAll() {
+        ConfigCache.invalidate();
         MediaHostView bg = this.activeBgVideo.get();
         if (bg != null) {
             bg.releasePlayer();

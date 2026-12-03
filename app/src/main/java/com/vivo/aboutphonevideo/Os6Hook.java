@@ -49,10 +49,12 @@ public class Os6Hook {
     private final Set<Integer> romDrawableIds = new HashSet<>();
     private final Set<Drawable> romDrawables = Collections.newSetFromMap(new WeakHashMap<>());
     private volatile boolean romIdsResolved = false;
+    private volatile boolean prewarmed = false;
 
     private WeakReference<MediaHostView> activeCardVideo = new WeakReference<>(null);
     private WeakReference<MediaHostView> activeBgVideo = new WeakReference<>(null);
     private WeakReference<View> activeBgLayer = new WeakReference<>(null);
+    private int bgTransparentPasses = 0;
 
     public void init(XC_LoadPackage.LoadPackageParam lpparam) {
         XposedBridge.log("[AboutPhoneVideo] OriginOS 6 mode active in com.android.settings");
@@ -128,6 +130,10 @@ public class Os6Hook {
                     int resId = (Integer) param.args[0];
                     if (iv.getContext() != null) {
                         ensureRomIdsResolved(iv.getContext().getResources());
+                        if (!prewarmed) {
+                            prewarmed = true;
+                            ConfigCache.prewarmAsync(iv.getContext(), "os6");
+                        }
                     }
                     if (resId != 0 && romDrawableIds.contains(resId)) {
                         iv.setTag(TAG_ROM_IMAGE_MARK);
@@ -173,19 +179,34 @@ public class Os6Hook {
                 }
                 final View rootView = (View) param.args[0];
                 final Object fragment = param.thisObject;
+                bgTransparentPasses = 0;
+
+                // Attach background & poster immediately during transition (0ms delay!)
+                applyAllHooks(fragment, rootView);
                 rootView.post(() -> applyAllHooks(fragment, rootView));
-                rootView.postDelayed(() -> applyAllHooks(fragment, rootView), 250L);
-                rootView.postDelayed(() -> applyAllHooks(fragment, rootView), 700L);
-                rootView.postDelayed(() -> applyAllHooks(fragment, rootView), 1400L);
+                rootView.postDelayed(() -> {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                        applyAllHooks(fragment, rootView);
+                    }
+                }, 150L);
+                rootView.postDelayed(() -> {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                        applyAllHooks(fragment, rootView);
+                    }
+                }, 450L);
+
                 rootView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+                    private int tries = 0;
+
                     @Override
                     public void onGlobalLayout() {
+                        tries++;
                         View searchRoot = getSearchRoot(fragment, rootView);
-                        if (searchRoot.findViewWithTag(TAG_CARD_OVERLAY) != null) {
+                        if (searchRoot.findViewWithTag(TAG_CARD_OVERLAY) != null || tries >= 10) {
                             rootView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                        } else {
-                            applyAllHooks(fragment, rootView);
+                            return;
                         }
+                        applyAllHooks(fragment, rootView);
                     }
                 });
             }
@@ -219,6 +240,7 @@ public class Os6Hook {
         XposedBridge.hookAllMethods(fragClass, "onDestroyView", new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
+                ConfigCache.invalidate();
                 cleanupBackgroundLayer();
                 MediaHostView card = activeCardVideo.get();
                 if (card != null) {
@@ -244,16 +266,7 @@ public class Os6Hook {
     }
 
     private Bundle loadConfig(Context context) {
-        try {
-            return context.getContentResolver().call(
-                    MediaBridgeProvider.URI_CONFIG,
-                    MediaBridgeProvider.METHOD_GET_CONFIG,
-                    "os6",
-                    null);
-        } catch (Throwable t) {
-            XposedBridge.log("[AboutPhoneVideo] Failed to read config via provider: " + t.getMessage());
-            return null;
-        }
+        return ConfigCache.getFast(context, "os6");
     }
 
     private void applyAllHooks(Object fragment, View fragmentRoot) {
@@ -435,14 +448,17 @@ public class Os6Hook {
         }
         ViewGroup decorGroup = (ViewGroup) decor;
         if (decorGroup.findViewWithTag(TAG_BG_LAYER) != null) {
-            int cardAlphaPercent = Math.max(20, Math.min(100, cfg.getInt(ConfigStore.KEY_BG_CARD_ALPHA, 75)));
-            makeContainersTransparent(decorGroup, cardAlphaPercent / 100.0f);
+            if (bgTransparentPasses < 2) {
+                bgTransparentPasses++;
+                int cardAlphaPercent = Math.max(20, Math.min(100, cfg.getInt(ConfigStore.KEY_BG_CARD_ALPHA, 75)));
+                makeContainersTransparent(decorGroup, cardAlphaPercent / 100.0f);
+            }
             return;
         }
         window.addFlags(Integer.MIN_VALUE);
         window.setStatusBarColor(0);
         window.setNavigationBarColor(0);
-        window.setBackgroundDrawable(new ColorDrawable(0));
+        window.setBackgroundDrawable(new ColorDrawable(Color.parseColor("#0B0F18")));
         FrameLayout bgLayer = new FrameLayout(activity);
         bgLayer.setTag(TAG_BG_LAYER);
         MediaHostView bgVideo = new MediaHostView(activity, false, cfg);
@@ -459,6 +475,17 @@ public class Os6Hook {
         XposedBridge.log("[AboutPhoneVideo] Attached full-screen About Phone background video");
     }
 
+    private void clearBgIfNeeded(View view) {
+        Drawable bg = view.getBackground();
+        if (bg == null) {
+            return;
+        }
+        if ((bg instanceof ColorDrawable) && ((ColorDrawable) bg).getColor() == 0) {
+            return;
+        }
+        view.setBackgroundColor(0);
+    }
+
     private void makeContainersTransparent(View view, float cardAlpha) {
         if (view == null || TAG_CARD_OVERLAY.equals(view.getTag()) || TAG_BG_LAYER.equals(view.getTag())) {
             return;
@@ -468,7 +495,10 @@ public class Os6Hook {
         if (cls.equals(DEVICE_INFO_LAYOUT_CLASS)) {
             Drawable bg = view.getBackground();
             if (bg != null) {
-                bg.mutate().setAlpha((int) (255.0f * cardAlpha));
+                int targetAlpha = (int) (255.0f * cardAlpha);
+                if (bg.getAlpha() != targetAlpha) {
+                    bg.mutate().setAlpha(targetAlpha);
+                }
             }
             return;
         }
@@ -480,18 +510,19 @@ public class Os6Hook {
                         || idName.contains("app_bar") || idName.contains("appbar")
                         || idName.contains("collapsing") || idName.contains("title_bar")
                         || idName.contains("header")) {
-                    view.setBackgroundColor(0);
+                    clearBgIfNeeded(view);
                 }
             } catch (Throwable ignored) {
             }
         }
         if (view instanceof ViewGroup) {
+            Drawable bg = view.getBackground();
             if ((lower.contains("recyclerview") || lower.contains("scrollview")
                     || lower.contains("coordinator") || lower.contains("appbar")
                     || lower.contains("collapsing") || lower.contains("framelayout")
                     || lower.contains("linearlayout") || lower.contains("toolbar")
                     || lower.contains("actionbar") || lower.contains("fitwindows"))
-                    && (view.getBackground() instanceof ColorDrawable)) {
+                    && (bg instanceof ColorDrawable) && ((ColorDrawable) bg).getColor() != 0) {
                 view.setBackgroundColor(0);
             }
             ViewGroup vg = (ViewGroup) view;

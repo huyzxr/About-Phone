@@ -103,7 +103,7 @@
       <!-- About Footer -->
       <rect x="48" y="636" width="310" height="76" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
       <text x="62" y="657" fill="#FFFFFF" font-size="12.5" font-weight="700">About App</text>
-      <text x="62" y="673" fill="#8CF0B6" font-size="10" font-weight="700">About Phone Video • v2.1.0 (OS5 &amp; OS6)</text>
+      <text x="62" y="673" fill="#8CF0B6" font-size="10" font-weight="700">About Phone Video • v2.2.1 (OS5 &amp; OS6)</text>
       <text x="62" y="692" fill="#B8D4FF" font-size="9.5">github.com/huyzxr</text>
       <rect x="252" y="674" width="92" height="24" rx="12" fill="#4E8CFF"/>
       <text x="298" y="689" fill="#FFFFFF" font-size="9.5" font-weight="600" text-anchor="middle">Open GitHub</text>
@@ -180,7 +180,7 @@
 
       <!-- Highlight pill -->
       <rect x="498" y="680" width="164" height="24" rx="12" fill="#8CF0B6" fill-opacity="0.16" stroke="#8CF0B6" stroke-opacity="0.45" stroke-width="1"/>
-      <text x="580" y="696" fill="#8CF0B6" font-size="10" font-weight="700" text-anchor="middle">NEW IN v2.1.0</text>
+      <text x="580" y="696" fill="#8CF0B6" font-size="10" font-weight="700" text-anchor="middle">SMOOTH v2.2.1</text>
 
       <rect x="535" y="732" width="90" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.35"/>
     </g>
@@ -263,7 +263,7 @@
       <!-- About Footer -->
       <rect x="802" y="636" width="310" height="76" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
       <text x="816" y="657" fill="#FFFFFF" font-size="12.5" font-weight="700">Giới thiệu ứng dụng</text>
-      <text x="816" y="673" fill="#8CF0B6" font-size="10" font-weight="700">About Phone Video • v2.1.0 (OS5 &amp; OS6)</text>
+      <text x="816" y="673" fill="#8CF0B6" font-size="10" font-weight="700">About Phone Video • v2.2.1 (OS5 &amp; OS6)</text>
       <text x="816" y="692" fill="#B8D4FF" font-size="9.5">github.com/huyzxr</text>
       <rect x="1006" y="674" width="92" height="24" rx="12" fill="#4E8CFF"/>
       <text x="1052" y="689" fill="#FFFFFF" font-size="9.5" font-weight="600" text-anchor="middle">Mở GitHub</text>

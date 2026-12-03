@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src=".github/assets/banner-v21.svg" width="100%" alt="About Phone Video Banner" />
+<img src=".github/assets/banner-v221.svg" width="100%" alt="About Phone Video Banner" />
 
 <br/>
 
 [![Android](https://img.shields.io/badge/Android-9.0%2B%20(API%2028%2B)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://www.android.com/)
 [![OriginOS](https://img.shields.io/badge/OriginOS-5%20%26%206-4E8CFF?style=for-the-badge)](#)
 [![LSPosed](https://img.shields.io/badge/LSPosed-API%2082%2B-8B6BFF?style=for-the-badge)](https://github.com/LSPosed/LSPosed)
-[![Version](https://img.shields.io/badge/Version-v2.1.0-0A0F1F?style=for-the-badge)](#download)
+[![Version](https://img.shields.io/badge/Version-v2.2.1-0A0F1F?style=for-the-badge)](#download)
 [![Languages](https://img.shields.io/badge/UI-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-1CC6D6?style=for-the-badge)](#preview)
 
 <p align="center">
@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  A lightweight unified <b>LSPosed module</b> for <b>OriginOS 5 &amp; OriginOS 6</b> that customizes your <b>About Phone</b> banner and full-screen background with <b>looping Videos or custom Images</b>, featuring a built-in real-time <b>Crop &amp; Rotate</b> editor.
+  A lightweight unified <b>LSPosed module</b> for <b>OriginOS 5 &amp; OriginOS 6</b> that customizes your <b>About Phone</b> banner and full-screen background with <b>looping Videos or custom Images</b>, featuring instant <b>0ms poster pre-warming</b>, <b>flicker-free transitions</b>, and a built-in real-time <b>Crop &amp; Rotate</b> editor.
 </p>
 
 <p align="center">
   <a href="https://github.com/huyzxr/About-Phone-Video/releases/latest">
-    <img src="https://img.shields.io/badge/Download_APK-v2.1.0_(OS5_%26_OS6)-4E8CFF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download_APK-v2.2.1_(OS5_%26_OS6)-4E8CFF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
   </a>
   &nbsp;
   <a href="https://github.com/huyzxr/About-Phone-Video/releases">
@@ -41,7 +41,7 @@
 ## 🖼️ UI Preview
 
 <div align="center">
-  <img src=".github/assets/preview-v21.svg" width="100%" alt="About Phone Video v2.1.0 English, Crop & Rotate Editor, and Vietnamese UI Preview" />
+  <img src=".github/assets/preview-v221.svg" width="100%" alt="About Phone Video v2.2.1 English, Crop & Rotate Editor, and Vietnamese UI Preview" />
   <br/>
   <sub><i>English UI • Real-Time <b>Crop &amp; Rotate</b> Editor (Videos &amp; Photos) • Tiếng Việt UI</i></sub>
 </div>
@@ -53,17 +53,18 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🖼️ Video &amp; Photo Support (Card + Background)</h3>
+      <h3>⚡ Instant Load &amp; Flicker-Free Transitions</h3>
       <ul>
-        <li>Pick either a <b>Video</b> or a <b>Photo/Image</b> for both the <b>About Phone Banner</b> and the <b>Full-Screen Background</b>.</li>
-        <li>Automatic EXIF orientation fix &amp; safe high-resolution optimization (up to 2160px) for crisp visuals with low RAM footprint.</li>
+        <li><b>First-frame poster RAM pre-warming (<code>ConfigCache</code>):</b> Pre-caches config &amp; first-frame posters when Settings opens so visuals appear on Frame 0 with zero black flash.</li>
+        <li><b>Zero-flicker GPU playback:</b> Opaque <code>TextureView</code> sits underneath a lightweight poster cover that fades smoothly (<code>140ms</code>) only after ≥2 genuine GPU frames render — zero <code>removeView</code> relayouts.</li>
+        <li><b>Off-UI-thread media pipeline:</b> IPC, <code>MediaPlayer</code> creation, and <code>prepareAsync()</code> run off the main thread for silky 120Hz page transitions.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>✂️ Built-in Crop &amp; Rotate Editor</h3>
+      <h3>🖼️ Video &amp; Photo + Built-in Crop &amp; Rotate</h3>
       <ul>
-        <li>Interactive full-screen editor with <b>3×3 composition grid</b> matching exact card &amp; screen aspect ratios.</li>
-        <li><b>1-finger drag</b> to pan, <b>2-finger pinch</b> or slider to zoom (<code>1.00x–4.00x</code>), and instant <b>±90° rotation</b>.</li>
+        <li>Pick either a <b>Video</b> or a <b>Photo/Image</b> for both the <b>About Phone Banner</b> and the <b>Full-Screen Background</b>.</li>
+        <li>Interactive full-screen editor with <b>3×3 grid</b>, <b>1-finger pan</b>, <b>2-finger pinch/slider zoom</b> (<code>1.00x–4.00x</code>), and instant <b>±90° rotation</b>.</li>
         <li>Non-destructive real-time <b>Matrix transform</b> — zero quality loss and instant saving even for large videos.</li>
       </ul>
     </td>
@@ -97,7 +98,7 @@
       <h3>🌐 Bilingual Liquid Glass UI</h3>
       <ul>
         <li>Defaults to <b>English</b> with an instant in-app switcher between <b>English</b> and <b>Tiếng Việt</b>.</li>
-        <li>Pure Android SDK build (~105 KB APK), zero bloatware or heavy FFmpeg binaries.</li>
+        <li>Pure Android SDK build (~117 KB APK), zero bloatware or heavy FFmpeg binaries.</li>
       </ul>
     </td>
   </tr>
@@ -109,10 +110,10 @@
 
 ## 🚀 Installation & Usage
 
-1. **Download** [`AboutPhoneVideo_v2.1.0_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest) (or from `release/`) and install it.
+1. **Download** [`AboutPhoneVideo_v2.2.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest) (or from `release/`) and install it.
 2. Open **LSPosed Manager** → **Modules** → enable **About Phone Video**.
 3. Select **System Settings** (`com.android.settings`) in the module scope.
-4. Open **About Phone Video**, confirm the top card says **Module Active**, then tap **Pick Video** or **Pick Image**.
+4. Open **About Phone Video**, confirm the top card says **Module Active**, then tap **Pick Video** or **Pick Image** (upgrading users: open the app once to auto-generate instant first-frame posters for existing videos).
 5. Frame & rotate your media in the **Crop & Rotate** editor and tap **Save**.
 6. Tap **Force Stop Settings** at the top, then open **Settings → About phone** to enjoy!
 
@@ -132,28 +133,29 @@
 ```text
 About-Phone-Video/
 ├── .github/assets/
-│   ├── banner-v21.svg             # Custom Liquid Glass repository banner (v2.1.0)
-│   └── preview-v21.svg            # 3-screen UI preview (EN + Crop/Rotate Editor + VI)
+│   ├── banner-v221.svg            # Custom Liquid Glass repository banner (v2.2.1)
+│   └── preview-v221.svg           # 3-screen UI preview (EN + Crop/Rotate Editor + VI)
 ├── app/
 │   ├── build.gradle
 │   └── src/main/
 │       ├── AndroidManifest.xml    # Xposed metadata, Activity & ContentProvider
 │       ├── assets/xposed_init     # Hook entry point
 │       ├── java/com/vivo/aboutphonevideo/
-│       │   ├── ConfigStore.java          # SharedPreferences, media files & transform state
+│       │   ├── ConfigCache.java          # RAM config + poster bitmap pre-warming & IO pool
+│       │   ├── ConfigStore.java          # SharedPreferences, media/poster files & transform state
 │       │   ├── HookEntry.java            # Self-hook + OriginOS 5 / 6 auto-router
 │       │   ├── Os5Hook.java              # Dedicated OriginOS 5 hook (ThemeDeviceFragmentRom15)
 │       │   ├── Os6Hook.java              # Dedicated OriginOS 6 hook (VivoAboutPhoneFragment)
 │       │   ├── MainActivity.java         # Liquid Glass UI + Status + Force Stop + EN/VI
 │       │   ├── MediaEditorDialog.java    # Full-screen Crop (Zoom/Pan) & Rotate editor
-│       │   ├── MediaHostView.java        # Unified host for VideoSurfaceView & ImageSurfaceView
-│       │   ├── VideoSurfaceView.java     # Looping MediaPlayer TextureView with Matrix transform
-│       │   ├── ImageSurfaceView.java     # High-res ImageView with Matrix transform
+│       │   ├── MediaHostView.java        # Flicker-free video host with top poster cross-fade
+│       │   ├── VideoSurfaceView.java     # Opaque async MediaPlayer TextureView (≥2 GPU frames)
+│       │   ├── ImageSurfaceView.java     # Instant RAM-cached ImageView with Matrix transform
 │       │   ├── TransformMath.java        # Pixel-accurate shared crop/rotate/zoom matrix math
-│       │   └── MediaBridgeProvider.java  # Cross-process config, video & image FD bridge
+│       │   └── MediaBridgeProvider.java  # Cross-process config, video, image & poster FD bridge
 │       └── res/                   # Adaptive icon & xposed_scope array
 ├── release/
-│   └── AboutPhoneVideo_v2.1.0_OS5_OS6_huyzxr.apk
+│   └── AboutPhoneVideo_v2.2.1_OS5_OS6_huyzxr.apk
 └── README.md
 ```
 
@@ -163,9 +165,10 @@ About-Phone-Video/
 
 ## 🇻🇳 Tiếng Việt
 
-**About Phone Video** là mô-đun **LSPosed** gọn nhẹ hỗ trợ **cả OriginOS 5 và OriginOS 6** trong cùng một file APK, cho phép tùy biến ảnh biểu ngữ và hình nền toàn màn hình trong **Cài đặt → Giới thiệu về điện thoại** bằng **Video lặp lại hoặc Ảnh tùy chỉnh**, tích hợp sẵn trình **Cắt & Xoay** thời gian thực.
+**About Phone Video** là mô-đun **LSPosed** gọn nhẹ hỗ trợ **cả OriginOS 5 và OriginOS 6** trong cùng một file APK, cho phép tùy biến ảnh biểu ngữ và hình nền toàn màn hình trong **Cài đặt → Giới thiệu về điện thoại** bằng **Video lặp lại hoặc Ảnh tùy chỉnh**, nạp tức thì không nhấp nháy và tích hợp sẵn trình **Cắt & Xoay** thời gian thực.
 
 ### ✨ Tính năng nổi bật
+- **Mở nhanh tức thì & chuyển cảnh mượt không nhấp nháy (Mới ở v2.2.1):** Tự tách ảnh poster khung hình đầu và nạp sẵn vào RAM (`ConfigCache`) ngay khi mở Cài đặt; khởi tạo `MediaPlayer` hoàn toàn trên luồng nền; giữ `TextureView` luôn đặc (`setOpaque(true)`) ở lớp dưới và chỉ fade mờ lớp poster trên cùng sau khi GPU đã vẽ đủ ≥ 2 khung hình thật.
 - **Hỗ trợ cả Ảnh & Video cho Thẻ và Hình nền:** Chọn Video hoặc Ảnh từ thư viện cho cả 2 mục; tự động chuẩn hóa chiều EXIF và tối ưu dung lượng ảnh.
 - **Trình Cắt & Xoay trực quan (`Crop & Rotate` / `Cắt & Xoay`):** Kéo 1 ngón căn vị trí, chụm 2 ngón hoặc dùng thanh trượt thu phóng (`1.00x–4.00x`), xoay `±90°`, xem trước trực tiếp đúng tỷ lệ kèm lưới 3×3 — lưu tức thì cho cả video nặng mà không giảm chất lượng.
 - **Hỗ trợ cả OriginOS 5 & OriginOS 6 tự động:** 2 engine độc lập (`Os5Hook` & `Os6Hook`), giữ nguyên chuẩn lề giao diện.
@@ -173,9 +176,9 @@ About-Phone-Video/
 - **Song ngữ tích hợp sẵn:** Mặc định **English**, nút chuyển nhanh **English / Tiếng Việt** ngay đầu ứng dụng.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhoneVideo_v2.1.0_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest).
+1. Tải và cài đặt [`AboutPhoneVideo_v2.2.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest).
 2. Mở **LSPosed** → bật mô-đun **About Phone Video** → tích chọn **Cài đặt hệ thống** (`com.android.settings`).
-3. Mở **About Phone Video**, chọn **Video** hoặc **Ảnh**, căn chỉnh trong trình **Cắt & Xoay** rồi bấm **Lưu thay đổi**.
+3. Mở **About Phone Video** (nếu nâng cấp từ bản cũ, mở app 1 lần để tự tạo poster khung hình đầu), chọn **Video** hoặc **Ảnh**, căn chỉnh trong trình **Cắt & Xoay** rồi bấm **Lưu thay đổi**.
 4. Nhấn nút **Buộc dừng Cài đặt** ở đầu app, sau đó mở **Cài đặt → Giới thiệu về điện thoại** để xem kết quả.
 
 ---

@@ -18,8 +18,10 @@ public class MediaBridgeProvider extends ContentProvider {
     public static final Uri URI_CONFIG = Uri.parse("content://com.vivo.aboutphonevideo.provider");
     public static final Uri URI_CARD_VIDEO = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_video");
     public static final Uri URI_CARD_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_image");
+    public static final Uri URI_CARD_POSTER = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_poster");
     public static final Uri URI_BG_VIDEO = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_video");
     public static final Uri URI_BG_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_image");
+    public static final Uri URI_BG_POSTER = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_poster");
 
     @Override
     public boolean onCreate() {
@@ -53,10 +55,14 @@ public class MediaBridgeProvider extends ContentProvider {
             target = ConfigStore.getCardVideoFile(ctx);
         } else if ("/card_image".equals(path)) {
             target = ConfigStore.getCardImageFile(ctx);
+        } else if ("/card_poster".equals(path)) {
+            target = ConfigStore.getCardPosterFile(ctx);
         } else if ("/bg_video".equals(path)) {
             target = ConfigStore.getBgVideoFile(ctx);
         } else if ("/bg_image".equals(path)) {
             target = ConfigStore.getBgImageFile(ctx);
+        } else if ("/bg_poster".equals(path)) {
+            target = ConfigStore.getBgPosterFile(ctx);
         } else {
             throw new FileNotFoundException("Unknown URI: " + uri);
         }
@@ -74,7 +80,8 @@ public class MediaBridgeProvider extends ContentProvider {
     @Override
     public String getType(Uri uri) {
         String path = uri != null ? uri.getPath() : null;
-        if ("/card_image".equals(path) || "/bg_image".equals(path)) {
+        if ("/card_image".equals(path) || "/bg_image".equals(path)
+                || "/card_poster".equals(path) || "/bg_poster".equals(path)) {
             return "image/jpeg";
         }
         return "video/mp4";
