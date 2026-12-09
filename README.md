@@ -19,11 +19,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/huyzxr/About-Phone-Video/releases/latest">
+  <a href="https://github.com/huyzxr/About-Phone/releases/latest">
     <img src="https://img.shields.io/badge/Download_APK-v2.5.6_(OS5_%26_OS6)-4E8CFF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
   </a>
   &nbsp;
-  <a href="https://github.com/huyzxr/About-Phone-Video/releases">
+  <a href="https://github.com/huyzxr/About-Phone/releases">
     <img src="https://img.shields.io/badge/GitHub-Releases-8B6BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases" />
   </a>
   &nbsp;
@@ -112,7 +112,7 @@
 
 ## 🚀 Installation & Usage
 
-1. **Download** [`AboutPhone_v2.5.6_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest) (or from `release/`) and install it.
+1. **Download** [`AboutPhone_v2.5.6_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/latest) (or from `release/`) and install it.
 2. Open **LSPosed Manager** → **Modules** → enable **About Phone**.
 3. Select **System Settings** (`com.android.settings`) in the module scope.
 4. Open **About Phone**, verify the top card shows **Module Active**, then customize:
@@ -137,7 +137,7 @@
 ## 📁 Project Structure
 
 ```text
-About-Phone-Video/
+About-Phone/
 ├── .github/assets/
 │   ├── banner-v256.svg              # Liquid Glass repository banner (v2.5.6)
 │   └── preview-v256.svg             # 3-screen UI preview (Main + RGB Studio + Custom Specs)
@@ -184,7 +184,7 @@ About-Phone-Video/
 - **Hỗ trợ gộp OriginOS 5 & 6 + Song ngữ EN/VI:** Tự nhận diện ROM, kiểm tra trạng thái mô-đun ngay đầu app kèm nút **Buộc dừng Cài đặt** & **Thông tin Cài đặt**.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhone_v2.5.6_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest).
+1. Tải và cài đặt [`AboutPhone_v2.5.6_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/latest).
 2. Mở **LSPosed** → bật mô-đun **About Phone** → tích chọn **Cài đặt hệ thống** (`com.android.settings`).
 3. Mở **About Phone**, tùy chỉnh Video/Ảnh, thông số điện thoại, Logo LED RGB hoặc Thẻ Tài khoản vivo RGB theo ý thích.
 4. Bấm nút **Buộc dừng Cài đặt** ở đầu app rồi mở lại **Cài đặt** để trải nghiệm ngay!
