@@ -65,6 +65,28 @@ public final class ConfigCache {
         });
     }
 
+    /**
+     * Returns cached config immediately (0ms, never blocks UI thread) and refreshes asynchronously
+     * in the background. Invokes {@code onReadyOnWorker} on IO thread once fresh config arrives.
+     */
+    public static Bundle getCachedOnly() {
+        return cachedCfg;
+    }
+
+    public static Bundle getInstantAndRefreshAsync(Context context, String osTag, Runnable onRefreshed) {
+        Bundle cur = cachedCfg;
+        if (context != null) {
+            final Context appCtx = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+            IO_EXEC.execute(() -> {
+                Bundle fresh = refreshSync(appCtx, osTag);
+                if (fresh != null && onRefreshed != null) {
+                    onRefreshed.run();
+                }
+            });
+        }
+        return cur;
+    }
+
     public static void invalidate() {
         cachedAtMs = 0L;
     }
@@ -137,6 +159,11 @@ public final class ConfigCache {
             } else if (b.getBoolean("bg_has_poster", false)) {
                 prewarmSingle(ctx, "bg_poster", b.getLong("bg_poster_ts", 0L), MediaBridgeProvider.URI_BG_POSTER, true);
             }
+        }
+        if (b.getBoolean(ConfigStore.KEY_LOGO_ENABLED, false)
+                && ConfigStore.LOGO_MODE_IMAGE.equals(b.getString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_TEXT))
+                && b.getBoolean("logo_has_image", false)) {
+            prewarmSingle(ctx, "logo_img", b.getLong("logo_img_ts", 0L), MediaBridgeProvider.URI_LOGO_IMAGE, false);
         }
     }
 

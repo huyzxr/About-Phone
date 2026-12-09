@@ -40,10 +40,12 @@ public class Os5Hook {
     private WeakReference<MediaHostView> activeBgVideo = new WeakReference<>(null);
     private WeakReference<View> activeBgLayer = new WeakReference<>(null);
     private int bgTransparentPasses = 0;
+    private boolean specsApplied = false;
     private volatile boolean prewarmed = false;
 
     public void init(XC_LoadPackage.LoadPackageParam lpparam) {
         XposedBridge.log("[AboutPhoneVideo] OriginOS 5 mode active in com.android.settings");
+        DeviceSpecsHook.initTextHook();
         try {
             XposedBridge.hookAllMethods(Activity.class, "onCreate", new XC_MethodHook() {
                 @Override
@@ -80,20 +82,26 @@ public class Os5Hook {
                 final View rootView = (View) res;
                 final Object fragment = param.thisObject;
                 bgTransparentPasses = 0;
+                specsApplied = false;
 
                 // Attach immediately during Activity transition (0ms delay!)
                 applyAllHooks(fragment, rootView);
                 rootView.post(() -> applyAllHooks(fragment, rootView));
                 rootView.postDelayed(() -> {
-                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null || !specsApplied) {
                         applyAllHooks(fragment, rootView);
                     }
                 }, 150L);
                 rootView.postDelayed(() -> {
-                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null || !specsApplied) {
                         applyAllHooks(fragment, rootView);
                     }
                 }, 450L);
+                rootView.postDelayed(() -> {
+                    if (!specsApplied) {
+                        applyAllHooks(fragment, rootView);
+                    }
+                }, 900L);
 
                 rootView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                     private int tries = 0;
@@ -101,7 +109,7 @@ public class Os5Hook {
                     @Override
                     public void onGlobalLayout() {
                         tries++;
-                        if (rootView.findViewWithTag(TAG_CARD_OVERLAY) != null || tries >= 10) {
+                        if ((rootView.findViewWithTag(TAG_CARD_OVERLAY) != null && specsApplied) || tries >= 10) {
                             rootView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                             return;
                         }
@@ -115,6 +123,7 @@ public class Os5Hook {
             XposedBridge.hookAllMethods(fragRom15, "onResume", new XC_MethodHook() {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
+                    RgbLogoEffect.resumeAll();
                     MediaHostView card = activeCardVideo.get();
                     if (card != null) {
                         card.resumePlayback();
@@ -138,6 +147,7 @@ public class Os5Hook {
             XposedBridge.hookAllMethods(fragRom13, "onPause", new XC_MethodHook() {
                 @Override
                 protected void beforeHookedMethod(MethodHookParam param) {
+                    RgbLogoEffect.pauseAll();
                     MediaHostView card = activeCardVideo.get();
                     if (card != null) {
                         card.pausePlayback();
@@ -194,6 +204,13 @@ public class Os5Hook {
         }
         if (cfg.getBoolean(ConfigStore.KEY_CARD_ENABLED, false) && cfg.getBoolean("card_has_video", false)) {
             attachCardVideo(fragmentRoot, cfg);
+        }
+        boolean specsOk = !ConfigStore.hasAnyCustomSpec(cfg)
+                || DeviceSpecsHook.applySpecs(fragmentRoot, cfg);
+        boolean logoOk = !ConfigStore.hasCustomLogo(cfg)
+                || DeviceSpecsHook.applyDeviceLogo(fragmentRoot, cfg);
+        if (specsOk && logoOk) {
+            specsApplied = true;
         }
     }
 
@@ -424,6 +441,7 @@ public class Os5Hook {
     }
 
     private void cleanupAll() {
+        RgbLogoEffect.stopAll();
         ConfigCache.invalidate();
         MediaHostView bg = this.activeBgVideo.get();
         if (bg != null) {

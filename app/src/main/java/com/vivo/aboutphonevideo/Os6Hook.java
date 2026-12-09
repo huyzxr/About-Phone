@@ -55,9 +55,11 @@ public class Os6Hook {
     private WeakReference<MediaHostView> activeBgVideo = new WeakReference<>(null);
     private WeakReference<View> activeBgLayer = new WeakReference<>(null);
     private int bgTransparentPasses = 0;
+    private boolean specsApplied = false;
 
     public void init(XC_LoadPackage.LoadPackageParam lpparam) {
         XposedBridge.log("[AboutPhoneVideo] OriginOS 6 mode active in com.android.settings");
+        DeviceSpecsHook.initTextHook();
         hookDrawableLoadingAndViews();
         hookAboutPhoneFragment(lpparam.classLoader);
     }
@@ -180,20 +182,26 @@ public class Os6Hook {
                 final View rootView = (View) param.args[0];
                 final Object fragment = param.thisObject;
                 bgTransparentPasses = 0;
+                specsApplied = false;
 
                 // Attach background & poster immediately during transition (0ms delay!)
                 applyAllHooks(fragment, rootView);
                 rootView.post(() -> applyAllHooks(fragment, rootView));
                 rootView.postDelayed(() -> {
-                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null || !specsApplied) {
                         applyAllHooks(fragment, rootView);
                     }
                 }, 150L);
                 rootView.postDelayed(() -> {
-                    if (activeCardVideo.get() == null || activeBgLayer.get() == null) {
+                    if (activeCardVideo.get() == null || activeBgLayer.get() == null || !specsApplied) {
                         applyAllHooks(fragment, rootView);
                     }
                 }, 450L);
+                rootView.postDelayed(() -> {
+                    if (!specsApplied) {
+                        applyAllHooks(fragment, rootView);
+                    }
+                }, 900L);
 
                 rootView.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
                     private int tries = 0;
@@ -202,7 +210,7 @@ public class Os6Hook {
                     public void onGlobalLayout() {
                         tries++;
                         View searchRoot = getSearchRoot(fragment, rootView);
-                        if (searchRoot.findViewWithTag(TAG_CARD_OVERLAY) != null || tries >= 10) {
+                        if ((searchRoot.findViewWithTag(TAG_CARD_OVERLAY) != null && specsApplied) || tries >= 10) {
                             rootView.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                             return;
                         }
@@ -214,6 +222,7 @@ public class Os6Hook {
         XposedBridge.hookAllMethods(fragClass, "onResume", new XC_MethodHook() {
             @Override
             protected void afterHookedMethod(MethodHookParam param) {
+                RgbLogoEffect.resumeAll();
                 MediaHostView card = activeCardVideo.get();
                 if (card != null) {
                     card.resumePlayback();
@@ -227,6 +236,7 @@ public class Os6Hook {
         XposedBridge.hookAllMethods(fragClass, "onPause", new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
+                RgbLogoEffect.pauseAll();
                 MediaHostView card = activeCardVideo.get();
                 if (card != null) {
                     card.pausePlayback();
@@ -240,6 +250,7 @@ public class Os6Hook {
         XposedBridge.hookAllMethods(fragClass, "onDestroyView", new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
+                RgbLogoEffect.stopAll();
                 ConfigCache.invalidate();
                 cleanupBackgroundLayer();
                 MediaHostView card = activeCardVideo.get();
@@ -284,14 +295,21 @@ public class Os6Hook {
             activity = (Activity) XposedHelpers.callMethod(fragment, "getActivity");
         } catch (Throwable ignored) {
         }
+        View searchRoot = (activity != null && activity.findViewById(android.R.id.content) != null)
+                ? activity.findViewById(android.R.id.content)
+                : fragmentRoot;
         if (cfg.getBoolean(ConfigStore.KEY_BG_ENABLED, false) && cfg.getBoolean("bg_has_video", false)) {
             attachBackgroundVideo(activity, fragmentRoot, cfg);
         }
         if (cfg.getBoolean(ConfigStore.KEY_CARD_ENABLED, false) && cfg.getBoolean("card_has_video", false)) {
-            View searchRoot = (activity != null && activity.findViewById(android.R.id.content) != null)
-                    ? activity.findViewById(android.R.id.content)
-                    : fragmentRoot;
             attachCardVideo(searchRoot, cfg);
+        }
+        boolean specsOk = !ConfigStore.hasAnyCustomSpec(cfg)
+                || DeviceSpecsHook.applySpecs(searchRoot, cfg);
+        boolean logoOk = !ConfigStore.hasCustomLogo(cfg)
+                || DeviceSpecsHook.applyDeviceLogo(searchRoot, cfg);
+        if (specsOk && logoOk) {
+            specsApplied = true;
         }
     }
 

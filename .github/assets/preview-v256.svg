@@ -1,0 +1,316 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 770" width="1160" height="770">
+  <defs>
+    <radialGradient id="pOrb1" cx="20%" cy="16%" r="55%">
+      <stop offset="0%" stop-color="#3E7EFF" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#3E7EFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pOrb2" cx="85%" cy="44%" r="50%">
+      <stop offset="0%" stop-color="#9254FF" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#9254FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pOrb3" cx="30%" cy="88%" r="55%">
+      <stop offset="0%" stop-color="#1CC6D6" stop-opacity="0.40"/>
+      <stop offset="100%" stop-color="#1CC6D6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rgbRainbow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FF3B6B"/>
+      <stop offset="22%" stop-color="#FF9F1C"/>
+      <stop offset="45%" stop-color="#4ADE80"/>
+      <stop offset="70%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#C084FC"/>
+    </linearGradient>
+    <linearGradient id="rgbCardFill" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2F46A8" stop-opacity="0.88"/>
+      <stop offset="48%" stop-color="#8B2D7A" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#0D7E8A" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="rgbBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="35%" stop-color="#C084FC"/>
+      <stop offset="70%" stop-color="#FF4FD8"/>
+      <stop offset="100%" stop-color="#4ADE80"/>
+    </linearGradient>
+    <linearGradient id="whiteWave" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+      <stop offset="42%" stop-color="#FFFFFF" stop-opacity="0.98"/>
+      <stop offset="58%" stop-color="#E0F2FE" stop-opacity="1.0"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.30"/>
+    </linearGradient>
+    <clipPath id="phoneL"><rect x="30" y="24" width="346" height="722" rx="34"/></clipPath>
+    <clipPath id="phoneM"><rect x="407" y="14" width="346" height="742" rx="34"/></clipPath>
+    <clipPath id="phoneR"><rect x="784" y="24" width="346" height="722" rx="34"/></clipPath>
+  </defs>
+
+  <rect width="1160" height="770" rx="26" fill="#060A14"/>
+
+  <!-- ================= PHONE 1 (LEFT): MAIN APP UI (ENGLISH) ================= -->
+  <g clip-path="url(#phoneL)">
+    <rect x="30" y="24" width="346" height="722" fill="#0A0F1F"/>
+    <rect x="30" y="24" width="346" height="722" fill="url(#pOrb1)"/>
+    <rect x="30" y="24" width="346" height="722" fill="url(#pOrb2)"/>
+    <rect x="30" y="24" width="346" height="722" fill="url(#pOrb3)"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+      <text x="54" y="48" fill="#E2ECFF" font-size="10.5" font-weight="600">13:45</text>
+      <circle cx="203" cy="43" r="5.5" fill="#050811"/>
+      <text x="352" y="48" fill="#E2ECFF" font-size="10" font-weight="600" text-anchor="end">5G  92%</text>
+
+      <text x="50" y="82" fill="#FFFFFF" font-size="22" font-weight="800">About Phone</text>
+      <text x="50" y="99" fill="#B8C7E8" font-size="10">OriginOS 5 &amp; 6 • Media, Specs &amp; RGB Studio</text>
+
+      <text x="50" y="126" fill="#D9E4FA" font-size="11.5" font-weight="500">Language</text>
+      <rect x="206" y="109" width="150" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
+      <rect x="210" y="112" width="68" height="20" rx="10" fill="#4E8CFF"/>
+      <text x="244" y="126" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">English</text>
+      <text x="316" y="126" fill="#B8C7E8" font-size="10" text-anchor="middle">Tiếng Việt</text>
+
+      <!-- Module Active Card -->
+      <rect x="48" y="146" width="310" height="96" rx="18" fill="#48D189" fill-opacity="0.18" stroke="#8CF0B6" stroke-opacity="0.55" stroke-width="1"/>
+      <circle cx="67" cy="166" r="4.5" fill="#4ADE80"/>
+      <text x="79" y="170" fill="#FFFFFF" font-size="13" font-weight="700">Module Active</text>
+      <text x="62" y="187" fill="#D3F9E3" font-size="9.5">LSPosed hooked • OriginOS 6 mode detected</text>
+      <rect x="62" y="200" width="138" height="28" rx="14" fill="#E85D5D"/>
+      <text x="131" y="218" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Force Stop Settings</text>
+      <rect x="206" y="200" width="138" height="28" rx="14" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="275" y="218" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Settings Info</text>
+
+      <!-- Card 1: Card Image / Video -->
+      <rect x="48" y="254" width="310" height="194" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="62" y="276" fill="#FFFFFF" font-size="13" font-weight="700">About Phone Image / Video</text>
+      <text x="62" y="291" fill="#B6C5E2" font-size="9.5">Instant 0ms poster + Video or Photo + Crop &amp; Rotate.</text>
+      <text x="62" y="311" fill="#FFFFFF" font-size="11">Enable card media</text>
+      <rect x="312" y="299" width="32" height="16" rx="8" fill="#4E8CFF"/>
+      <circle cx="336" cy="307" r="6" fill="#FFFFFF"/>
+      <rect x="62" y="322" width="282" height="21" rx="10.5" fill="#000000" fill-opacity="0.24"/>
+      <text x="72" y="336" fill="#8CF0B6" font-size="9.5">Video • 4.8 MB • 0° • 1.25x • Poster Ready</text>
+
+      <rect x="62" y="351" width="90" height="26" rx="13" fill="#4E8CFF"/>
+      <text x="107" y="368" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Pick Video</text>
+      <rect x="160" y="351" width="90" height="26" rx="13" fill="#18A8B8"/>
+      <text x="205" y="368" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Pick Image</text>
+
+      <rect x="62" y="384" width="106" height="26" rx="13" fill="#3B5BDB"/>
+      <text x="115" y="401" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Crop &amp; Rotate</text>
+      <rect x="176" y="384" width="64" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="208" y="401" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Clear</text>
+
+      <text x="62" y="427" fill="#D9E4FA" font-size="10">Corner radius</text>
+      <text x="344" y="427" fill="#FFFFFF" font-size="10" text-anchor="end">18dp</text>
+      <rect x="62" y="433" width="282" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="62" y="433" width="141" height="4" rx="2" fill="#4E8CFF"/>
+
+      <!-- Card 2: Background -->
+      <rect x="48" y="460" width="310" height="162" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="62" y="482" fill="#FFFFFF" font-size="13" font-weight="700">About Phone Background</text>
+      <text x="62" y="497" fill="#B6C5E2" font-size="9.5">Full-screen looping video or photo background.</text>
+      <rect x="62" y="508" width="90" height="25" rx="12.5" fill="#8B6BFF"/>
+      <text x="107" y="524" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Pick Video</text>
+      <rect x="160" y="508" width="90" height="25" rx="12.5" fill="#B85CD6"/>
+      <text x="205" y="524" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Pick Image</text>
+      <rect x="62" y="540" width="106" height="25" rx="12.5" fill="#6741D9"/>
+      <text x="115" y="556" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Crop &amp; Rotate</text>
+      <rect x="176" y="540" width="64" height="25" rx="12.5" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="208" y="556" fill="#FFFFFF" font-size="10" font-weight="600" text-anchor="middle">Clear</text>
+      <text x="62" y="584" fill="#D9E4FA" font-size="10">Dark scrim dim</text>
+      <text x="344" y="584" fill="#FFFFFF" font-size="10" text-anchor="end">35%</text>
+      <rect x="62" y="590" width="282" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="62" y="590" width="116" height="4" rx="2" fill="#8B6BFF"/>
+
+      <!-- About Footer -->
+      <rect x="48" y="634" width="310" height="82" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="62" y="656" fill="#FFFFFF" font-size="12.5" font-weight="700">About App</text>
+      <text x="62" y="673" fill="#8CF0B6" font-size="10.5" font-weight="700">About Phone • v2.5.6 (OS5 &amp; OS6)</text>
+      <text x="62" y="693" fill="#B8D4FF" font-size="9.5">github.com/huyzxr</text>
+      <rect x="252" y="676" width="92" height="24" rx="12" fill="#4E8CFF"/>
+      <text x="298" y="691" fill="#FFFFFF" font-size="9.5" font-weight="600" text-anchor="middle">Open GitHub</text>
+
+      <rect x="158" y="732" width="90" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.35"/>
+    </g>
+  </g>
+  <rect x="30" y="24" width="346" height="722" rx="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- ================= PHONE 2 (CENTER): RGB LOGO LED + 3-LAYER ACCOUNT CARD RGB ================= -->
+  <g clip-path="url(#phoneM)">
+    <rect x="407" y="14" width="346" height="742" fill="#0A0F1F"/>
+    <rect x="407" y="14" width="346" height="742" fill="url(#pOrb1)"/>
+    <rect x="407" y="14" width="346" height="742" fill="url(#pOrb2)"/>
+    <rect x="407" y="14" width="346" height="742" fill="url(#pOrb3)"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+      <text x="431" y="40" fill="#E2ECFF" font-size="10.5" font-weight="600">13:45</text>
+      <circle cx="580" cy="35" r="5.5" fill="#050811"/>
+      <text x="729" y="40" fill="#E2ECFF" font-size="10" font-weight="600" text-anchor="end">5G  92%</text>
+
+      <!-- Section 1: Evolution X RGB Logo LED -->
+      <rect x="425" y="56" width="310" height="288" rx="20" fill="#FFFFFF" fill-opacity="0.13" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
+      <text x="441" y="80" fill="#FFFFFF" font-size="13.5" font-weight="700">Device Logo &amp; Evolution X LED</text>
+      <text x="441" y="96" fill="#B6C5E2" font-size="9.5">RGB Fill + Unified White Outline Wave (Text or PNG)</text>
+
+      <!-- Glowing Logo Live Preview Box -->
+      <rect x="441" y="108" width="278" height="62" rx="14" fill="#0B1020" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+      <text x="580" y="148" fill="url(#rgbRainbow)" stroke="url(#whiteWave)" stroke-width="1.2" font-size="25" font-weight="900" letter-spacing="0.5" text-anchor="middle">iQOO Z9 Turbo</text>
+
+      <!-- RGB Style Pills -->
+      <text x="441" y="188" fill="#D9E4FA" font-size="10" font-weight="600">RGB Fill Style</text>
+      <rect x="441" y="196" width="66" height="23" rx="11.5" fill="#4E8CFF"/>
+      <text x="474" y="211" fill="#FFFFFF" font-size="9.2" font-weight="700" text-anchor="middle">Evo X</text>
+      <rect x="512" y="196" width="68" height="23" rx="11.5" fill="#FFFFFF" fill-opacity="0.16"/>
+      <text x="546" y="211" fill="#D9E4FA" font-size="9.2" text-anchor="middle">Cyber</text>
+      <rect x="585" y="196" width="64" height="23" rx="11.5" fill="#FFFFFF" fill-opacity="0.16"/>
+      <text x="617" y="211" fill="#D9E4FA" font-size="9.2" text-anchor="middle">Fire</text>
+      <rect x="654" y="196" width="65" height="23" rx="11.5" fill="#FFFFFF" fill-opacity="0.16"/>
+      <text x="686" y="211" fill="#D9E4FA" font-size="9.2" text-anchor="middle">Hollow</text>
+
+      <!-- Independent White Outline Switch -->
+      <text x="441" y="239" fill="#FFFFFF" font-size="10.8" font-weight="600">White LED Outline Wave</text>
+      <rect x="687" y="227" width="32" height="16" rx="8" fill="#4E8CFF"/>
+      <circle cx="711" cy="235" r="6" fill="#FFFFFF"/>
+
+      <!-- Dual Speed & Glow Sliders -->
+      <text x="441" y="264" fill="#D9E4FA" font-size="9.5">Logo LED Speed / Glow</text>
+      <text x="719" y="264" fill="#8CF0B6" font-size="9.5" text-anchor="end">6x • 75%</text>
+      <rect x="441" y="270" width="278" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="441" y="270" width="180" height="4" rx="2" fill="url(#rgbRainbow)"/>
+
+      <text x="441" y="294" fill="#D9E4FA" font-size="9.5">Outline LED Speed / Glow</text>
+      <text x="719" y="294" fill="#E0F2FE" font-size="9.5" text-anchor="end">7x • 85%</text>
+      <rect x="441" y="300" width="278" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.22"/>
+      <rect x="441" y="300" width="210" height="4" rx="2" fill="#FFFFFF"/>
+
+      <rect x="441" y="314" width="134" height="22" rx="11" fill="#4E8CFF"/>
+      <text x="508" y="328.5" fill="#FFFFFF" font-size="9.5" font-weight="600" text-anchor="middle">Save Logo</text>
+      <rect x="585" y="314" width="134" height="22" rx="11" fill="#18A8B8"/>
+      <text x="652" y="328.5" fill="#FFFFFF" font-size="9.5" font-weight="600" text-anchor="middle">Pick PNG Logo</text>
+
+      <!-- Section 2: 3-Layer Vivo Account Card RGB -->
+      <rect x="425" y="356" width="310" height="340" rx="20" fill="#FFFFFF" fill-opacity="0.13" stroke="#8CF0B6" stroke-opacity="0.48" stroke-width="1.2"/>
+      <text x="441" y="380" fill="#FFFFFF" font-size="13.5" font-weight="700">Vivo Account Card RGB (Settings)</text>
+      <text x="441" y="396" fill="#B6C5E2" font-size="9.5">3 Independent LED Layers • Zero Blink • Scroll/Back Safe</text>
+
+      <!-- Live Settings Account Card Preview -->
+      <rect x="441" y="408" width="278" height="66" rx="18" fill="url(#rgbCardFill)" stroke="url(#rgbBorder)" stroke-width="2.2"/>
+      <circle cx="472" cy="441" r="18" fill="#1D2A4A" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="1.2"/>
+      <text x="472" y="446" fill="#FFFFFF" font-size="13" font-weight="800" text-anchor="middle">V</text>
+      <text x="500" y="436" fill="url(#rgbRainbow)" font-size="14.5" font-weight="800">huyzxr</text>
+      <text x="500" y="453" fill="#E6EFFD" font-size="9.2">vivo Account, vivo Cloud, Find Device...</text>
+      <text x="704" y="446" fill="#E2ECFF" font-size="14" font-weight="600" text-anchor="middle">›</text>
+
+      <!-- 3 Independent Layer Controls -->
+      <!-- Layer 1 -->
+      <rect x="441" y="486" width="278" height="58" rx="13" fill="#0B1020" fill-opacity="0.58" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="453" y="505" fill="#FFFFFF" font-size="10.8" font-weight="700">1. Card Background LED</text>
+      <rect x="678" y="493" width="30" height="15" rx="7.5" fill="#4E8CFF"/>
+      <circle cx="700.5" cy="500.5" r="5.5" fill="#FFFFFF"/>
+      <text x="453" y="522" fill="#9FB6E8" font-size="9">Palette: Cyber Neon • Speed 5x • Opacity 55%</text>
+      <rect x="453" y="530" width="254" height="3.5" rx="1.75" fill="#FFFFFF" fill-opacity="0.2"/>
+      <rect x="453" y="530" width="142" height="3.5" rx="1.75" fill="#38BDF8"/>
+
+      <!-- Layer 2 -->
+      <rect x="441" y="552" width="278" height="58" rx="13" fill="#0B1020" fill-opacity="0.58" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="453" y="571" fill="#FFFFFF" font-size="10.8" font-weight="700">2. Card Border LED</text>
+      <rect x="678" y="559" width="30" height="15" rx="7.5" fill="#8B6BFF"/>
+      <circle cx="700.5" cy="566.5" r="5.5" fill="#FFFFFF"/>
+      <text x="453" y="588" fill="#9FB6E8" font-size="9">360° Neon Ring • Rainbow • Speed 6x • Glow 80%</text>
+      <rect x="453" y="596" width="254" height="3.5" rx="1.75" fill="#FFFFFF" fill-opacity="0.2"/>
+      <rect x="453" y="596" width="204" height="3.5" rx="1.75" fill="url(#rgbBorder)"/>
+
+      <!-- Layer 3 -->
+      <rect x="441" y="618" width="278" height="58" rx="13" fill="#0B1020" fill-opacity="0.58" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+      <text x="453" y="637" fill="#FFFFFF" font-size="10.8" font-weight="700">3. Account Name LED</text>
+      <rect x="678" y="625" width="30" height="15" rx="7.5" fill="#18A8B8"/>
+      <circle cx="700.5" cy="632.5" r="5.5" fill="#FFFFFF"/>
+      <text x="453" y="654" fill="#9FB6E8" font-size="9">Palette: Rainbow • Speed 5x • Glow 65%</text>
+      <rect x="453" y="662" width="254" height="3.5" rx="1.75" fill="#FFFFFF" fill-opacity="0.2"/>
+      <rect x="453" y="662" width="166" height="3.5" rx="1.75" fill="#4ADE80"/>
+
+      <!-- Version Badge -->
+      <rect x="492" y="708" width="176" height="24" rx="12" fill="#8CF0B6" fill-opacity="0.16" stroke="#8CF0B6" stroke-opacity="0.5" stroke-width="1"/>
+      <text x="580" y="724" fill="#8CF0B6" font-size="10" font-weight="700" text-anchor="middle">ABOUT PHONE v2.5.6</text>
+
+      <rect x="535" y="742" width="90" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.35"/>
+    </g>
+  </g>
+  <rect x="407" y="14" width="346" height="742" rx="34" fill="none" stroke="#8CF0B6" stroke-opacity="0.5" stroke-width="2"/>
+
+  <!-- ================= PHONE 3 (RIGHT): CUSTOM SPECS + VIETNAMESE UI ================= -->
+  <g clip-path="url(#phoneR)">
+    <rect x="784" y="24" width="346" height="722" fill="#0A0F1F"/>
+    <rect x="784" y="24" width="346" height="722" fill="url(#pOrb1)"/>
+    <rect x="784" y="24" width="346" height="722" fill="url(#pOrb2)"/>
+    <rect x="784" y="24" width="346" height="722" fill="url(#pOrb3)"/>
+
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+      <text x="808" y="48" fill="#E2ECFF" font-size="10.5" font-weight="600">13:45</text>
+      <circle cx="957" cy="43" r="5.5" fill="#050811"/>
+      <text x="1106" y="48" fill="#E2ECFF" font-size="10" font-weight="600" text-anchor="end">5G  92%</text>
+
+      <text x="804" y="82" fill="#FFFFFF" font-size="22" font-weight="800">About Phone</text>
+      <text x="804" y="99" fill="#B8C7E8" font-size="10">OriginOS 5 &amp; 6 • Giao diện Tiếng Việt</text>
+
+      <text x="804" y="126" fill="#D9E4FA" font-size="11.5" font-weight="500">Ngôn ngữ</text>
+      <rect x="960" y="109" width="150" height="26" rx="13" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="1"/>
+      <text x="996" y="126" fill="#B8C7E8" font-size="10" text-anchor="middle">English</text>
+      <rect x="1032" y="112" width="74" height="20" rx="10" fill="#4E8CFF"/>
+      <text x="1069" y="126" fill="#FFFFFF" font-size="10" font-weight="700" text-anchor="middle">Tiếng Việt</text>
+
+      <!-- Custom Phone Specs Card -->
+      <rect x="802" y="146" width="310" height="398" rx="18" fill="#FFFFFF" fill-opacity="0.14" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="1"/>
+      <text x="816" y="170" fill="#FFFFFF" font-size="13.5" font-weight="700">Tùy chỉnh thông số điện thoại</text>
+      <text x="816" y="185" fill="#B6C5E2" font-size="9.5">Đổi cả 6 mục thông số trên OriginOS 5 &amp; 6.</text>
+
+      <text x="816" y="206" fill="#FFFFFF" font-size="11">Bật tùy chỉnh thông số</text>
+      <rect x="1066" y="194" width="32" height="16" rx="8" fill="#4E8CFF"/>
+      <circle cx="1090" cy="202" r="6" fill="#FFFFFF"/>
+
+      <!-- 6 Spec Inputs -->
+      <text x="816" y="226" fill="#B8C7E8" font-size="9.2">Bộ xử lý</text>
+      <rect x="816" y="231" width="282" height="26" rx="10" fill="#0B1020" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <text x="826" y="248" fill="#FFFFFF" font-size="9.8">5,01 GHz Snapdragon® 8 Elite Gen 6</text>
+
+      <text x="816" y="272" fill="#B8C7E8" font-size="9.2">RAM</text>
+      <rect x="816" y="277" width="136" height="26" rx="10" fill="#0B1020" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <text x="826" y="294" fill="#FFFFFF" font-size="9.8">32 GB</text>
+
+      <text x="962" y="272" fill="#B8C7E8" font-size="9.2">Bộ nhớ điện thoại</text>
+      <rect x="962" y="277" width="136" height="26" rx="10" fill="#0B1020" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <text x="972" y="294" fill="#FFFFFF" font-size="9.8">5 TB</text>
+
+      <text x="816" y="318" fill="#B8C7E8" font-size="9.2">Nén lưu trữ</text>
+      <rect x="816" y="323" width="282" height="26" rx="10" fill="#0B1020" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <text x="826" y="340" fill="#FFFFFF" font-size="9.8">100 GB</text>
+
+      <text x="816" y="364" fill="#B8C7E8" font-size="9.2">Chip</text>
+      <rect x="816" y="369" width="282" height="26" rx="10" fill="#0B1020" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <text x="826" y="386" fill="#FFFFFF" font-size="9.8">Thể thao điện tử vivo Chip Q4</text>
+
+      <text x="816" y="410" fill="#B8C7E8" font-size="9.2">Dung lượng pin</text>
+      <rect x="816" y="415" width="282" height="26" rx="10" fill="#0B1020" fill-opacity="0.55" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <text x="826" y="432" fill="#FFFFFF" font-size="9.8">8400 mAh</text>
+
+      <!-- Save & Reset Specs Buttons -->
+      <rect x="816" y="456" width="136" height="30" rx="15" fill="#4E8CFF"/>
+      <text x="884" y="475" fill="#FFFFFF" font-size="10.5" font-weight="700" text-anchor="middle">Lưu thông số</text>
+      <rect x="962" y="456" width="136" height="30" rx="15" fill="#FFFFFF" fill-opacity="0.2"/>
+      <text x="1030" y="475" fill="#FFFFFF" font-size="10.5" font-weight="600" text-anchor="middle">Khôi phục gốc</text>
+
+      <rect x="816" y="498" width="282" height="34" rx="12" fill="#48D189" fill-opacity="0.16" stroke="#8CF0B6" stroke-opacity="0.45" stroke-width="1"/>
+      <text x="957" y="519" fill="#8CF0B6" font-size="9.8" font-weight="700" text-anchor="middle">✓ Đã hỗ trợ 6/6 thông số trên OS5 &amp; OS6</text>
+
+      <!-- Quick Settings Result Preview Card -->
+      <rect x="802" y="556" width="310" height="162" rx="18" fill="#080C17" stroke="#FFFFFF" stroke-opacity="0.2" stroke-width="1"/>
+      <text x="816" y="578" fill="#FFFFFF" font-size="12" font-weight="700">Kết quả trong Cài đặt</text>
+      <rect x="816" y="590" width="282" height="48" rx="14" fill="url(#rgbCardFill)" stroke="url(#rgbBorder)" stroke-width="1.6"/>
+      <circle cx="842" cy="614" r="14" fill="#18223C"/>
+      <text x="842" y="618" fill="#FFFFFF" font-size="10.5" font-weight="700" text-anchor="middle">H</text>
+      <text x="864" y="611" fill="#FFFFFF" font-size="11.5" font-weight="700">huyzxr</text>
+      <text x="864" y="624" fill="#DCEAFF" font-size="8.2">Tài khoản vivo, vivo Cloud, Tìm thiết bị...</text>
+
+      <text x="957" y="662" fill="url(#rgbRainbow)" stroke="url(#whiteWave)" stroke-width="0.8" font-size="15" font-weight="900" text-anchor="middle">iQOO Z9 Turbo</text>
+      <text x="957" y="681" fill="#D9E4FA" font-size="9" text-anchor="middle">32 GB RAM  |  5 TB  |  8400 mAh</text>
+      <text x="957" y="698" fill="#8CF0B6" font-size="8.8" font-weight="600" text-anchor="middle">0ms Poster • Không nhấp nháy • Mượt 120Hz</text>
+
+      <rect x="912" y="732" width="90" height="4" rx="2" fill="#FFFFFF" fill-opacity="0.35"/>
+    </g>
+  </g>
+  <rect x="784" y="24" width="346" height="722" rx="34" fill="none" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="2"/>
+</svg>

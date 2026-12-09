@@ -27,6 +27,7 @@ public class HookEntry implements IXposedHookLoadPackage {
         if (!SETTINGS_PKG.equals(lpparam.packageName)) {
             return;
         }
+        AccountCardHook.init(lpparam.classLoader);
         if (XposedHelpers.findClassIfExists(OS6_FRAGMENT, lpparam.classLoader) != null) {
             new Os6Hook().init(lpparam);
         } else if (XposedHelpers.findClassIfExists(OS5_FRAGMENT_15, lpparam.classLoader) != null

@@ -5,7 +5,7 @@
         android:allowBackup="true"
         android:extractNativeLibs="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="About Phone Video"
+        android:label="About Phone"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
@@ -14,7 +14,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Adds looping video or custom image (with crop &amp; rotate) to the About Phone banner and background on OriginOS 5 &amp; 6." />
+            android:value="Customize OriginOS 5 &amp; 6 About Phone media, specs, RGB logo &amp; Settings Account Card RGB." />
         <meta-data
             android:name="xposedminversion"
             android:value="82" />

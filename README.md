@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src=".github/assets/banner-v221.svg" width="100%" alt="About Phone Video Banner" />
+<img src=".github/assets/banner-v256.svg" width="100%" alt="About Phone Banner" />
 
 <br/>
 
 [![Android](https://img.shields.io/badge/Android-9.0%2B%20(API%2028%2B)-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://www.android.com/)
 [![OriginOS](https://img.shields.io/badge/OriginOS-5%20%26%206-4E8CFF?style=for-the-badge)](#)
 [![LSPosed](https://img.shields.io/badge/LSPosed-API%2082%2B-8B6BFF?style=for-the-badge)](https://github.com/LSPosed/LSPosed)
-[![Version](https://img.shields.io/badge/Version-v2.2.1-0A0F1F?style=for-the-badge)](#download)
+[![Version](https://img.shields.io/badge/Version-v2.5.6-0A0F1F?style=for-the-badge)](#download)
 [![Languages](https://img.shields.io/badge/UI-English%20%7C%20Ti%E1%BA%BFng%20Vi%E1%BB%87t-1CC6D6?style=for-the-badge)](#preview)
 
 <p align="center">
@@ -15,12 +15,12 @@
 </p>
 
 <p align="center">
-  A lightweight unified <b>LSPosed module</b> for <b>OriginOS 5 &amp; OriginOS 6</b> that customizes your <b>About Phone</b> banner and full-screen background with <b>looping Videos or custom Images</b>, featuring instant <b>0ms poster pre-warming</b>, <b>flicker-free transitions</b>, and a built-in real-time <b>Crop &amp; Rotate</b> editor.
+  An all-in-one unified <b>LSPosed module</b> for <b>OriginOS 5 &amp; OriginOS 6</b> that transforms your <b>Settings &amp; About Phone</b> experience — custom <b>looping Videos &amp; Photos</b> with <b>Crop &amp; Rotate</b>, <b>6/6 Custom Phone Specs</b>, <b>Evolution X RGB Logo LED + Unified White Outline Wave</b>, and a <b>3-Layer RGB Vivo Account Card</b> right on the Settings homepage.
 </p>
 
 <p align="center">
   <a href="https://github.com/huyzxr/About-Phone-Video/releases/latest">
-    <img src="https://img.shields.io/badge/Download_APK-v2.2.1_(OS5_%26_OS6)-4E8CFF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
+    <img src="https://img.shields.io/badge/Download_APK-v2.5.6_(OS5_%26_OS6)-4E8CFF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK" />
   </a>
   &nbsp;
   <a href="https://github.com/huyzxr/About-Phone-Video/releases">
@@ -41,9 +41,9 @@
 ## 🖼️ UI Preview
 
 <div align="center">
-  <img src=".github/assets/preview-v221.svg" width="100%" alt="About Phone Video v2.2.1 English, Crop & Rotate Editor, and Vietnamese UI Preview" />
+  <img src=".github/assets/preview-v256.svg" width="100%" alt="About Phone v2.5.6 UI Preview — Media & Status, RGB Logo & 3-Layer Account Card RGB, Custom Phone Specs" />
   <br/>
-  <sub><i>English UI • Real-Time <b>Crop &amp; Rotate</b> Editor (Videos &amp; Photos) • Tiếng Việt UI</i></sub>
+  <sub><i>English Main UI • <b>Evolution X RGB Logo LED &amp; 3-Layer Account Card RGB</b> • 6/6 Custom Phone Specs (Tiếng Việt)</i></sub>
 </div>
 
 ---
@@ -53,52 +53,54 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ Instant Load &amp; Flicker-Free Transitions</h3>
+      <h3>🌈 3-Layer Vivo Account Card RGB (Settings Homepage)</h3>
       <ul>
-        <li><b>First-frame poster RAM pre-warming (<code>ConfigCache</code>):</b> Pre-caches config &amp; first-frame posters when Settings opens so visuals appear on Frame 0 with zero black flash.</li>
-        <li><b>Zero-flicker GPU playback:</b> Opaque <code>TextureView</code> sits underneath a lightweight poster cover that fades smoothly (<code>140ms</code>) only after ≥2 genuine GPU frames render — zero <code>removeView</code> relayouts.</li>
-        <li><b>Off-UI-thread media pipeline:</b> IPC, <code>MediaPlayer</code> creation, and <code>prepareAsync()</code> run off the main thread for silky 120Hz page transitions.</li>
+        <li>Lights up your <b>Vivo Account card</b> directly on the main Settings page with <b>3 completely independent LED layers</b>:</li>
+        <li><b>1. Card Background LED</b>, <b>2. Card Border LED</b> (360° rotating neon ring), and <b>3. Account Name LED</b> — each with its own switch, 4 palettes (<i>Rainbow / Cyber Neon / Fire Gold / White Glow</i>), Speed, and Glow/Opacity sliders + live in-app preview.</li>
+        <li><b>Rock-solid persistence:</b> Zero-blink 0ms RAM restore, survives scrolling down/up, Recents/Multitasking, and returning from Vivo Account without duplicate layers.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🖼️ Video &amp; Photo + Built-in Crop &amp; Rotate</h3>
+      <h3>✨ Device Logo &amp; Evolution X RGB LED</h3>
       <ul>
-        <li>Pick either a <b>Video</b> or a <b>Photo/Image</b> for both the <b>About Phone Banner</b> and the <b>Full-Screen Background</b>.</li>
-        <li>Interactive full-screen editor with <b>3×3 grid</b>, <b>1-finger pan</b>, <b>2-finger pinch/slider zoom</b> (<code>1.00x–4.00x</code>), and instant <b>±90° rotation</b>.</li>
-        <li>Non-destructive real-time <b>Matrix transform</b> — zero quality loss and instant saving even for large videos.</li>
+        <li>Customize your device logo &amp; model title (e.g. <code>iQOO Z9 Turbo</code>) in <b>Text Mode</b> (with optional <i>Hide stock brand icon</i>) or <b>Transparent PNG Image Mode</b>.</li>
+        <li><b>Evolution X RGB Fill</b> (Rainbow, Cyber Neon, Fire Gold, Transparent Hollow) + <b>Independent White LED Outline Wave</b> synced seamlessly across both brand logo &amp; model text.</li>
+        <li>Separate <b>Speed</b> &amp; <b>Glow</b> sliders for Logo vs Outline, automatic stock alignment preservation, and Vivo Dark Mode color-inversion bypass.</li>
       </ul>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🔀 Unified OriginOS 5 &amp; 6 Support</h3>
+      <h3>📱 Custom Phone Specifications (6/6 Fields)</h3>
       <ul>
-        <li>Automatically detects ROM architecture in <code>com.android.settings</code> with two isolated hook engines:</li>
+        <li>Customize all 6 hardware spec rows on <b>OriginOS 5 &amp; OriginOS 6</b>: <b>Processor</b>, <b>RAM</b>, <b>Phone Storage</b>, <b>Storage Compression</b>, <b>Chip</b>, and <b>Battery Capacity</b>.</li>
+        <li>4-layer resilient text matching engine handles OriginOS 6's multi-line &amp; dynamic layouts with instant 1-tap reset to stock values.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🖼️ Video &amp; Photo + Real-Time Crop &amp; Rotate</h3>
+      <ul>
+        <li>Pick a looping <b>Video</b> or custom <b>Photo</b> for both the <b>About Phone Banner</b> and <b>Full-Screen Background</b>.</li>
+        <li>Built-in full-screen editor with <b>3×3 grid</b>, <b>1-finger pan</b>, <b>pinch/slider zoom</b> (<code>1.00x–4.00x</code>), and instant <b>±90° rotation</b> via lossless real-time Matrix transforms.</li>
+        <li><b>0ms RAM poster pre-warming</b> &amp; off-UI <code>MediaPlayer</code> loading eliminate black flashes and stutter on 120Hz displays.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🔀 Unified OriginOS 5 &amp; 6 Architecture</h3>
+      <ul>
+        <li>Auto-detects ROM architecture inside <code>com.android.settings</code> with dedicated isolated hook engines:</li>
         <li><b>OriginOS 5 (<code>Os5Hook</code>):</b> Targets <code>ThemeDeviceFragmentRom15</code> &amp; <code>vv_origin_ocean_card_view</code>.</li>
         <li><b>OriginOS 6 (<code>Os6Hook</code>):</b> Targets <code>VivoAboutPhoneFragment</code> &amp; <code>about_phone_origin_os_rom16</code>.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🟢 Live Module Status &amp; 1-Tap Force Stop</h3>
+      <h3>🟢 Live Module Status &amp; Bilingual Liquid Glass UI</h3>
       <ul>
-        <li>Real-time <b>Module Active / Not Active</b> status card at the top of the app with detected OriginOS version.</li>
-        <li><b>Force Stop Settings</b> button (<code>su -c am force-stop com.android.settings</code>, with automatic fallback to Settings App Info).</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🎛️ Fine-Grained Visual &amp; Audio Controls</h3>
-      <ul>
-        <li>Independent <b>Enable</b>, <b>Mute</b>, and <b>Volume</b> controls (0–100%) for Card and Background media.</li>
-        <li><b>Corner radius</b> (0–36 dp), <b>Dark scrim dim</b> (0–85%), and <b>Info card opacity</b> (0–100%).</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🌐 Bilingual Liquid Glass UI</h3>
-      <ul>
-        <li>Defaults to <b>English</b> with an instant in-app switcher between <b>English</b> and <b>Tiếng Việt</b>.</li>
-        <li>Pure Android SDK build (~117 KB APK), zero bloatware or heavy FFmpeg binaries.</li>
+        <li>Real-time <b>Module Active / Not Active</b> banner with detected OriginOS mode + balanced <b>Force Stop Settings</b> &amp; <b>Settings Info</b> buttons.</li>
+        <li>Defaults to <b>English</b> with instant in-app switching to <b>Tiếng Việt</b>.</li>
+        <li>Pure Android SDK build (~217 KB APK) — lightweight, fast, zero bloatware.</li>
       </ul>
     </td>
   </tr>
@@ -110,12 +112,15 @@
 
 ## 🚀 Installation & Usage
 
-1. **Download** [`AboutPhoneVideo_v2.2.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest) (or from `release/`) and install it.
-2. Open **LSPosed Manager** → **Modules** → enable **About Phone Video**.
+1. **Download** [`AboutPhone_v2.5.6_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest) (or from `release/`) and install it.
+2. Open **LSPosed Manager** → **Modules** → enable **About Phone**.
 3. Select **System Settings** (`com.android.settings`) in the module scope.
-4. Open **About Phone Video**, confirm the top card says **Module Active**, then tap **Pick Video** or **Pick Image** (upgrading users: open the app once to auto-generate instant first-frame posters for existing videos).
-5. Frame & rotate your media in the **Crop & Rotate** editor and tap **Save**.
-6. Tap **Force Stop Settings** at the top, then open **Settings → About phone** to enjoy!
+4. Open **About Phone**, verify the top card shows **Module Active**, then customize:
+   - **Banner & Background**: Pick Video or Image, frame in **Crop & Rotate**, and save.
+   - **Custom Phone Specs**: Enter any of the 6 hardware fields and tap **Save Specs**.
+   - **Device Logo & RGB LED**: Customize text/PNG logo, pick an Evolution X RGB style, and toggle the White LED Outline Wave.
+   - **Vivo Account Card RGB**: Enable and fine-tune Background LED, Border LED, and Account Name LED independently.
+5. Tap **Force Stop Settings** at the top, then open **Settings** and **About phone** to see your changes live!
 
 ### ⚙️ Recommended Settings
 
@@ -123,8 +128,9 @@
 | :--- | :---: | :---: | :--- |
 | **Card volume** | `60%` | `0%` (Muted) | Clean, distraction-free system page |
 | **Corner radius** | `18 dp` | `18–24 dp` | Matches OriginOS 5 & 6 banner corners |
-| **Dark scrim dim** | `35%` | `30–45%` | Improves text contrast on bright clips/photos |
-| **Info card opacity** | `75%` | `65–80%` | Balanced translucent glass effect |
+| **Dark scrim dim** | `35%` | `30–45%` | Improves text contrast over bright media |
+| **Account Card BG Opacity** | `55%` | `45–65%` | Keeps avatar & text crisp against neon glow |
+| **Logo White Outline Glow** | `75%` | `70–90%` | Vivid Evolution X white shimmer wave |
 
 ---
 
@@ -133,29 +139,32 @@
 ```text
 About-Phone-Video/
 ├── .github/assets/
-│   ├── banner-v221.svg            # Custom Liquid Glass repository banner (v2.2.1)
-│   └── preview-v221.svg           # 3-screen UI preview (EN + Crop/Rotate Editor + VI)
+│   ├── banner-v256.svg              # Liquid Glass repository banner (v2.5.6)
+│   └── preview-v256.svg             # 3-screen UI preview (Main + RGB Studio + Custom Specs)
 ├── app/
 │   ├── build.gradle
 │   └── src/main/
-│       ├── AndroidManifest.xml    # Xposed metadata, Activity & ContentProvider
-│       ├── assets/xposed_init     # Hook entry point
+│       ├── AndroidManifest.xml      # Xposed metadata, Activity & ContentProvider
+│       ├── assets/xposed_init       # Hook entry point
 │       ├── java/com/vivo/aboutphonevideo/
-│       │   ├── ConfigCache.java          # RAM config + poster bitmap pre-warming & IO pool
-│       │   ├── ConfigStore.java          # SharedPreferences, media/poster files & transform state
-│       │   ├── HookEntry.java            # Self-hook + OriginOS 5 / 6 auto-router
-│       │   ├── Os5Hook.java              # Dedicated OriginOS 5 hook (ThemeDeviceFragmentRom15)
-│       │   ├── Os6Hook.java              # Dedicated OriginOS 6 hook (VivoAboutPhoneFragment)
-│       │   ├── MainActivity.java         # Liquid Glass UI + Status + Force Stop + EN/VI
-│       │   ├── MediaEditorDialog.java    # Full-screen Crop (Zoom/Pan) & Rotate editor
-│       │   ├── MediaHostView.java        # Flicker-free video host with top poster cross-fade
-│       │   ├── VideoSurfaceView.java     # Opaque async MediaPlayer TextureView (≥2 GPU frames)
-│       │   ├── ImageSurfaceView.java     # Instant RAM-cached ImageView with Matrix transform
-│       │   ├── TransformMath.java        # Pixel-accurate shared crop/rotate/zoom matrix math
-│       │   └── MediaBridgeProvider.java  # Cross-process config, video, image & poster FD bridge
-│       └── res/                   # Adaptive icon & xposed_scope array
+│       │   ├── AccountCardHook.java       # 3-layer Settings Vivo Account Card RGB engine
+│       │   ├── ConfigCache.java           # RAM config + poster pre-warming & IO pool
+│       │   ├── ConfigStore.java           # SharedPreferences, media, specs, logo & RGB state
+│       │   ├── DeviceSpecsHook.java       # 6/6 phone specs + device logo/title customization
+│       │   ├── HookEntry.java             # Self-hook, AccountCardHook & OS5/OS6 auto-router
+│       │   ├── ImageSurfaceView.java      # Instant RAM-cached ImageView with Matrix transform
+│       │   ├── MainActivity.java          # Bilingual Liquid Glass UI + live RGB previews
+│       │   ├── MediaBridgeProvider.java   # Cross-process config, media, poster & logo bridge
+│       │   ├── MediaEditorDialog.java     # Full-screen Crop (Zoom/Pan) & Rotate editor
+│       │   ├── MediaHostView.java         # Flicker-free video host with top poster cross-fade
+│       │   ├── Os5Hook.java               # Dedicated OriginOS 5 hook (ThemeDeviceFragmentRom15)
+│       │   ├── Os6Hook.java               # Dedicated OriginOS 6 hook (VivoAboutPhoneFragment)
+│       │   ├── RgbLogoEffect.java         # Evolution X RGB + unified white outline + Dark Mode bypass
+│       │   ├── TransformMath.java         # Shared crop/rotate/zoom matrix math
+│       │   └── VideoSurfaceView.java      # Opaque async MediaPlayer TextureView (≥2 GPU frames)
+│       └── res/                     # Adaptive icon & xposed_scope array
 ├── release/
-│   └── AboutPhoneVideo_v2.2.1_OS5_OS6_huyzxr.apk
+│   └── AboutPhone_v2.5.6_OS5_OS6_huyzxr.apk
 └── README.md
 ```
 
@@ -165,21 +174,20 @@ About-Phone-Video/
 
 ## 🇻🇳 Tiếng Việt
 
-**About Phone Video** là mô-đun **LSPosed** gọn nhẹ hỗ trợ **cả OriginOS 5 và OriginOS 6** trong cùng một file APK, cho phép tùy biến ảnh biểu ngữ và hình nền toàn màn hình trong **Cài đặt → Giới thiệu về điện thoại** bằng **Video lặp lại hoặc Ảnh tùy chỉnh**, nạp tức thì không nhấp nháy và tích hợp sẵn trình **Cắt & Xoay** thời gian thực.
+**About Phone** là mô-đun **LSPosed** tất cả trong một dành cho **OriginOS 5 và OriginOS 6**, cho phép cá nhân hóa toàn diện trang **Cài đặt** và **Giới thiệu về điện thoại**: thay Video/Ảnh có trình **Cắt & Xoay**, tùy chỉnh **6/6 thông số phần cứng**, chạy **LED RGB kiểu Evolution X + viền LED trắng đồng bộ cho Logo máy**, và trang trí **ô Tài khoản vivo 3 lớp LED RGB độc lập** ngay trên trang chủ Cài đặt.
 
-### ✨ Tính năng nổi bật
-- **Mở nhanh tức thì & chuyển cảnh mượt không nhấp nháy (Mới ở v2.2.1):** Tự tách ảnh poster khung hình đầu và nạp sẵn vào RAM (`ConfigCache`) ngay khi mở Cài đặt; khởi tạo `MediaPlayer` hoàn toàn trên luồng nền; giữ `TextureView` luôn đặc (`setOpaque(true)`) ở lớp dưới và chỉ fade mờ lớp poster trên cùng sau khi GPU đã vẽ đủ ≥ 2 khung hình thật.
-- **Hỗ trợ cả Ảnh & Video cho Thẻ và Hình nền:** Chọn Video hoặc Ảnh từ thư viện cho cả 2 mục; tự động chuẩn hóa chiều EXIF và tối ưu dung lượng ảnh.
-- **Trình Cắt & Xoay trực quan (`Crop & Rotate` / `Cắt & Xoay`):** Kéo 1 ngón căn vị trí, chụm 2 ngón hoặc dùng thanh trượt thu phóng (`1.00x–4.00x`), xoay `±90°`, xem trước trực tiếp đúng tỷ lệ kèm lưới 3×3 — lưu tức thì cho cả video nặng mà không giảm chất lượng.
-- **Hỗ trợ cả OriginOS 5 & OriginOS 6 tự động:** 2 engine độc lập (`Os5Hook` & `Os6Hook`), giữ nguyên chuẩn lề giao diện.
-- **Kiểm tra trạng thái kích hoạt & Buộc dừng Cài đặt 1 chạm:** Thẻ xanh/đỏ ngay đầu app kèm nút **Buộc dừng Cài đặt** bằng Root (hoặc tự mở Thông tin Cài đặt).
-- **Song ngữ tích hợp sẵn:** Mặc định **English**, nút chuyển nhanh **English / Tiếng Việt** ngay đầu ứng dụng.
+### ✨ Tính năng nổi bật (v2.5.6)
+- **Thẻ Tài khoản vivo RGB 3 lớp độc lập (Trang chủ Cài đặt):** Tách riêng **1. LED nền thẻ**, **2. LED viền thẻ xoay 360°** và **3. LED tên tài khoản** — mỗi lớp tự chỉnh bật/tắt, 4 bảng màu (*Cầu vồng / Neon Tím / Lửa Vàng / Trắng sáng*), tốc độ và độ sáng kèm khung xem trước trực tiếp. Hiển thị tức thì không nhấp nháy, giữ nguyên khi lướt lên xuống, ra đa nhiệm hay vào Tài khoản vivo rồi quay lại.
+- **Logo thiết bị & LED RGB kiểu Evolution X:** Hỗ trợ tùy chỉnh chữ/logo (ẩn icon hãng gốc hoặc chọn ảnh PNG trong suốt), giữ nguyên căn lề chuẩn OriginOS 6, chạy màu RGB kết hợp **viền LED trắng chạy đồng bộ** toàn bộ logo + tên máy, chỉnh riêng tốc độ & độ phát sáng, tự tắt Vivo Night Mode để không bị đảo màu đen.
+- **Tùy chỉnh thông số điện thoại (6/6 mục):** Đổi đầy đủ **Bộ xử lý**, **RAM**, **Bộ nhớ điện thoại**, **Nén lưu trữ**, **Chip** và **Dung lượng pin** trên cả OriginOS 5 & 6, kèm nút khôi phục gốc 1 chạm.
+- **Ảnh / Video Thẻ & Hình nền toàn màn hình + Cắt & Xoay:** Chọn Video hoặc Ảnh từ thư viện, kéo/thu phóng/xoay `±90°` thời gian thực với lưới 3×3, nạp poster khung hình đầu 0ms từ RAM không nhấp nháy.
+- **Hỗ trợ gộp OriginOS 5 & 6 + Song ngữ EN/VI:** Tự nhận diện ROM, kiểm tra trạng thái mô-đun ngay đầu app kèm nút **Buộc dừng Cài đặt** & **Thông tin Cài đặt**.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhoneVideo_v2.2.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest).
-2. Mở **LSPosed** → bật mô-đun **About Phone Video** → tích chọn **Cài đặt hệ thống** (`com.android.settings`).
-3. Mở **About Phone Video** (nếu nâng cấp từ bản cũ, mở app 1 lần để tự tạo poster khung hình đầu), chọn **Video** hoặc **Ảnh**, căn chỉnh trong trình **Cắt & Xoay** rồi bấm **Lưu thay đổi**.
-4. Nhấn nút **Buộc dừng Cài đặt** ở đầu app, sau đó mở **Cài đặt → Giới thiệu về điện thoại** để xem kết quả.
+1. Tải và cài đặt [`AboutPhone_v2.5.6_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone-Video/releases/latest).
+2. Mở **LSPosed** → bật mô-đun **About Phone** → tích chọn **Cài đặt hệ thống** (`com.android.settings`).
+3. Mở **About Phone**, tùy chỉnh Video/Ảnh, thông số điện thoại, Logo LED RGB hoặc Thẻ Tài khoản vivo RGB theo ý thích.
+4. Bấm nút **Buộc dừng Cài đặt** ở đầu app rồi mở lại **Cài đặt** để trải nghiệm ngay!
 
 ---
 
@@ -190,5 +198,5 @@ About-Phone-Video/
     <img src="https://img.shields.io/badge/GitHub-huyzxr-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub huyzxr" />
   </a>
   <br/><br/>
-  <sub>Maintained &amp; localized by <a href="https://github.com/huyzxr"><b>huyzxr</b></a> • Companion module for Vivo Tool (OriginOS 5 &amp; 6)</sub>
+  <sub>Maintained &amp; localized by <a href="https://github.com/huyzxr"><b>huyzxr</b></a> • All-in-one About Phone &amp; Settings RGB module for OriginOS 5 &amp; 6</sub>
 </div>

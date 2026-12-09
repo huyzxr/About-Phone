@@ -15,9 +15,12 @@ public final class ConfigStore {
     public static final String FILE_BG_VIDEO = "bg_video.mp4";
     public static final String FILE_BG_IMAGE = "bg_image.jpg";
     public static final String FILE_BG_POSTER = "bg_poster.jpg";
+    public static final String FILE_LOGO_IMAGE = "logo_image.png";
 
     public static final String MEDIA_VIDEO = "video";
     public static final String MEDIA_IMAGE = "image";
+    public static final String LOGO_MODE_TEXT = "text";
+    public static final String LOGO_MODE_IMAGE = "image";
 
     public static final String KEY_CARD_ENABLED = "card_enabled";
     public static final String KEY_CARD_MUTED = "card_muted";
@@ -39,6 +42,43 @@ public final class ConfigStore {
     public static final String KEY_BG_ZOOM = "bg_zoom";
     public static final String KEY_BG_OFFSET_X = "bg_offset_x";
     public static final String KEY_BG_OFFSET_Y = "bg_offset_y";
+
+    public static final String KEY_SPECS_ENABLED = "specs_enabled";
+    public static final String KEY_SPECS_CPU = "specs_cpu";
+    public static final String KEY_SPECS_RAM = "specs_ram";
+    public static final String KEY_SPECS_STORAGE = "specs_storage";
+    public static final String KEY_SPECS_COMPRESS = "specs_compress";
+    public static final String KEY_SPECS_CHIP = "specs_chip";
+    public static final String KEY_SPECS_BATTERY = "specs_battery";
+
+    public static final String KEY_LOGO_ENABLED = "logo_enabled";
+    public static final String KEY_LOGO_MODE = "logo_mode";
+    public static final String KEY_LOGO_TEXT = "logo_text";
+    public static final String KEY_LOGO_HIDE_BRAND = "logo_hide_brand";
+    public static final String KEY_LOGO_HEIGHT_DP = "logo_height_dp";
+    public static final String KEY_LOGO_RGB_ENABLED = "logo_rgb_enabled";
+    public static final String KEY_LOGO_RGB_STYLE = "logo_rgb_style";
+    public static final String KEY_LOGO_RGB_SPEED = "logo_rgb_speed";
+    public static final String KEY_LOGO_RGB_GLOW = "logo_rgb_glow";
+    public static final String KEY_LOGO_WHITE_OUTLINE = "logo_white_outline";
+    public static final String KEY_LOGO_OUTLINE_SPEED = "logo_outline_speed";
+    public static final String KEY_LOGO_OUTLINE_GLOW = "logo_outline_glow";
+
+    public static final String KEY_ACC_RGB_ENABLED = "acc_rgb_enabled";
+    public static final String KEY_ACC_BG_ENABLED = "acc_bg_enabled";
+    public static final String KEY_ACC_BG_STYLE = "acc_bg_style";
+    public static final String KEY_ACC_BG_SPEED = "acc_bg_speed";
+    public static final String KEY_ACC_BG_ALPHA = "acc_bg_alpha";
+
+    public static final String KEY_ACC_BORDER_ENABLED = "acc_border_enabled";
+    public static final String KEY_ACC_BORDER_STYLE = "acc_border_style";
+    public static final String KEY_ACC_BORDER_SPEED = "acc_border_speed";
+    public static final String KEY_ACC_BORDER_GLOW = "acc_border_glow";
+
+    public static final String KEY_ACC_NAME_ENABLED = "acc_name_enabled";
+    public static final String KEY_ACC_NAME_STYLE = "acc_name_style";
+    public static final String KEY_ACC_NAME_SPEED = "acc_name_speed";
+    public static final String KEY_ACC_NAME_GLOW = "acc_name_glow";
 
     private ConfigStore() {}
 
@@ -68,6 +108,15 @@ public final class ConfigStore {
 
     public static File getBgPosterFile(Context context) {
         return new File(context.getFilesDir(), FILE_BG_POSTER);
+    }
+
+    public static File getLogoImageFile(Context context) {
+        return new File(context.getFilesDir(), FILE_LOGO_IMAGE);
+    }
+
+    public static boolean hasLogoImage(Context context) {
+        File f = getLogoImageFile(context);
+        return f.exists() && f.length() > 0;
     }
 
     public static String getMediaType(Context context, boolean isCard) {
@@ -170,6 +219,77 @@ public final class ConfigStore {
         b.putFloat(KEY_BG_OFFSET_X, sp.getFloat(KEY_BG_OFFSET_X, 0.0f));
         b.putFloat(KEY_BG_OFFSET_Y, sp.getFloat(KEY_BG_OFFSET_Y, 0.0f));
 
+        b.putBoolean(KEY_SPECS_ENABLED, sp.getBoolean(KEY_SPECS_ENABLED, false));
+        b.putString(KEY_SPECS_CPU, sp.getString(KEY_SPECS_CPU, ""));
+        b.putString(KEY_SPECS_RAM, sp.getString(KEY_SPECS_RAM, ""));
+        b.putString(KEY_SPECS_STORAGE, sp.getString(KEY_SPECS_STORAGE, ""));
+        b.putString(KEY_SPECS_COMPRESS, sp.getString(KEY_SPECS_COMPRESS, ""));
+        b.putString(KEY_SPECS_CHIP, sp.getString(KEY_SPECS_CHIP, ""));
+        b.putString(KEY_SPECS_BATTERY, sp.getString(KEY_SPECS_BATTERY, ""));
+
+        b.putBoolean(KEY_LOGO_ENABLED, sp.getBoolean(KEY_LOGO_ENABLED, false));
+        b.putString(KEY_LOGO_MODE, sp.getString(KEY_LOGO_MODE, LOGO_MODE_TEXT));
+        b.putString(KEY_LOGO_TEXT, sp.getString(KEY_LOGO_TEXT, ""));
+        b.putBoolean(KEY_LOGO_HIDE_BRAND, sp.getBoolean(KEY_LOGO_HIDE_BRAND, false));
+        b.putInt(KEY_LOGO_HEIGHT_DP, sp.getInt(KEY_LOGO_HEIGHT_DP, 44));
+        b.putBoolean(KEY_LOGO_RGB_ENABLED, sp.getBoolean(KEY_LOGO_RGB_ENABLED, false));
+        b.putInt(KEY_LOGO_RGB_STYLE, sp.getInt(KEY_LOGO_RGB_STYLE, 0));
+        b.putInt(KEY_LOGO_RGB_SPEED, sp.getInt(KEY_LOGO_RGB_SPEED, 5));
+        b.putInt(KEY_LOGO_RGB_GLOW, sp.getInt(KEY_LOGO_RGB_GLOW, 65));
+        b.putBoolean(KEY_LOGO_WHITE_OUTLINE, sp.getBoolean(KEY_LOGO_WHITE_OUTLINE, false));
+        b.putInt(KEY_LOGO_OUTLINE_SPEED, sp.getInt(KEY_LOGO_OUTLINE_SPEED, sp.getInt(KEY_LOGO_RGB_SPEED, 5)));
+        b.putInt(KEY_LOGO_OUTLINE_GLOW, sp.getInt(KEY_LOGO_OUTLINE_GLOW, sp.getInt(KEY_LOGO_RGB_GLOW, 70)));
+        b.putBoolean("logo_has_image", hasLogoImage(context));
+        b.putLong("logo_img_ts", getLogoImageFile(context).lastModified());
+
+        b.putBoolean(KEY_ACC_RGB_ENABLED, sp.getBoolean(KEY_ACC_RGB_ENABLED, false));
+        b.putBoolean(KEY_ACC_BG_ENABLED, sp.getBoolean(KEY_ACC_BG_ENABLED, false));
+        b.putInt(KEY_ACC_BG_STYLE, sp.getInt(KEY_ACC_BG_STYLE, 0));
+        b.putInt(KEY_ACC_BG_SPEED, sp.getInt(KEY_ACC_BG_SPEED, 5));
+        b.putInt(KEY_ACC_BG_ALPHA, sp.getInt(KEY_ACC_BG_ALPHA, 55));
+
+        b.putBoolean(KEY_ACC_BORDER_ENABLED, sp.getBoolean(KEY_ACC_BORDER_ENABLED, true));
+        b.putInt(KEY_ACC_BORDER_STYLE, sp.getInt(KEY_ACC_BORDER_STYLE, 0));
+        b.putInt(KEY_ACC_BORDER_SPEED, sp.getInt(KEY_ACC_BORDER_SPEED, 5));
+        b.putInt(KEY_ACC_BORDER_GLOW, sp.getInt(KEY_ACC_BORDER_GLOW, 80));
+
+        b.putBoolean(KEY_ACC_NAME_ENABLED, sp.getBoolean(KEY_ACC_NAME_ENABLED, false));
+        b.putInt(KEY_ACC_NAME_STYLE, sp.getInt(KEY_ACC_NAME_STYLE, 0));
+        b.putInt(KEY_ACC_NAME_SPEED, sp.getInt(KEY_ACC_NAME_SPEED, 5));
+        b.putInt(KEY_ACC_NAME_GLOW, sp.getInt(KEY_ACC_NAME_GLOW, 65));
+
         return b;
+    }
+
+    public static boolean hasCustomLogo(Bundle cfg) {
+        if (cfg == null || !cfg.getBoolean(KEY_LOGO_ENABLED, false)) {
+            return false;
+        }
+        if (cfg.getBoolean(KEY_LOGO_RGB_ENABLED, false)
+                || cfg.getBoolean(KEY_LOGO_WHITE_OUTLINE, false)) {
+            return true;
+        }
+        String mode = cfg.getString(KEY_LOGO_MODE, LOGO_MODE_TEXT);
+        if (LOGO_MODE_IMAGE.equals(mode)) {
+            return cfg.getBoolean("logo_has_image", false);
+        }
+        return !isBlank(cfg.getString(KEY_LOGO_TEXT, ""))
+                || cfg.getBoolean(KEY_LOGO_HIDE_BRAND, false);
+    }
+
+    public static boolean hasAnyCustomSpec(Bundle cfg) {
+        if (cfg == null || !cfg.getBoolean(KEY_SPECS_ENABLED, false)) {
+            return false;
+        }
+        return !isBlank(cfg.getString(KEY_SPECS_CPU, ""))
+                || !isBlank(cfg.getString(KEY_SPECS_RAM, ""))
+                || !isBlank(cfg.getString(KEY_SPECS_STORAGE, ""))
+                || !isBlank(cfg.getString(KEY_SPECS_COMPRESS, ""))
+                || !isBlank(cfg.getString(KEY_SPECS_CHIP, ""))
+                || !isBlank(cfg.getString(KEY_SPECS_BATTERY, ""));
+    }
+
+    private static boolean isBlank(String s) {
+        return s == null || s.trim().isEmpty();
     }
 }
