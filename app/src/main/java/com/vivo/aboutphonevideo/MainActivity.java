@@ -4,12 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
-import android.graphics.Paint;
-import android.graphics.RadialGradient;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadataRetriever;
@@ -26,13 +22,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -58,7 +51,7 @@ public class MainActivity extends Activity {
     private TextView bgStatusText;
     private TextView logoStatusText;
     private EditText etLogoText;
-    private Switch logoEnableSwitch;
+    private IosWidgets.IosSwitch logoEnableSwitch;
     private AccountCardHook.RgbCardDrawable accPreviewDrawable;
     private EditText etSpecCpu;
     private EditText etSpecRam;
@@ -88,8 +81,8 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         SharedPreferences sp = ConfigStore.prefs(this);
         this.isVi = LANG_VI.equals(sp.getString(KEY_APP_LANG, LANG_EN));
-        setupEdgeToEdge();
-        setContentView(buildLiquidGlassUi());
+        setupIosWindow();
+        setContentView(buildIosSettingsUi());
         refreshMediaStatuses();
         ensurePostersForExistingVideos();
     }
@@ -143,395 +136,555 @@ public class MainActivity extends Activity {
         recreate();
     }
 
-    private void setupEdgeToEdge() {
+    private void setupIosWindow() {
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
-        int bgColor = Color.parseColor("#0A0F1F");
-        w.setStatusBarColor(bgColor);
-        w.setNavigationBarColor(bgColor);
+        w.setStatusBarColor(IosWidgets.COLOR_BG_GROUPED);
+        w.setNavigationBarColor(IosWidgets.COLOR_BG_GROUPED);
     }
 
-    private View buildLiquidGlassUi() {
+    private View buildIosSettingsUi() {
         FrameLayout root = new FrameLayout(this);
-        root.addView(
-                new AmbientOrbBackground(this),
-                new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT));
+        root.setBackgroundColor(IosWidgets.COLOR_BG_GROUPED);
+        RgbLogoEffect.disableVivoNightMode(root);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        content.setPadding(pad, dp(42), pad, dp(36));
-
-        // App Title ("About Phone")
-        TextView title = new TextView(this);
-        title.setText("About Phone");
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        content.addView(title);
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText(t(
-                "OriginOS 5 & 6 \u2022 Companion module for Vivo Tool",
-                "OriginOS 5 & 6 \u2022 Mô-đun bổ trợ cho Vivo Tool"));
-        subtitle.setTextColor(Color.parseColor("#B8C7E8"));
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        subtitle.setPadding(0, dp(4), 0, dp(14));
-        content.addView(subtitle);
-
-        // Language switcher bar (English / Tiếng Việt)
-        content.addView(createLanguageSwitcherRow());
+        int sidePad = dp(16);
+        // Leave clean space at top for sticky iOS Navigation Bar
+        content.setPadding(sidePad, dp(56), sidePad, dp(40));
 
         SharedPreferences sp = ConfigStore.prefs(this);
 
-        // Top Card: Module Activation Status + Force Stop Settings button
-        content.addView(createModuleStatusCard(sp), cardLayoutParams());
+        // ===== iOS Large Title Header =====
+        LinearLayout largeHeader = new LinearLayout(this);
+        largeHeader.setOrientation(LinearLayout.VERTICAL);
+        largeHeader.setPadding(dp(4), dp(6), dp(4), dp(14));
 
-        // Card 1: About Phone Image / Video
-        LinearLayout card1 = createGlassCard();
-        card1.addView(createCardTitle(t(
-                "About Phone Image / Video",
-                "Ảnh / Video thẻ Giới thiệu điện thoại")));
-        card1.addView(createCardDesc(t(
-                "Replaces the stock OriginOS 5 / 6 banner with a looping video or custom image (supports crop & rotate).",
-                "Thay thế ảnh biểu ngữ OriginOS 5 / 6 mặc định bằng video lặp lại hoặc ảnh tùy chỉnh (hỗ trợ cắt & xoay).")));
+        TextView largeTitle = new TextView(this);
+        largeTitle.setText("About Phone");
+        largeTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        largeTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f);
+        largeTitle.setLetterSpacing(-0.02f);
+        largeTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        largeHeader.addView(largeTitle);
 
-        card1.addView(createSwitchRow(
-                t("Enable card media", "Bật ảnh / video thẻ"),
-                sp.getBoolean(ConfigStore.KEY_CARD_ENABLED, true),
-                checked -> sp.edit().putBoolean(ConfigStore.KEY_CARD_ENABLED, checked).apply()));
+        TextView subtitle = new TextView(this);
+        subtitle.setText(t(
+                "OriginOS 5 & 6 \u2022 Media, Specs & RGB Studio",
+                "OriginOS 5 & 6 \u2022 T\u00f9y bi\u1ebfn Media, Th\u00f4ng s\u1ed1 & RGB"));
+        subtitle.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        subtitle.setPadding(0, dp(3), 0, 0);
+        largeHeader.addView(subtitle);
+        content.addView(largeHeader);
 
-        cardStatusText = createStatusChip();
-        card1.addView(cardStatusText);
+        // ===== Top Hero Card: Module Status + Quick Actions =====
+        content.addView(createModuleStatusCard(sp));
 
-        LinearLayout cardPickRow = new LinearLayout(this);
-        cardPickRow.setOrientation(LinearLayout.HORIZONTAL);
-        cardPickRow.setPadding(0, dp(10), 0, dp(8));
-        cardPickRow.addView(createPillButton(
-                t("Pick Video", "Chọn video"),
-                "#4E8CFF",
-                v -> pickMedia(REQ_PICK_CARD_VIDEO, "video/*")));
-        cardPickRow.addView(hSpacer(8));
-        cardPickRow.addView(createPillButton(
-                t("Pick Image", "Chọn ảnh"),
-                "#18A8B8",
-                v -> pickMedia(REQ_PICK_CARD_IMAGE, "image/*")));
-        card1.addView(cardPickRow);
+        // ===== Language Inset Row (iOS Segmented Control) =====
+        content.addView(createLanguageCard());
 
-        LinearLayout cardEditRow = new LinearLayout(this);
-        cardEditRow.setOrientation(LinearLayout.HORIZONTAL);
-        cardEditRow.setPadding(0, 0, 0, dp(12));
-        cardEditRow.addView(createPillButton(
-                t("Crop & Rotate", "Cắt & Xoay"),
-                "#3B5BDB",
-                v -> openEditor(true)));
-        cardEditRow.addView(hSpacer(8));
-        cardEditRow.addView(createPillButton(
-                t("Clear", "Xóa"),
-                "#33FFFFFF",
-                v -> clearMedia(true)));
-        card1.addView(cardEditRow);
+        // ===== SECTION 1: ABOUT PHONE MEDIA =====
+        content.addView(IosWidgets.createSectionHeader(this, t(
+                "About Phone Media",
+                "Ph\u01b0\u01a1ng ti\u1ec7n Gi\u1edbi thi\u1ec7u \u0111i\u1ec7n tho\u1ea1i")));
 
-        card1.addView(createSwitchRow(
-                t("Mute card video", "Tắt tiếng video ảnh thẻ"),
-                sp.getBoolean(ConfigStore.KEY_CARD_MUTED, true),
-                checked -> sp.edit().putBoolean(ConfigStore.KEY_CARD_MUTED, checked).apply()));
+        content.addView(createBannerMediaCard(sp));
+        content.addView(vSpacer(14));
+        content.addView(createBackgroundMediaCard(sp));
+        content.addView(IosWidgets.createSectionFooter(this, t(
+                "Supports looping videos or custom images with lossless Crop & Rotate and 0ms poster pre-warming.",
+                "H\u1ed7 tr\u1ee3 video l\u1eb7p l\u1ea1i ho\u1eb7c \u1ea3nh t\u00f9y ch\u1ec9nh k\u00e8m tr\u00ecnh C\u1eaft & Xoay v\u00e0 n\u1ea1p poster 0ms kh\u00f4ng nh\u1ea5p nh\u00e1y.")));
 
-        card1.addView(createSliderRow(
-                t("Card volume", "Âm lượng video thẻ"),
-                "%",
-                sp.getInt(ConfigStore.KEY_CARD_VOLUME, 60),
-                100,
-                val -> sp.edit().putInt(ConfigStore.KEY_CARD_VOLUME, val).apply()));
+        // ===== SECTION 2: DEVICE LOGO & EVOLUTION X LED =====
+        content.addView(IosWidgets.createSectionHeader(this, t(
+                "Device Logo & LED Effects",
+                "Logo m\u00e1y & Hi\u1ec7u \u1ee9ng LED")));
+        content.addView(createDeviceLogoCard(sp));
+        content.addView(IosWidgets.createSectionFooter(this, t(
+                "Keep \"Hide stock brand icon\" off to preserve the original iQOO/vivo badge and edit only the model name.",
+                "T\u1eaft \"\u1ea8n logo h\u00e3ng g\u1ed1c\" \u0111\u1ec3 gi\u1eef nguy\u00ean ch\u1eef iQOO/vivo v\u00e0 ch\u1ec9 \u0111\u1ed5i ph\u1ea7n t\u00ean m\u00e1y (VD: iQOO 15 Ultra).")));
 
-        card1.addView(createSliderRow(
-                t("Corner radius", "Bo góc"),
-                "dp",
-                sp.getInt(ConfigStore.KEY_CARD_CORNER_DP, 18),
-                36,
-                val -> sp.edit().putInt(ConfigStore.KEY_CARD_CORNER_DP, val).apply()));
+        // ===== SECTION 3: CUSTOM PHONE SPECIFICATIONS =====
+        content.addView(IosWidgets.createSectionHeader(this, t(
+                "Hardware Specifications",
+                "Th\u00f4ng s\u1ed1 ph\u1ea7n c\u1ee9ng")));
+        content.addView(createPhoneSpecsCard(sp));
+        content.addView(IosWidgets.createSectionFooter(this, t(
+                "Leave any field empty to keep your phone's original specification value.",
+                "\u0110\u1ec3 tr\u1ed1ng \u00f4 n\u00e0o s\u1ebd gi\u1eef nguy\u00ean th\u00f4ng s\u1ed1 g\u1ed1c c\u1ee7a m\u00e1y.")));
 
-        content.addView(card1, cardLayoutParams());
+        // ===== SECTION 4: SETTINGS HOMEPAGE (VIVO ACCOUNT CARD RGB) =====
+        content.addView(IosWidgets.createSectionHeader(this, t(
+                "Settings Homepage",
+                "Trang ch\u1ee7 C\u00e0i \u0111\u1eb7t")));
+        content.addView(createAccountCardRgbCard(sp));
+        content.addView(IosWidgets.createSectionFooter(this, t(
+                "Each LED layer (Background, Border, Name) runs independently with zero flicker during scroll or multitasking.",
+                "M\u1ed7i l\u1edbp LED (N\u1ec1n, Vi\u1ec1n, T\u00ean) ch\u1ea1y \u0111\u1ed9c l\u1eadp, gi\u1eef nguy\u00ean khi l\u01b0\u1edbt, ra \u0111a nhi\u1ec7m ho\u1eb7c quay l\u1ea1i t\u1eeb T\u00e0i kho\u1ea3n vivo.")));
 
-        // Card 2: About Phone Background Image / Video
-        LinearLayout card2 = createGlassCard();
-        card2.addView(createCardTitle(t(
-                "About Phone Background",
-                "Hình nền Giới thiệu điện thoại")));
-        card2.addView(createCardDesc(t(
-                "Displays a full-screen looping video or custom photo behind the About Phone page with readable dim & glass cards.",
-                "Hiển thị video lặp lại hoặc ảnh toàn màn hình phía sau trang Giới thiệu điện thoại với lớp phủ tối và thẻ kính dễ đọc.")));
-
-        card2.addView(createSwitchRow(
-                t("Enable background media", "Bật ảnh / video nền"),
-                sp.getBoolean(ConfigStore.KEY_BG_ENABLED, true),
-                checked -> sp.edit().putBoolean(ConfigStore.KEY_BG_ENABLED, checked).apply()));
-
-        bgStatusText = createStatusChip();
-        card2.addView(bgStatusText);
-
-        LinearLayout bgPickRow = new LinearLayout(this);
-        bgPickRow.setOrientation(LinearLayout.HORIZONTAL);
-        bgPickRow.setPadding(0, dp(10), 0, dp(8));
-        bgPickRow.addView(createPillButton(
-                t("Pick Video", "Chọn video"),
-                "#8B6BFF",
-                v -> pickMedia(REQ_PICK_BG_VIDEO, "video/*")));
-        bgPickRow.addView(hSpacer(8));
-        bgPickRow.addView(createPillButton(
-                t("Pick Image", "Chọn ảnh"),
-                "#B85CD6",
-                v -> pickMedia(REQ_PICK_BG_IMAGE, "image/*")));
-        card2.addView(bgPickRow);
-
-        LinearLayout bgEditRow = new LinearLayout(this);
-        bgEditRow.setOrientation(LinearLayout.HORIZONTAL);
-        bgEditRow.setPadding(0, 0, 0, dp(12));
-        bgEditRow.addView(createPillButton(
-                t("Crop & Rotate", "Cắt & Xoay"),
-                "#6741D9",
-                v -> openEditor(false)));
-        bgEditRow.addView(hSpacer(8));
-        bgEditRow.addView(createPillButton(
-                t("Clear", "Xóa"),
-                "#33FFFFFF",
-                v -> clearMedia(false)));
-        card2.addView(bgEditRow);
-
-        card2.addView(createSwitchRow(
-                t("Mute background video", "Tắt tiếng video nền"),
-                sp.getBoolean(ConfigStore.KEY_BG_MUTED, true),
-                checked -> sp.edit().putBoolean(ConfigStore.KEY_BG_MUTED, checked).apply()));
-
-        card2.addView(createSliderRow(
-                t("Background volume", "Âm lượng video nền"),
-                "%",
-                sp.getInt(ConfigStore.KEY_BG_VOLUME, 40),
-                100,
-                val -> sp.edit().putInt(ConfigStore.KEY_BG_VOLUME, val).apply()));
-
-        card2.addView(createSliderRow(
-                t("Dark scrim dim", "Độ tối lớp phủ nền"),
-                "%",
-                sp.getInt(ConfigStore.KEY_BG_DIM_ALPHA, 35),
-                85,
-                val -> sp.edit().putInt(ConfigStore.KEY_BG_DIM_ALPHA, val).apply()));
-
-        card2.addView(createSliderRow(
-                t("Info card opacity", "Độ mờ thẻ thông tin"),
-                "%",
-                sp.getInt(ConfigStore.KEY_BG_CARD_ALPHA, 75),
-                100,
-                val -> sp.edit().putInt(ConfigStore.KEY_BG_CARD_ALPHA, val).apply()));
-
-        content.addView(card2, cardLayoutParams());
-
-        // Card 3: Device Logo & Model Name
-        content.addView(createDeviceLogoCard(sp), cardLayoutParams());
-
-        // Card 4: Custom Phone Specifications
-        content.addView(createPhoneSpecsCard(sp), cardLayoutParams());
-
-        // Card 5: Vivo Account Card RGB (Settings Homepage)
-        content.addView(createAccountCardRgbCard(sp), cardLayoutParams());
-
-        // Card 6: How to Apply
-        LinearLayout card3 = createGlassCard();
-        card3.addView(createCardTitle(t("How to Apply", "Hướng dẫn áp dụng")));
-        card3.addView(createCardDesc(t(
-                "1. Enable this module in LSPosed and select System Settings (com.android.settings).\n"
-                        + "2. Pick a Video or Image for Card/Background, customize Device Logo & Phone Specs.\n"
-                        + "3. Tap Force Stop Settings at the top, then open Settings \u2192 About phone.",
-                "1. Bật mô-đun này trong LSPosed và chọn Cài đặt hệ thống (com.android.settings).\n"
-                        + "2. Chọn Video/Ảnh cho Thẻ/Nền, tùy chỉnh Logo tên máy & Thông số điện thoại.\n"
-                        + "3. Nhấn Buộc dừng Cài đặt ở đầu ứng dụng rồi mở Cài đặt \u2192 Giới thiệu về điện thoại.")));
-        content.addView(card3, cardLayoutParams());
-
-        // Card 6: About App & GitHub
-        LinearLayout card4 = createGlassCard();
-        card4.addView(createCardTitle(t("About App", "Giới thiệu ứng dụng")));
-
-        TextView appMeta = new TextView(this);
-        appMeta.setText("About Phone \u2022 v2.5.6 (OS5 & OS6)");
-        appMeta.setTextColor(Color.parseColor("#8CF0B6"));
-        appMeta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        appMeta.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        appMeta.setPadding(0, dp(6), 0, dp(4));
-        card4.addView(appMeta);
-
-        card4.addView(createCardDesc(t(
-                "About Phone is a lightweight LSPosed module supporting both OriginOS 5 and OriginOS 6. Customize your About Phone banner, full-screen background (Videos or Images with Crop & Rotate), device logo, and hardware specifications.\n\n"
-                        + "Maintained & localized by huyzxr.",
-                "About Phone là mô-đun LSPosed gọn nhẹ hỗ trợ cả OriginOS 5 và OriginOS 6. Tùy biến ảnh thẻ, hình nền toàn màn hình (Video hoặc Ảnh kèm Cắt & Xoay), logo tên máy và thông số cấu hình trong Giới thiệu điện thoại.\n\n"
-                        + "Phát triển & Việt hóa bởi huyzxr.")));
-
-        TextView repoChip = createStatusChip();
-        repoChip.setText("GitHub: https://github.com/huyzxr");
-        repoChip.setTextColor(Color.parseColor("#B8D4FF"));
-        card4.addView(repoChip);
-
-        LinearLayout githubBtnRow = new LinearLayout(this);
-        githubBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        githubBtnRow.setPadding(0, dp(12), 0, dp(2));
-        githubBtnRow.addView(createPillButton(
-                t("Open GitHub (huyzxr)", "Mở GitHub (huyzxr)"),
-                "#4E8CFF",
-                v -> openUrl(GITHUB_URL)));
-        card4.addView(githubBtnRow);
-
-        content.addView(card4, cardLayoutParams());
+        // ===== SECTION 5: GUIDE & ABOUT =====
+        content.addView(IosWidgets.createSectionHeader(this, t(
+                "Guide & About",
+                "H\u01b0\u1edbng d\u1eabn & Gi\u1edbi thi\u1ec7u")));
+        content.addView(createGuideAndAboutCard());
 
         scroll.addView(content);
-        root.addView(scroll);
+        root.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // ===== Sticky Translucent iOS Top Navigation Bar (Collapsing Large Title) =====
+        LinearLayout stickyNav = new LinearLayout(this);
+        stickyNav.setOrientation(LinearLayout.VERTICAL);
+
+        FrameLayout navInner = new FrameLayout(this);
+        navInner.setPadding(dp(16), dp(10), dp(16), dp(10));
+
+        final TextView navTitle = new TextView(this);
+        navTitle.setText("About Phone");
+        navTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        navTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        navTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        navTitle.setGravity(Gravity.CENTER);
+        navTitle.setAlpha(0f);
+        navInner.addView(navTitle, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
+        TextView quickRestart = new TextView(this);
+        quickRestart.setText(t("Apply", "\u00c1p d\u1ee5ng"));
+        quickRestart.setTextColor(IosWidgets.COLOR_IOS_BLUE);
+        quickRestart.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        quickRestart.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        quickRestart.setPadding(dp(8), dp(4), dp(4), dp(4));
+        IosWidgets.attachTouchDim(quickRestart);
+        quickRestart.setOnClickListener(v -> forceStopSettings());
+        navInner.addView(quickRestart, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.END | Gravity.CENTER_VERTICAL));
+
+        stickyNav.addView(navInner, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+
+        final View navHairline = IosWidgets.createHairline(this, 0);
+        navHairline.setAlpha(0f);
+        stickyNav.addView(navHairline);
+
+        final View navBackdrop = new View(this);
+        navBackdrop.setBackgroundColor(IosWidgets.COLOR_NAV_BAR);
+        navBackdrop.setAlpha(0f);
+
+        FrameLayout navOverlay = new FrameLayout(this);
+        navOverlay.addView(navBackdrop, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(49)));
+        navOverlay.addView(stickyNav, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(navOverlay, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+
+        final int collapseStart = dp(18);
+        final int collapseEnd = dp(58);
+        scroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+            float frac = Math.max(0f, Math.min(1f,
+                    (float) (scrollY - collapseStart) / (float) Math.max(1, collapseEnd - collapseStart)));
+            navTitle.setAlpha(frac);
+            navBackdrop.setAlpha(frac);
+            navHairline.setAlpha(frac);
+            largeTitle.setAlpha(1f - frac * 0.65f);
+        });
+
         return root;
     }
 
-    private View hSpacer(int dpWidth) {
-        View v = new View(this);
-        v.setLayoutParams(new LinearLayout.LayoutParams(dp(dpWidth), 1));
-        return v;
+    // ==================== HERO MODULE STATUS CARD ====================
+
+    private LinearLayout createModuleStatusCard(SharedPreferences sp) {
+        boolean active = isModuleActive();
+        String lastOs = sp.getString(MediaBridgeProvider.KEY_LAST_HOOK_OS, "");
+
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        // Header row with squircle status icon + OS badge
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        topRow.setPadding(dp(16), dp(14), dp(16), dp(14));
+
+        IosWidgets.IosIconBadge icon = new IosWidgets.IosIconBadge(
+                this,
+                active ? IosWidgets.ICON_CHECK : IosWidgets.ICON_ALERT,
+                active ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_IOS_RED);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        iconLp.rightMargin = dp(13);
+        topRow.addView(icon, iconLp);
+
+        LinearLayout txtCol = new LinearLayout(this);
+        txtCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView statusTitle = new TextView(this);
+        statusTitle.setText(active
+                ? t("Module Active", "M\u00f4-\u0111un \u0111\u00e3 k\u00edch ho\u1ea1t")
+                : t("Module Not Active", "M\u00f4-\u0111un ch\u01b0a k\u00edch ho\u1ea1t"));
+        statusTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        statusTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        statusTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        txtCol.addView(statusTitle);
+
+        String subMsg;
+        if (active) {
+            if ("os5".equals(lastOs)) {
+                subMsg = t("LSPosed hooked \u2022 OriginOS 5", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 5");
+            } else if ("os6".equals(lastOs)) {
+                subMsg = t("LSPosed hooked \u2022 OriginOS 6", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 6");
+            } else {
+                subMsg = t("LSPosed hooked \u2022 Scope: Settings", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
+            }
+        } else {
+            subMsg = t("Enable in LSPosed for System Settings", "B\u1eadt trong LSPosed cho C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
+        }
+        TextView desc = new TextView(this);
+        desc.setText(subMsg);
+        desc.setTextColor(active ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_IOS_RED);
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        desc.setPadding(0, dp(2), 0, 0);
+        txtCol.addView(desc);
+
+        topRow.addView(txtCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // Version pill on right
+        TextView verPill = new TextView(this);
+        verPill.setText("v2.6.0");
+        verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        verPill.setPadding(dp(9), dp(4), dp(9), dp(4));
+        GradientDrawable vpBg = new GradientDrawable();
+        vpBg.setCornerRadius(dp(10));
+        vpBg.setColor(IosWidgets.COLOR_CARD_ELEVATED);
+        verPill.setBackground(vpBg);
+        topRow.addView(verPill);
+
+        card.addView(topRow);
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        // Balanced Dual Action Buttons inside card
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        actionRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        TextView forceBtn = IosWidgets.createIosButton(
+                this,
+                t("Force Stop Settings", "Bu\u1ed9c d\u1eebng C\u00e0i \u0111\u1eb7t"),
+                0x2AFF453A,
+                IosWidgets.COLOR_IOS_RED,
+                v -> forceStopSettings());
+        TextView infoBtn = IosWidgets.createIosButton(
+                this,
+                t("Settings Info", "Th\u00f4ng tin C\u00e0i \u0111\u1eb7t"),
+                IosWidgets.COLOR_CARD_ELEVATED,
+                IosWidgets.COLOR_LABEL_PRIMARY,
+                v -> openSettingsAppInfo());
+
+        actionRow.addView(forceBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        actionRow.addView(hSpacer(10));
+        actionRow.addView(infoBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(actionRow);
+
+        return card;
     }
 
-    private View createDeviceLogoCard(SharedPreferences sp) {
-        LinearLayout card = createGlassCard();
-        card.addView(createCardTitle(t(
-                "Device Logo & Title",
-                "Logo & Tên máy (iQOO / vivo)")));
-        card.addView(createCardDesc(t(
-                "Customize the large device model logo below the banner (e.g. \"iQOO Z9 Turbo\"). Edit text, hide the stock brand mark, or replace it with a transparent PNG logo.",
-                "Tùy chỉnh dòng logo tên máy lớn dưới ảnh thẻ (VD: \"iQOO Z9 Turbo\"). Có thể đổi chữ, ẩn logo hãng gốc, hoặc thay bằng ảnh logo PNG trong suốt.")));
+    // ==================== LANGUAGE CARD ====================
 
-        final Switch[] logoEnableHolder = new Switch[1];
-        LinearLayout swRow = new LinearLayout(this);
-        swRow.setOrientation(LinearLayout.HORIZONTAL);
-        swRow.setGravity(Gravity.CENTER_VERTICAL);
-        swRow.setPadding(0, dp(6), 0, dp(8));
+    private LinearLayout createLanguageCard() {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(12);
+        card.setLayoutParams(lp);
 
-        TextView swLbl = new TextView(this);
-        swLbl.setText(t("Enable custom logo / title", "Bật tùy chỉnh logo / tên máy"));
-        swLbl.setTextColor(Color.WHITE);
-        swLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        swRow.addView(swLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(11), dp(12), dp(11));
 
-        Switch sw = new Switch(this);
-        sw.setChecked(sp.getBoolean(ConfigStore.KEY_LOGO_ENABLED, false));
-        sw.setOnCheckedChangeListener((btn, isChecked) ->
-                sp.edit().putBoolean(ConfigStore.KEY_LOGO_ENABLED, isChecked).apply());
-        logoEnableHolder[0] = sw;
-        this.logoEnableSwitch = sw;
-        swRow.addView(sw);
-        card.addView(swRow);
+        IosWidgets.IosIconBadge globe = new IosWidgets.IosIconBadge(this, IosWidgets.ICON_GLOBE, IosWidgets.COLOR_IOS_BLUE);
+        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        gLp.rightMargin = dp(12);
+        row.addView(globe, gLp);
 
-        // Mode switcher: Text Mode | Image Mode (PNG)
+        TextView lbl = new TextView(this);
+        lbl.setText(t("Language", "Ng\u00f4n ng\u1eef"));
+        lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        IosWidgets.IosSegmentedControl seg = new IosWidgets.IosSegmentedControl(
+                this,
+                new String[]{"English", "Ti\u1ebfng Vi\u1ec7t"},
+                isVi ? 1 : 0,
+                idx -> setLanguage(idx == 1 ? LANG_VI : LANG_EN));
+        row.addView(seg, new LinearLayout.LayoutParams(dp(164), ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(row);
+        return card;
+    }
+
+    // ==================== BANNER MEDIA CARD ====================
+
+    private LinearLayout createBannerMediaCard(SharedPreferences sp) {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        card.addView(IosWidgets.createCardHeaderRow(
+                this,
+                IosWidgets.ICON_MEDIA,
+                IosWidgets.COLOR_IOS_BLUE,
+                t("About Phone Banner", "\u1ea2nh / Video th\u1ebb Gi\u1edbi thi\u1ec7u"),
+                t("Top header banner (OriginOS 5 & 6)", "Bi\u1ec3u ng\u1eef \u0111\u1ea7u trang (OriginOS 5 & 6)")));
+
+        card.addView(IosWidgets.createHairline(this, 58));
+
+        card.addView(createIosSwitchRow(
+                t("Enable card media", "B\u1eadt \u1ea3nh / video th\u1ebb"),
+                sp.getBoolean(ConfigStore.KEY_CARD_ENABLED, true),
+                checked -> sp.edit().putBoolean(ConfigStore.KEY_CARD_ENABLED, checked).apply()));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        // Status + Action Buttons block
+        LinearLayout mediaBlock = new LinearLayout(this);
+        mediaBlock.setOrientation(LinearLayout.VERTICAL);
+        mediaBlock.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        cardStatusText = createStatusChip();
+        mediaBlock.addView(cardStatusText);
+
+        LinearLayout pickRow = new LinearLayout(this);
+        pickRow.setOrientation(LinearLayout.HORIZONTAL);
+        pickRow.setPadding(0, dp(10), 0, dp(8));
+        pickRow.addView(IosWidgets.createIosButton(
+                this, t("Pick Video", "Ch\u1ecdn video"),
+                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
+                v -> pickMedia(REQ_PICK_CARD_VIDEO, "video/*")), weightLp());
+        pickRow.addView(hSpacer(8));
+        pickRow.addView(IosWidgets.createIosButton(
+                this, t("Pick Image", "Ch\u1ecdn \u1ea3nh"),
+                0x280A84FF, IosWidgets.COLOR_IOS_BLUE,
+                v -> pickMedia(REQ_PICK_CARD_IMAGE, "image/*")), weightLp());
+        mediaBlock.addView(pickRow);
+
+        LinearLayout editRow = new LinearLayout(this);
+        editRow.setOrientation(LinearLayout.HORIZONTAL);
+        editRow.addView(IosWidgets.createIosButton(
+                this, t("Crop & Rotate", "C\u1eaft & Xoay"),
+                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                v -> openEditor(true)), weightLp());
+        editRow.addView(hSpacer(8));
+        editRow.addView(IosWidgets.createIosButton(
+                this, t("Clear", "X\u00f3a"),
+                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                v -> clearMedia(true)), weightLp());
+        mediaBlock.addView(editRow);
+        card.addView(mediaBlock);
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createIosSwitchRow(
+                t("Mute card video", "T\u1eaft ti\u1ebfng video th\u1ebb"),
+                sp.getBoolean(ConfigStore.KEY_CARD_MUTED, true),
+                checked -> sp.edit().putBoolean(ConfigStore.KEY_CARD_MUTED, checked).apply()));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createIosSliderRow(
+                t("Card volume", "\u00c2m l\u01b0\u1ee3ng video th\u1ebb"),
+                "%", sp.getInt(ConfigStore.KEY_CARD_VOLUME, 60), 0, 100, IosWidgets.COLOR_IOS_BLUE,
+                val -> sp.edit().putInt(ConfigStore.KEY_CARD_VOLUME, val).apply()));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createIosSliderRow(
+                t("Corner radius", "Bo g\u00f3c th\u1ebb"),
+                "dp", sp.getInt(ConfigStore.KEY_CARD_CORNER_DP, 18), 0, 36, IosWidgets.COLOR_IOS_BLUE,
+                val -> sp.edit().putInt(ConfigStore.KEY_CARD_CORNER_DP, val).apply()));
+
+        return card;
+    }
+
+    // ==================== BACKGROUND MEDIA CARD ====================
+
+    private LinearLayout createBackgroundMediaCard(SharedPreferences sp) {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        card.addView(IosWidgets.createCardHeaderRow(
+                this,
+                IosWidgets.ICON_WALLPAPER,
+                IosWidgets.COLOR_IOS_PURPLE,
+                t("Full-Screen Background", "H\u00ecnh n\u1ec1n to\u00e0n m\u00e0n h\u00ecnh"),
+                t("Looping video or wallpaper behind About Phone", "Video l\u1eb7p ho\u1eb7c \u1ea3nh n\u1ec1n sau trang Gi\u1edbi thi\u1ec7u")));
+
+        card.addView(IosWidgets.createHairline(this, 58));
+
+        card.addView(createIosSwitchRow(
+                t("Enable background media", "B\u1eadt \u1ea3nh / video n\u1ec1n"),
+                sp.getBoolean(ConfigStore.KEY_BG_ENABLED, true),
+                checked -> sp.edit().putBoolean(ConfigStore.KEY_BG_ENABLED, checked).apply()));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        LinearLayout mediaBlock = new LinearLayout(this);
+        mediaBlock.setOrientation(LinearLayout.VERTICAL);
+        mediaBlock.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        bgStatusText = createStatusChip();
+        mediaBlock.addView(bgStatusText);
+
+        LinearLayout pickRow = new LinearLayout(this);
+        pickRow.setOrientation(LinearLayout.HORIZONTAL);
+        pickRow.setPadding(0, dp(10), 0, dp(8));
+        pickRow.addView(IosWidgets.createIosButton(
+                this, t("Pick Video", "Ch\u1ecdn video"),
+                IosWidgets.COLOR_IOS_PURPLE, Color.WHITE,
+                v -> pickMedia(REQ_PICK_BG_VIDEO, "video/*")), weightLp());
+        pickRow.addView(hSpacer(8));
+        pickRow.addView(IosWidgets.createIosButton(
+                this, t("Pick Image", "Ch\u1ecdn \u1ea3nh"),
+                0x28BF5AF2, IosWidgets.COLOR_IOS_PURPLE,
+                v -> pickMedia(REQ_PICK_BG_IMAGE, "image/*")), weightLp());
+        mediaBlock.addView(pickRow);
+
+        LinearLayout editRow = new LinearLayout(this);
+        editRow.setOrientation(LinearLayout.HORIZONTAL);
+        editRow.addView(IosWidgets.createIosButton(
+                this, t("Crop & Rotate", "C\u1eaft & Xoay"),
+                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                v -> openEditor(false)), weightLp());
+        editRow.addView(hSpacer(8));
+        editRow.addView(IosWidgets.createIosButton(
+                this, t("Clear", "X\u00f3a"),
+                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                v -> clearMedia(false)), weightLp());
+        mediaBlock.addView(editRow);
+        card.addView(mediaBlock);
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createIosSwitchRow(
+                t("Mute background video", "T\u1eaft ti\u1ebfng video n\u1ec1n"),
+                sp.getBoolean(ConfigStore.KEY_BG_MUTED, true),
+                checked -> sp.edit().putBoolean(ConfigStore.KEY_BG_MUTED, checked).apply()));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createIosSliderRow(
+                t("Background volume", "\u00c2m l\u01b0\u1ee3ng video n\u1ec1n"),
+                "%", sp.getInt(ConfigStore.KEY_BG_VOLUME, 40), 0, 100, IosWidgets.COLOR_IOS_PURPLE,
+                val -> sp.edit().putInt(ConfigStore.KEY_BG_VOLUME, val).apply()));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createIosSliderRow(
+                t("Dark scrim dim", "\u0110\u1ed9 t\u1ed1i l\u1edbp ph\u1ee7 n\u1ec1n"),
+                "%", sp.getInt(ConfigStore.KEY_BG_DIM_ALPHA, 35), 0, 85, IosWidgets.COLOR_IOS_PURPLE,
+                val -> sp.edit().putInt(ConfigStore.KEY_BG_DIM_ALPHA, val).apply()));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createIosSliderRow(
+                t("Info card opacity", "\u0110\u1ed9 m\u1edd th\u1ebb th\u00f4ng tin"),
+                "%", sp.getInt(ConfigStore.KEY_BG_CARD_ALPHA, 75), 0, 100, IosWidgets.COLOR_IOS_PURPLE,
+                val -> sp.edit().putInt(ConfigStore.KEY_BG_CARD_ALPHA, val).apply()));
+
+        return card;
+    }
+
+    // ==================== DEVICE LOGO & EVOLUTION X LED CARD ====================
+
+    private LinearLayout createDeviceLogoCard(SharedPreferences sp) {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        card.addView(IosWidgets.createCardHeaderRow(
+                this,
+                IosWidgets.ICON_SPARKLES,
+                IosWidgets.COLOR_IOS_PINK,
+                t("Device Logo & Evolution X LED", "Logo t\u00ean m\u00e1y & LED Evo X"),
+                t("Custom text/PNG logo, RGB fill & white outline wave", "\u0110\u1ed5i ch\u1eef/PNG, m\u00e0u RGB & vi\u1ec1n LED tr\u1eafng ch\u1ea1y")));
+
+        card.addView(IosWidgets.createHairline(this, 58));
+
+        final IosWidgets.IosSwitch[] logoEnableHolder = new IosWidgets.IosSwitch[1];
+        LinearLayout enableRow = createIosSwitchRowWithHolder(
+                t("Enable custom logo / title", "B\u1eadt t\u00f9y ch\u1ec9nh logo / t\u00ean m\u00e1y"),
+                sp.getBoolean(ConfigStore.KEY_LOGO_ENABLED, false),
+                checked -> sp.edit().putBoolean(ConfigStore.KEY_LOGO_ENABLED, checked).apply(),
+                logoEnableHolder);
+        this.logoEnableSwitch = logoEnableHolder[0];
+        card.addView(enableRow);
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        // Mode Segmented Control
         String curMode = sp.getString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_TEXT);
         boolean isImgMode = ConfigStore.LOGO_MODE_IMAGE.equals(curMode);
-
-        LinearLayout modeRow = new LinearLayout(this);
-        modeRow.setOrientation(LinearLayout.HORIZONTAL);
-        modeRow.setPadding(0, dp(2), 0, dp(10));
 
         final LinearLayout textPanel = new LinearLayout(this);
         textPanel.setOrientation(LinearLayout.VERTICAL);
         final LinearLayout imagePanel = new LinearLayout(this);
         imagePanel.setOrientation(LinearLayout.VERTICAL);
 
-        final TextView[] modeTabs = new TextView[2];
-        modeTabs[0] = createLangChip(t("Text Logo", "Chế độ chữ"), !isImgMode, v -> {
-            sp.edit().putString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_TEXT).apply();
-            styleModeTab(modeTabs[0], true);
-            styleModeTab(modeTabs[1], false);
-            textPanel.setVisibility(View.VISIBLE);
-            imagePanel.setVisibility(View.GONE);
-        });
-        modeTabs[1] = createLangChip(t("PNG Image Logo", "Chế độ ảnh PNG"), isImgMode, v -> {
-            sp.edit().putString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_IMAGE).apply();
-            styleModeTab(modeTabs[0], false);
-            styleModeTab(modeTabs[1], true);
-            textPanel.setVisibility(View.GONE);
-            imagePanel.setVisibility(View.VISIBLE);
-        });
-
-        LinearLayout pillGroup = new LinearLayout(this);
-        pillGroup.setOrientation(LinearLayout.HORIZONTAL);
-        pillGroup.setPadding(dp(4), dp(4), dp(4), dp(4));
-        GradientDrawable groupBg = new GradientDrawable();
-        groupBg.setCornerRadius(dp(22));
-        groupBg.setColor(Color.argb(38, 255, 255, 255));
-        groupBg.setStroke(dp(1), Color.argb(65, 255, 255, 255));
-        pillGroup.setBackground(groupBg);
-        pillGroup.addView(modeTabs[0]);
-        pillGroup.addView(hSpacer(4));
-        pillGroup.addView(modeTabs[1]);
-        modeRow.addView(pillGroup);
-        card.addView(modeRow);
+        LinearLayout segWrap = new LinearLayout(this);
+        segWrap.setPadding(dp(16), dp(12), dp(16), dp(8));
+        IosWidgets.IosSegmentedControl modeSeg = new IosWidgets.IosSegmentedControl(
+                this,
+                new String[]{t("Text Logo", "Ch\u1ebf \u0111\u1ed9 ch\u1eef"), t("PNG Image", "\u1ea2nh PNG")},
+                isImgMode ? 1 : 0,
+                idx -> {
+                    boolean img = (idx == 1);
+                    sp.edit().putString(ConfigStore.KEY_LOGO_MODE,
+                            img ? ConfigStore.LOGO_MODE_IMAGE : ConfigStore.LOGO_MODE_TEXT).apply();
+                    textPanel.setVisibility(img ? View.GONE : View.VISIBLE);
+                    imagePanel.setVisibility(img ? View.VISIBLE : View.GONE);
+                });
+        segWrap.addView(modeSeg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(segWrap);
 
         // Text Mode Panel
-        etLogoText = addSpecInput(textPanel,
-                t("Custom model text", "Chữ hiển thị tên máy"),
-                t("e.g. 13 Ultra  or  vivo X200 Pro", "VD: 13 Ultra  hoặc  vivo X200 Pro"),
+        etLogoText = addIosGroupedInput(textPanel,
+                t("Model text", "T\u00ean m\u00e1y"),
+                t("e.g. 13 Ultra or vivo X200 Pro", "VD: 13 Ultra ho\u1eb7c vivo X200 Pro"),
                 sp.getString(ConfigStore.KEY_LOGO_TEXT, ""));
+        textPanel.addView(IosWidgets.createHairline(this, 16));
 
-        final Switch[] hideBrandHolder = new Switch[1];
-        LinearLayout hideRow = new LinearLayout(this);
-        hideRow.setOrientation(LinearLayout.HORIZONTAL);
-        hideRow.setGravity(Gravity.CENTER_VERTICAL);
-        hideRow.setPadding(0, dp(10), 0, dp(4));
-
-        TextView hideLbl = new TextView(this);
-        hideLbl.setText(t("Hide stock brand icon (iQOO / vivo)", "Ẩn logo hãng gốc (iQOO / vivo)"));
-        hideLbl.setTextColor(Color.parseColor("#D9E4FA"));
-        hideLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        hideRow.addView(hideLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Switch hideSw = new Switch(this);
-        hideSw.setChecked(sp.getBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false));
-        hideSw.setOnCheckedChangeListener((btn, isChecked) ->
-                sp.edit().putBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, isChecked).apply());
-        hideBrandHolder[0] = hideSw;
-        hideRow.addView(hideSw);
-        textPanel.addView(hideRow);
-
-        TextView textTip = new TextView(this);
-        textTip.setText(t(
-                "Tip: Leave \"Hide stock brand icon\" OFF to keep the iQOO logo and change only the model name (e.g. iQOO 15 Ultra).",
-                "Mẹo: Tắt \"Ẩn logo hãng gốc\" nếu muốn giữ chữ iQOO gốc và chỉ đổi phần tên máy (VD: iQOO 15 Ultra)."));
-        textTip.setTextColor(Color.parseColor("#9FB0CF"));
-        textTip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        textTip.setPadding(0, dp(2), 0, dp(6));
-        textPanel.addView(textTip);
+        final IosWidgets.IosSwitch[] hideBrandHolder = new IosWidgets.IosSwitch[1];
+        textPanel.addView(createIosSwitchRowWithHolder(
+                t("Hide stock brand icon (iQOO / vivo)", "\u1ea8n logo h\u00e3ng g\u1ed1c (iQOO / vivo)"),
+                sp.getBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false),
+                checked -> sp.edit().putBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, checked).apply(),
+                hideBrandHolder));
 
         // Image Mode Panel
+        LinearLayout imgBox = new LinearLayout(this);
+        imgBox.setOrientation(LinearLayout.VERTICAL);
+        imgBox.setPadding(dp(16), dp(6), dp(16), dp(10));
         logoStatusText = createStatusChip();
-        imagePanel.addView(logoStatusText);
+        imgBox.addView(logoStatusText);
 
         LinearLayout imgBtnRow = new LinearLayout(this);
         imgBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        imgBtnRow.setPadding(0, dp(10), 0, dp(8));
-        imgBtnRow.addView(createPillButton(
-                t("Pick Logo (PNG)", "Chọn ảnh logo (PNG)"),
-                "#18A8B8",
-                v -> pickMedia(REQ_PICK_LOGO_IMAGE, "image/*")));
+        imgBtnRow.setPadding(0, dp(10), 0, 0);
+        imgBtnRow.addView(IosWidgets.createIosButton(
+                this, t("Pick PNG Logo", "Ch\u1ecdn \u1ea3nh PNG"),
+                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
+                v -> pickMedia(REQ_PICK_LOGO_IMAGE, "image/*")), weightLp());
         imgBtnRow.addView(hSpacer(8));
-        imgBtnRow.addView(createPillButton(
-                t("Clear Logo", "Xóa ảnh"),
-                "#33FFFFFF",
-                v -> clearLogoImage()));
-        imagePanel.addView(imgBtnRow);
+        imgBtnRow.addView(IosWidgets.createIosButton(
+                this, t("Clear Logo", "X\u00f3a \u1ea3nh"),
+                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                v -> clearLogoImage()), weightLp());
+        imgBox.addView(imgBtnRow);
+        imagePanel.addView(imgBox);
 
         int savedH = Math.max(24, Math.min(96, sp.getInt(ConfigStore.KEY_LOGO_HEIGHT_DP, 44)));
-        imagePanel.addView(createSliderRowOffset(
-                t("Logo height", "Chiều cao logo"),
-                "dp",
-                savedH,
-                24,
-                96,
+        imagePanel.addView(createIosSliderRow(
+                t("Logo height", "Chi\u1ec1u cao logo"),
+                "dp", savedH, 24, 96, IosWidgets.COLOR_IOS_PINK,
                 val -> sp.edit().putInt(ConfigStore.KEY_LOGO_HEIGHT_DP, val).apply()));
 
         textPanel.setVisibility(isImgMode ? View.GONE : View.VISIBLE);
@@ -539,36 +692,28 @@ public class MainActivity extends Activity {
         card.addView(textPanel);
         card.addView(imagePanel);
 
-        // Divider + Evolution X style RGB LED section
-        View div = new View(this);
-        div.setBackgroundColor(Color.argb(45, 255, 255, 255));
-        LinearLayout.LayoutParams divLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(1));
-        divLp.topMargin = dp(10);
-        divLp.bottomMargin = dp(10);
-        card.addView(div, divLp);
+        // LED Switches & Live Preview
+        card.addView(IosWidgets.createHairline(this, 16));
 
-        final Switch[] rgbEnableHolder = new Switch[1];
-        final Switch[] whiteOutlineHolder = new Switch[1];
+        final IosWidgets.IosSwitch[] rgbEnableHolder = new IosWidgets.IosSwitch[1];
+        final IosWidgets.IosSwitch[] whiteOutlineHolder = new IosWidgets.IosSwitch[1];
         final int[] rgbStyleState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_RGB_STYLE, RgbLogoEffect.STYLE_RAINBOW)};
         final int[] rgbSpeedState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_RGB_SPEED, 5)};
         final int[] rgbGlowState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 65)};
         final int[] outlineSpeedState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, rgbSpeedState[0])};
         final int[] outlineGlowState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, sp.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 70))};
 
-        // Live RGB / Hollow Outline Preview Box
+        // Live Preview Stage
         FrameLayout previewBox = new FrameLayout(this);
-        previewBox.setPadding(dp(12), dp(12), dp(12), dp(12));
-        GradientDrawable prevBg = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.parseColor("#1D2B58"), Color.parseColor("#2A1B47"), Color.parseColor("#0D1528")});
-        prevBg.setCornerRadius(dp(16));
-        prevBg.setStroke(dp(1), Color.argb(72, 255, 255, 255));
+        previewBox.setPadding(dp(12), dp(14), dp(12), dp(14));
+        GradientDrawable prevBg = new GradientDrawable();
+        prevBg.setCornerRadius(dp(14));
+        prevBg.setColor(0xFF0E0E10);
+        prevBg.setStroke(Math.max(1, dp(1) / 2), 0x22FFFFFF);
         previewBox.setBackground(prevBg);
         LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        prevLp.topMargin = dp(8);
-        prevLp.bottomMargin = dp(8);
+        prevLp.setMargins(dp(16), dp(10), dp(16), dp(8));
 
         final TextView previewTv = new TextView(this);
         String initPreview = getTrimmed(etLogoText);
@@ -578,7 +723,7 @@ public class MainActivity extends Activity {
         previewTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f);
         previewTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         previewTv.setGravity(Gravity.CENTER);
-        previewTv.setPadding(0, dp(6), 0, dp(6));
+        previewTv.setPadding(0, dp(4), 0, dp(4));
         previewBox.addView(previewTv, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
 
@@ -641,10 +786,8 @@ public class MainActivity extends Activity {
         };
 
         etLogoText.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
             @Override
             public void afterTextChanged(Editable s) {
                 String txt = getTrimmed(etLogoText);
@@ -654,148 +797,96 @@ public class MainActivity extends Activity {
             }
         });
 
-        // Switch 1: RGB / Fill LED effect
-        LinearLayout rgbSwRow = new LinearLayout(this);
-        rgbSwRow.setOrientation(LinearLayout.HORIZONTAL);
-        rgbSwRow.setGravity(Gravity.CENTER_VERTICAL);
-        rgbSwRow.setPadding(0, dp(2), 0, dp(4));
+        card.addView(createIosSwitchRowWithHolder(
+                t("RGB LED color (Evo X)", "M\u00e0u LED RGB (Evo X)"),
+                initRgbOn,
+                isChecked -> {
+                    sp.edit().putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, isChecked).apply();
+                    if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
+                        logoEnableHolder[0].setChecked(true);
+                    }
+                    refreshPreview.run();
+                },
+                rgbEnableHolder));
 
-        TextView rgbLbl = new TextView(this);
-        rgbLbl.setText(t("RGB LED color effect (Evo X)", "Hiệu ứng màu LED RGB (Evo X)"));
-        rgbLbl.setTextColor(Color.WHITE);
-        rgbLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        rgbSwRow.addView(rgbLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(IosWidgets.createHairline(this, 16));
 
-        Switch rgbSw = new Switch(this);
-        rgbSw.setChecked(initRgbOn);
-        rgbSw.setOnCheckedChangeListener((btn, isChecked) -> {
-            sp.edit().putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, isChecked).apply();
-            if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
-                logoEnableHolder[0].setChecked(true);
-            }
-            refreshPreview.run();
-        });
-        rgbEnableHolder[0] = rgbSw;
-        rgbSwRow.addView(rgbSw);
-        card.addView(rgbSwRow);
+        card.addView(createIosSwitchRowWithHolder(
+                t("White LED outline beam", "Vi\u1ec1n LED tr\u1eafng ch\u1ea1y"),
+                initWhiteOutline,
+                isChecked -> {
+                    sp.edit().putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, isChecked).apply();
+                    if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
+                        logoEnableHolder[0].setChecked(true);
+                    }
+                    refreshPreview.run();
+                },
+                whiteOutlineHolder));
 
-        // Switch 2 (INDEPENDENT): White glowing outline beam combinable with ALL LED effects!
-        LinearLayout outlineSwRow = new LinearLayout(this);
-        outlineSwRow.setOrientation(LinearLayout.HORIZONTAL);
-        outlineSwRow.setGravity(Gravity.CENTER_VERTICAL);
-        outlineSwRow.setPadding(0, dp(2), 0, dp(6));
+        // Style selector + sliders
+        LinearLayout styleWrap = new LinearLayout(this);
+        styleWrap.setOrientation(LinearLayout.VERTICAL);
+        styleWrap.setPadding(dp(16), dp(6), dp(16), dp(6));
 
-        TextView outlineLbl = new TextView(this);
-        outlineLbl.setText(t("White LED outline beam", "Viền LED trắng chạy quanh chữ"));
-        outlineLbl.setTextColor(Color.WHITE);
-        outlineLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        outlineSwRow.addView(outlineLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Switch outlineSw = new Switch(this);
-        outlineSw.setChecked(initWhiteOutline);
-        outlineSw.setOnCheckedChangeListener((btn, isChecked) -> {
-            sp.edit().putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, isChecked).apply();
-            if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
-                logoEnableHolder[0].setChecked(true);
-            }
-            refreshPreview.run();
-        });
-        whiteOutlineHolder[0] = outlineSw;
-        outlineSwRow.addView(outlineSw);
-        card.addView(outlineSwRow);
-
-        // Panel A: Logo Fill LED Style + independent Logo LED Speed & Glow
         TextView styleLbl = new TextView(this);
-        styleLbl.setText(t("LED color style (inside logo)", "Kiểu màu bên trong chữ / logo"));
-        styleLbl.setTextColor(Color.parseColor("#D9E4FA"));
-        styleLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        styleLbl.setPadding(dp(2), dp(2), 0, dp(6));
-        ledStylePanel.addView(styleLbl);
+        styleLbl.setText(t("RGB Fill Palette", "B\u1ea3ng m\u00e0u LED logo"));
+        styleLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        styleLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        styleLbl.setPadding(0, 0, 0, dp(6));
+        styleWrap.addView(styleLbl);
 
-        final TextView[] styleChips = new TextView[4];
-        String[] styleNames = new String[]{
-                t("Rainbow (Evo X)", "Cầu vồng (Evo X)"),
-                t("Cyber Neon", "Neon Tím-Xanh"),
-                t("Fire Gold", "Lửa Vàng"),
-                t("Transparent", "Trong suốt (Rỗng)")
-        };
-        for (int i = 0; i < 4; i++) {
-            final int styleIdx = i;
-            styleChips[i] = createLangChip(styleNames[i], rgbStyleState[0] == i, v -> {
-                rgbStyleState[0] = styleIdx;
-                sp.edit().putInt(ConfigStore.KEY_LOGO_RGB_STYLE, styleIdx).apply();
-                if (styleIdx == RgbLogoEffect.STYLE_HOLLOW_WHITE
-                        && whiteOutlineHolder[0] != null && !whiteOutlineHolder[0].isChecked()) {
-                    whiteOutlineHolder[0].setChecked(true);
-                }
-                for (int j = 0; j < 4; j++) {
-                    styleModeTab(styleChips[j], j == styleIdx);
-                }
-                refreshPreview.run();
-            });
-            styleChips[i].setGravity(Gravity.CENTER);
-            styleChips[i].setSingleLine(true);
-            styleChips[i].setEllipsize(TextUtils.TruncateAt.END);
-            if (rgbStyleState[0] != i) {
-                GradientDrawable idleBg = new GradientDrawable();
-                idleBg.setCornerRadius(dp(18));
-                idleBg.setColor(Color.argb(32, 255, 255, 255));
-                styleChips[i].setBackground(idleBg);
-            }
-        }
-        for (int row = 0; row < 2; row++) {
-            LinearLayout styleRow = new LinearLayout(this);
-            styleRow.setOrientation(LinearLayout.HORIZONTAL);
-            styleRow.setPadding(0, 0, 0, dp(6));
-            styleRow.addView(styleChips[row * 2], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            styleRow.addView(hSpacer(8));
-            styleRow.addView(styleChips[row * 2 + 1], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            ledStylePanel.addView(styleRow);
-        }
+        IosWidgets.IosSegmentedControl styleSeg = new IosWidgets.IosSegmentedControl(
+                this,
+                new String[]{
+                        t("Evo X", "C\u1ea7u v\u1ed3ng"),
+                        t("Cyber", "Neon"),
+                        t("Fire", "L\u1eeda"),
+                        t("Hollow", "R\u1ed7ng")
+                },
+                rgbStyleState[0],
+                styleIdx -> {
+                    rgbStyleState[0] = styleIdx;
+                    sp.edit().putInt(ConfigStore.KEY_LOGO_RGB_STYLE, styleIdx).apply();
+                    if (styleIdx == RgbLogoEffect.STYLE_HOLLOW_WHITE
+                            && whiteOutlineHolder[0] != null && !whiteOutlineHolder[0].isChecked()) {
+                        whiteOutlineHolder[0].setChecked(true);
+                    }
+                    refreshPreview.run();
+                });
+        styleWrap.addView(styleSeg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        ledStylePanel.addView(styleWrap);
 
-        ledStylePanel.addView(createSliderRowOffset(
-                t("Logo LED speed", "Tốc độ LED logo"),
-                "x",
-                rgbSpeedState[0],
-                1,
-                10,
+        ledStylePanel.addView(createIosSliderRow(
+                t("Logo LED speed", "T\u1ed1c \u0111\u1ed9 LED logo"),
+                "x", rgbSpeedState[0], 1, 10, IosWidgets.COLOR_IOS_PINK,
                 val -> {
                     rgbSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_LOGO_RGB_SPEED, val).apply();
                     refreshPreview.run();
                 }));
 
-        ledStylePanel.addView(createSliderRowOffset(
-                t("Logo LED glow", "Độ phát sáng LED logo"),
-                "%",
-                rgbGlowState[0],
-                0,
-                100,
+        ledStylePanel.addView(createIosSliderRow(
+                t("Logo LED glow", "\u0110\u1ed9 s\u00e1ng LED logo"),
+                "%", rgbGlowState[0], 0, 100, IosWidgets.COLOR_IOS_PINK,
                 val -> {
                     rgbGlowState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_LOGO_RGB_GLOW, val).apply();
                     refreshPreview.run();
                 }));
 
-        // Panel B: Independent White Outline Beam Speed & Glow
-        outlineControlsPanel.addView(createSliderRowOffset(
-                t("Outline LED speed", "Tốc độ LED viền"),
-                "x",
-                outlineSpeedState[0],
-                1,
-                10,
+        outlineControlsPanel.addView(createIosSliderRow(
+                t("Outline LED speed", "T\u1ed1c \u0111\u1ed9 LED vi\u1ec1n"),
+                "x", outlineSpeedState[0], 1, 10, Color.WHITE,
                 val -> {
                     outlineSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, val).apply();
                     refreshPreview.run();
                 }));
 
-        outlineControlsPanel.addView(createSliderRowOffset(
-                t("Outline LED glow", "Độ phát sáng LED viền"),
-                "%",
-                outlineGlowState[0],
-                0,
-                100,
+        outlineControlsPanel.addView(createIosSliderRow(
+                t("Outline LED glow", "\u0110\u1ed9 s\u00e1ng LED vi\u1ec1n"),
+                "%", outlineGlowState[0], 0, 100, Color.WHITE,
                 val -> {
                     outlineGlowState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, val).apply();
@@ -815,13 +906,15 @@ public class MainActivity extends Activity {
             previewBox.post(refreshPreview);
         }
 
-        // Save & Reset row
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        // Bottom Save & Reset buttons
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setPadding(0, dp(10), 0, dp(2));
-        actionRow.addView(createPillButton(
-                t("Save Logo", "Lưu logo"),
-                "#4E8CFF",
+        actionRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        actionRow.addView(IosWidgets.createIosButton(
+                this, t("Save Logo", "L\u01b0u logo"),
+                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
                 v -> {
                     boolean active = !getTrimmed(etLogoText).isEmpty()
                             || (hideBrandHolder[0] != null && hideBrandHolder[0].isChecked())
@@ -834,111 +927,115 @@ public class MainActivity extends Activity {
                     saveSpecsToPrefs(false);
                     Toast.makeText(
                             this,
-                            t("Device logo & LED effects saved \u2014 tap Force Stop Settings to apply",
-                                    "Đã lưu logo & hiệu ứng LED \u2014 nhấn Buộc dừng Cài đặt để áp dụng"),
+                            t("Device logo & LED effects saved \u2014 tap Apply to restart Settings",
+                                    "\u0110\u00e3 l\u01b0u logo & hi\u1ec7u \u1ee9ng LED \u2014 nh\u1ea5n \u00c1p d\u1ee5ng \u0111\u1ec3 kh\u1edfi \u0111\u1ed9ng l\u1ea1i C\u00e0i \u0111\u1eb7t"),
                             Toast.LENGTH_LONG).show();
-                }));
-        actionRow.addView(hSpacer(8));
-        actionRow.addView(createPillButton(
-                t("Reset", "Khôi phục gốc"),
-                "#33FFFFFF",
-                v -> resetDeviceLogo(logoEnableHolder[0], hideBrandHolder[0], rgbEnableHolder[0], whiteOutlineHolder[0])));
+                }), weightLp());
+        actionRow.addView(hSpacer(10));
+        actionRow.addView(IosWidgets.createIosButton(
+                this, t("Reset", "Kh\u00f4i ph\u1ee5c g\u1ed1c"),
+                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                v -> resetDeviceLogo(logoEnableHolder[0], hideBrandHolder[0], rgbEnableHolder[0], whiteOutlineHolder[0])),
+                weightLp());
         card.addView(actionRow);
 
         return card;
     }
 
-    private void styleModeTab(TextView tv, boolean active) {
-        tv.setTextColor(active ? Color.WHITE : Color.parseColor("#B8C7E8"));
-        tv.setTypeface(Typeface.create("sans-serif-medium", active ? Typeface.BOLD : Typeface.NORMAL));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(18));
-        gd.setColor(active ? Color.parseColor("#4E8CFF") : Color.argb(32, 255, 255, 255));
-        tv.setBackground(gd);
-    }
+    // ==================== CUSTOM PHONE SPECS CARD ====================
 
-    private View createSliderRowOffset(String label, String unit, int initial, int min, int max, IntCallback cb) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, dp(6), 0, dp(4));
+    private LinearLayout createPhoneSpecsCard(SharedPreferences sp) {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
 
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-
-        TextView lbl = new TextView(this);
-        lbl.setText(label);
-        lbl.setTextColor(Color.parseColor("#D9E4FA"));
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        header.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView valTv = new TextView(this);
-        valTv.setText(initial + unit);
-        valTv.setTextColor(Color.WHITE);
-        valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        header.addView(valTv);
-        box.addView(header);
-
-        SeekBar sb = new SeekBar(this);
-        sb.setMax(max - min);
-        sb.setProgress(Math.max(0, Math.min(max - min, initial - min)));
-        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                int actual = min + progress;
-                valTv.setText(actual + unit);
-                if (fromUser) {
-                    cb.onChanged(actual);
-                }
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-        box.addView(sb);
-        return box;
-    }
-
-    private void clearLogoImage() {
-        File f = ConfigStore.getLogoImageFile(this);
-        if (f.exists()) f.delete();
-        refreshMediaStatuses();
-        Toast.makeText(this, t("Custom logo image cleared", "Đã xóa ảnh logo tùy chỉnh"), Toast.LENGTH_SHORT).show();
-    }
-
-    private void resetDeviceLogo(Switch enableSw, Switch hideBrandSw, Switch rgbSw, Switch whiteOutlineSw) {
-        if (etLogoText != null) etLogoText.setText("");
-        if (enableSw != null) enableSw.setChecked(false);
-        if (hideBrandSw != null) hideBrandSw.setChecked(false);
-        if (rgbSw != null) rgbSw.setChecked(false);
-        if (whiteOutlineSw != null) whiteOutlineSw.setChecked(false);
-        File f = ConfigStore.getLogoImageFile(this);
-        if (f.exists()) f.delete();
-        ConfigStore.prefs(this).edit()
-                .putBoolean(ConfigStore.KEY_LOGO_ENABLED, false)
-                .putString(ConfigStore.KEY_LOGO_TEXT, "")
-                .putBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false)
-                .putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false)
-                .putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, false)
-                .apply();
-        refreshMediaStatuses();
-        Toast.makeText(
+        card.addView(IosWidgets.createCardHeaderRow(
                 this,
-                t("Restored original device logo \u2014 tap Force Stop Settings",
-                        "Đã khôi phục logo máy gốc \u2014 nhấn Buộc dừng Cài đặt"),
-                Toast.LENGTH_LONG).show();
+                IosWidgets.ICON_CPU,
+                IosWidgets.COLOR_IOS_ORANGE,
+                t("Custom Phone Specs", "T\u00f9y ch\u1ec9nh th\u00f4ng s\u1ed1 \u0111i\u1ec7n tho\u1ea1i"),
+                t("All 6 hardware fields on OriginOS 5 & 6", "H\u1ed7 tr\u1ee3 \u0111\u1ea7y \u0111\u1ee7 6/6 m\u1ee5c th\u00f4ng s\u1ed1")));
+
+        card.addView(IosWidgets.createHairline(this, 58));
+
+        final IosWidgets.IosSwitch[] enableHolder = new IosWidgets.IosSwitch[1];
+        card.addView(createIosSwitchRowWithHolder(
+                t("Enable custom specs", "B\u1eadt t\u00f9y ch\u1ec9nh th\u00f4ng s\u1ed1"),
+                sp.getBoolean(ConfigStore.KEY_SPECS_ENABLED, false),
+                checked -> sp.edit().putBoolean(ConfigStore.KEY_SPECS_ENABLED, checked).apply(),
+                enableHolder));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        etSpecCpu = addIosGroupedInput(card,
+                t("Processor", "B\u1ed9 x\u1eed l\u00fd"),
+                t("e.g. 4.32 GHz Snapdragon\u00AE 8 Elite", "VD: 4,32 GHz Snapdragon\u00AE 8 Elite"),
+                sp.getString(ConfigStore.KEY_SPECS_CPU, ""));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        etSpecRam = addIosGroupedInput(card,
+                "RAM",
+                t("e.g. 16 GB", "VD: 16 GB"),
+                sp.getString(ConfigStore.KEY_SPECS_RAM, ""));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        etSpecStorage = addIosGroupedInput(card,
+                t("Phone storage", "B\u1ed9 nh\u1edb \u0111i\u1ec7n tho\u1ea1i"),
+                t("e.g. 512 GB", "VD: 512 GB"),
+                sp.getString(ConfigStore.KEY_SPECS_STORAGE, ""));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        etSpecCompress = addIosGroupedInput(card,
+                t("Storage compression", "N\u00e9n l\u01b0u tr\u1eef"),
+                t("e.g. 50 GB", "VD: 50 GB"),
+                sp.getString(ConfigStore.KEY_SPECS_COMPRESS, ""));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        etSpecChip = addIosGroupedInput(card,
+                "Chip",
+                t("e.g. Supercomputing Chip Q2", "VD: Chip th\u1ec3 thao \u0111i\u1ec7n t\u1eed Q2"),
+                sp.getString(ConfigStore.KEY_SPECS_CHIP, ""));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+        etSpecBattery = addIosGroupedInput(card,
+                t("Battery capacity", "Dung l\u01b0\u1ee3ng pin"),
+                t("e.g. 7000 mAh", "VD: 7000 mAh"),
+                sp.getString(ConfigStore.KEY_SPECS_BATTERY, ""));
+
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        btnRow.addView(IosWidgets.createIosButton(
+                this, t("Save Specs", "L\u01b0u th\u00f4ng s\u1ed1"),
+                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
+                v -> {
+                    if (hasAnySpecText() && enableHolder[0] != null && !enableHolder[0].isChecked()) {
+                        enableHolder[0].setChecked(true);
+                    }
+                    saveSpecsToPrefs(true);
+                }), weightLp());
+        btnRow.addView(hSpacer(10));
+        btnRow.addView(IosWidgets.createIosButton(
+                this, t("Reset All", "Kh\u00f4i ph\u1ee5c g\u1ed1c"),
+                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                v -> resetSpecs(enableHolder[0])), weightLp());
+        card.addView(btnRow);
+
+        return card;
     }
 
-    private View createAccountCardRgbCard(SharedPreferences sp) {
-        LinearLayout card = createGlassCard();
-        card.addView(createCardTitle(t(
-                "Vivo Account Card RGB",
-                "Thẻ Tài khoản vivo RGB (Cài đặt)")));
-        card.addView(createCardDesc(t(
-                "Customize LED colors independently for the Background, Border, and Account Name of the Vivo Account card in Settings.",
-                "Tùy chỉnh màu LED tách biệt cho Nền thẻ, Viền thẻ và Tên tài khoản vivo trên trang chính Cài đặt.")));
+    // ==================== VIVO ACCOUNT CARD RGB (3 INDEPENDENT LAYERS) ====================
+
+    private LinearLayout createAccountCardRgbCard(SharedPreferences sp) {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        card.addView(IosWidgets.createCardHeaderRow(
+                this,
+                IosWidgets.ICON_PERSON,
+                IosWidgets.COLOR_IOS_INDIGO,
+                t("Vivo Account Card RGB", "Th\u1ebb T\u00e0i kho\u1ea3n vivo RGB"),
+                t("Independent Background, Border & Name LED", "T\u00e1ch ri\u00eang LED N\u1ec1n, Vi\u1ec1n v\u00e0 T\u00ean t\u00e0i kho\u1ea3n")));
+
+        card.addView(IosWidgets.createHairline(this, 58));
 
         boolean initMaster = sp.getBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, false);
         final boolean[] bgOnState = new boolean[]{sp.getBoolean(ConfigStore.KEY_ACC_BG_ENABLED, false)};
@@ -966,8 +1063,7 @@ public class MainActivity extends Activity {
         previewCard.setPadding(dp(14), dp(14), dp(14), dp(14));
         LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        prevLp.topMargin = dp(8);
-        prevLp.bottomMargin = dp(10);
+        prevLp.setMargins(dp(14), dp(12), dp(14), dp(10));
 
         TextView avatarBadge = new TextView(this);
         avatarBadge.setText("V");
@@ -977,7 +1073,7 @@ public class MainActivity extends Activity {
         avatarBadge.setGravity(Gravity.CENTER);
         GradientDrawable avBg = new GradientDrawable();
         avBg.setShape(GradientDrawable.OVAL);
-        avBg.setColor(Color.parseColor("#3B5BDB"));
+        avBg.setColor(IosWidgets.COLOR_IOS_BLUE);
         avatarBadge.setBackground(avBg);
         LinearLayout.LayoutParams avLp = new LinearLayout.LayoutParams(dp(40), dp(40));
         avLp.rightMargin = dp(12);
@@ -993,8 +1089,8 @@ public class MainActivity extends Activity {
         textCol.addView(accNameTv);
 
         TextView accSubTv = new TextView(this);
-        accSubTv.setText(t("vivo Account, vivo Cloud, Find My...", "Tài khoản vivo, vivo Cloud, Tìm thiết bị..."));
-        accSubTv.setTextColor(Color.parseColor("#C7D4EC"));
+        accSubTv.setText(t("vivo Account, vivo Cloud, Find My...", "T\u00e0i kho\u1ea3n vivo, vivo Cloud, T\u00ecm thi\u1ebft b\u1ecb..."));
+        accSubTv.setTextColor(0xFFD0D8E8);
         accSubTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         accSubTv.setSingleLine(true);
         accSubTv.setEllipsize(TextUtils.TruncateAt.END);
@@ -1003,7 +1099,7 @@ public class MainActivity extends Activity {
 
         TextView chevron = new TextView(this);
         chevron.setText("\u203A");
-        chevron.setTextColor(Color.parseColor("#B0BED8"));
+        chevron.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         previewCard.addView(chevron);
 
@@ -1014,7 +1110,7 @@ public class MainActivity extends Activity {
         previewCard.setBackground(accPreviewDrawable);
         previewCard.setPadding(dp(14), dp(14), dp(14), dp(14));
 
-        final Switch[] masterHolder = new Switch[1];
+        final IosWidgets.IosSwitch[] masterHolder = new IosWidgets.IosSwitch[1];
         final Runnable refreshAccPreview = () -> {
             boolean on = masterHolder[0] != null && masterHolder[0].isChecked();
             controls.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -1036,32 +1132,23 @@ public class MainActivity extends Activity {
             }
         };
 
-        LinearLayout swRow = new LinearLayout(this);
-        swRow.setOrientation(LinearLayout.HORIZONTAL);
-        swRow.setGravity(Gravity.CENTER_VERTICAL);
-        swRow.setPadding(0, dp(6), 0, dp(4));
+        card.addView(createIosSwitchRowWithHolder(
+                t("Enable RGB account card", "B\u1eadt RGB cho \u00f4 T\u00e0i kho\u1ea3n vivo"),
+                initMaster,
+                isChecked -> {
+                    sp.edit().putBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, isChecked).apply();
+                    refreshAccPreview.run();
+                },
+                masterHolder));
 
-        TextView swLbl = new TextView(this);
-        swLbl.setText(t("Enable RGB account card", "Bật RGB cho ô Tài khoản vivo"));
-        swLbl.setTextColor(Color.WHITE);
-        swLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        swRow.addView(swLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Switch sw = new Switch(this);
-        sw.setChecked(initMaster);
-        sw.setOnCheckedChangeListener((btn, isChecked) -> {
-            sp.edit().putBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, isChecked).apply();
-            refreshAccPreview.run();
-        });
-        masterHolder[0] = sw;
-        swRow.addView(sw);
-        card.addView(swRow);
-
+        controls.addView(IosWidgets.createHairline(this, 16));
         controls.addView(previewCard, prevLp);
 
         // Layer 1: Card Background LED
+        controls.addView(IosWidgets.createHairline(this, 16));
         controls.addView(createAccLayerSection(
-                t("1. Card Background LED", "1. LED nền thẻ"),
+                IosWidgets.ICON_LAYER_BG, IosWidgets.COLOR_IOS_BLUE,
+                t("Card Background LED", "LED n\u1ec1n th\u1ebb"),
                 bgOnState[0],
                 checked -> {
                     bgOnState[0] = checked;
@@ -1074,13 +1161,13 @@ public class MainActivity extends Activity {
                     sp.edit().putInt(ConfigStore.KEY_ACC_BG_STYLE, styleIdx).apply();
                     refreshAccPreview.run();
                 },
-                t("Background speed", "Tốc độ LED nền"), bgSpeedState[0],
+                t("Background speed", "T\u1ed1c \u0111\u1ed9 LED n\u1ec1n"), bgSpeedState[0],
                 val -> {
                     bgSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_ACC_BG_SPEED, val).apply();
                     refreshAccPreview.run();
                 },
-                t("Background intensity", "Độ đậm màu nền"), bgAlphaState[0], 10, 100,
+                t("Background intensity", "\u0110\u1ed9 \u0111\u1eadm m\u00e0u n\u1ec1n"), bgAlphaState[0], 10, 100,
                 val -> {
                     bgAlphaState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_ACC_BG_ALPHA, val).apply();
@@ -1088,8 +1175,10 @@ public class MainActivity extends Activity {
                 }));
 
         // Layer 2: Card Border LED
+        controls.addView(IosWidgets.createHairline(this, 16));
         controls.addView(createAccLayerSection(
-                t("2. Card Border LED", "2. LED viền thẻ"),
+                IosWidgets.ICON_LAYER_BORDER, IosWidgets.COLOR_IOS_PURPLE,
+                t("Card Border LED", "LED vi\u1ec1n th\u1ebb"),
                 borderOnState[0],
                 checked -> {
                     borderOnState[0] = checked;
@@ -1102,22 +1191,24 @@ public class MainActivity extends Activity {
                     sp.edit().putInt(ConfigStore.KEY_ACC_BORDER_STYLE, styleIdx).apply();
                     refreshAccPreview.run();
                 },
-                t("Border speed", "Tốc độ LED viền"), borderSpeedState[0],
+                t("Border speed", "T\u1ed1c \u0111\u1ed9 LED vi\u1ec1n"), borderSpeedState[0],
                 val -> {
                     borderSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_ACC_BORDER_SPEED, val).apply();
                     refreshAccPreview.run();
                 },
-                t("Border glow", "Độ sáng viền"), borderGlowState[0], 20, 100,
+                t("Border glow", "\u0110\u1ed9 s\u00e1ng vi\u1ec1n"), borderGlowState[0], 20, 100,
                 val -> {
                     borderGlowState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_ACC_BORDER_GLOW, val).apply();
                     refreshAccPreview.run();
                 }));
 
-        // Layer 3: Account Name LED ("huyzxr")
+        // Layer 3: Account Name LED
+        controls.addView(IosWidgets.createHairline(this, 16));
         controls.addView(createAccLayerSection(
-                t("3. Account Name LED", "3. LED tên tài khoản"),
+                IosWidgets.ICON_LAYER_TEXT, IosWidgets.COLOR_IOS_TEAL,
+                t("Account Name LED", "LED t\u00ean t\u00e0i kho\u1ea3n"),
                 nameOnState[0],
                 checked -> {
                     nameOnState[0] = checked;
@@ -1130,13 +1221,13 @@ public class MainActivity extends Activity {
                     sp.edit().putInt(ConfigStore.KEY_ACC_NAME_STYLE, styleIdx).apply();
                     refreshAccPreview.run();
                 },
-                t("Name LED speed", "Tốc độ LED tên"), nameSpeedState[0],
+                t("Name LED speed", "T\u1ed1c \u0111\u1ed9 LED t\u00ean"), nameSpeedState[0],
                 val -> {
                     nameSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_ACC_NAME_SPEED, val).apply();
                     refreshAccPreview.run();
                 },
-                t("Name LED glow", "Độ sáng LED tên"), nameGlowState[0], 0, 100,
+                t("Name LED glow", "\u0110\u1ed9 s\u00e1ng LED t\u00ean"), nameGlowState[0], 0, 100,
                 val -> {
                     nameGlowState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_ACC_NAME_GLOW, val).apply();
@@ -1153,23 +1244,14 @@ public class MainActivity extends Activity {
     }
 
     private View createAccLayerSection(
-            String title,
+            int iconType, int accentColor, String title,
             boolean initialEnabled, BoolCallback onToggle,
             int initialStyle, IntCallback onStyle,
             String speedLabel, int initialSpeed, IntCallback onSpeed,
             String glowLabel, int initialGlow, int glowMin, int glowMax, IntCallback onGlow) {
+
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(16));
-        bg.setColor(Color.argb(26, 255, 255, 255));
-        bg.setStroke(dp(1), Color.argb(42, 255, 255, 255));
-        box.setBackground(bg);
-        LinearLayout.LayoutParams boxLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        boxLp.topMargin = dp(8);
-        box.setLayoutParams(boxLp);
 
         final LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -1178,15 +1260,22 @@ public class MainActivity extends Activity {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        IosWidgets.IosIconBadge badge = new IosWidgets.IosIconBadge(this, iconType, accentColor);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        bLp.rightMargin = dp(11);
+        header.addView(badge, bLp);
+
         TextView tv = new TextView(this);
         tv.setText(title);
-        tv.setTextColor(Color.WHITE);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tv.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         header.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        Switch sw = new Switch(this);
-        sw.setChecked(initialEnabled);
+        IosWidgets.IosSwitch sw = new IosWidgets.IosSwitch(this);
+        sw.setCheckedSilent(initialEnabled);
         sw.setOnCheckedChangeListener((b, isChecked) -> {
             body.setVisibility(isChecked ? View.VISIBLE : View.GONE);
             onToggle.onChanged(isChecked);
@@ -1194,159 +1283,256 @@ public class MainActivity extends Activity {
         header.addView(sw);
         box.addView(header);
 
-        // 4 Color Style chips in a neat 2x2 grid
-        final TextView[] chips = new TextView[4];
-        String[] names = new String[]{
-                t("Rainbow (Evo X)", "Cầu vồng"),
-                t("Cyber Neon", "Neon Tím"),
-                t("Fire Gold", "Lửa Vàng"),
-                t("White Glow", "Trắng sáng")
-        };
-        for (int i = 0; i < 4; i++) {
-            final int idx = i;
-            chips[i] = createLangChip(names[i], initialStyle == i, v -> {
-                for (int j = 0; j < 4; j++) {
-                    styleModeTab(chips[j], j == idx);
-                }
-                onStyle.onChanged(idx);
-            });
-            chips[i].setGravity(Gravity.CENTER);
-            chips[i].setSingleLine(true);
-            chips[i].setEllipsize(TextUtils.TruncateAt.END);
-            chips[i].setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-            chips[i].setPadding(dp(8), dp(7), dp(8), dp(7));
-            if (initialStyle != i) {
-                styleModeTab(chips[i], false);
-            }
-        }
-        for (int row = 0; row < 2; row++) {
-            LinearLayout r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL);
-            r.setPadding(0, row == 0 ? dp(8) : dp(6), 0, 0);
-            r.addView(chips[row * 2], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            r.addView(hSpacer(6));
-            r.addView(chips[row * 2 + 1], new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            body.addView(r);
-        }
+        // 4-option iOS Segmented Palette Picker
+        LinearLayout segWrap = new LinearLayout(this);
+        segWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
+        IosWidgets.IosSegmentedControl seg = new IosWidgets.IosSegmentedControl(
+                this,
+                new String[]{
+                        t("Rainbow", "C\u1ea7u v\u1ed3ng"),
+                        t("Cyber", "Neon"),
+                        t("Fire", "L\u1eeda"),
+                        t("White", "Tr\u1eafng")
+                },
+                initialStyle,
+                onStyle::onChanged);
+        segWrap.addView(seg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(segWrap);
 
-        body.addView(createSliderRowOffset(speedLabel, "x", initialSpeed, 1, 10, onSpeed));
-        body.addView(createSliderRowOffset(glowLabel, "%", initialGlow, glowMin, glowMax, onGlow));
+        body.addView(createIosSliderRow(speedLabel, "x", initialSpeed, 1, 10, accentColor, onSpeed));
+        body.addView(createIosSliderRow(glowLabel, "%", initialGlow, glowMin, glowMax, accentColor, onGlow));
         box.addView(body);
         return box;
     }
 
-    private View createPhoneSpecsCard(SharedPreferences sp) {
-        LinearLayout card = createGlassCard();
-        card.addView(createCardTitle(t(
-                "Custom Phone Specs",
-                "Tùy chỉnh thông số điện thoại")));
-        card.addView(createCardDesc(t(
-                "Customize hardware specs shown on the About Phone page. Leave any field empty to keep the original value.",
-                "Tùy chỉnh thông số hiển thị trong Giới thiệu về điện thoại. Để trống ô nào sẽ giữ nguyên thông số gốc.")));
+    // ==================== GUIDE & ABOUT CARD ====================
 
-        final Switch[] enableSwitchHolder = new Switch[1];
-        LinearLayout switchRow = new LinearLayout(this);
-        switchRow.setOrientation(LinearLayout.HORIZONTAL);
-        switchRow.setGravity(Gravity.CENTER_VERTICAL);
-        switchRow.setPadding(0, dp(6), 0, dp(8));
+    private LinearLayout createGuideAndAboutCard() {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
 
-        TextView swLabel = new TextView(this);
-        swLabel.setText(t("Enable custom specs", "Bật tùy chỉnh thông số"));
-        swLabel.setTextColor(Color.WHITE);
-        swLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        switchRow.addView(swLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // How to Apply
+        card.addView(IosWidgets.createCardHeaderRow(
+                this,
+                IosWidgets.ICON_BOOK,
+                0xFF636366,
+                t("How to Apply", "H\u01b0\u1edbng d\u1eabn \u00e1p d\u1ee5ng"),
+                null));
 
-        Switch sw = new Switch(this);
-        sw.setChecked(sp.getBoolean(ConfigStore.KEY_SPECS_ENABLED, false));
-        sw.setOnCheckedChangeListener((btn, isChecked) ->
-                sp.edit().putBoolean(ConfigStore.KEY_SPECS_ENABLED, isChecked).apply());
-        enableSwitchHolder[0] = sw;
-        switchRow.addView(sw);
-        card.addView(switchRow);
+        TextView steps = new TextView(this);
+        steps.setText(t(
+                "1. Enable About Phone in LSPosed and select System Settings (com.android.settings).\n"
+                        + "2. Customize Banner/Background media, Device Logo LED, Hardware Specs, and Account Card RGB.\n"
+                        + "3. Tap Force Stop Settings (or Apply at the top right), then open Settings.",
+                "1. B\u1eadt m\u00f4-\u0111un About Phone trong LSPosed v\u00e0 ch\u1ecdn C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng (com.android.settings).\n"
+                        + "2. T\u00f9y ch\u1ec9nh \u1ea2nh/Video, Logo LED, Th\u00f4ng s\u1ed1 \u0111i\u1ec7n tho\u1ea1i v\u00e0 Th\u1ebb T\u00e0i kho\u1ea3n vivo RGB.\n"
+                        + "3. Nh\u1ea5n Bu\u1ed9c d\u1eebng C\u00e0i \u0111\u1eb7t (ho\u1eb7c \u00c1p d\u1ee5ng \u1edf g\u00f3c tr\u00ean ph\u1ea3i), sau \u0111\u00f3 m\u1edf l\u1ea1i C\u00e0i \u0111\u1eb7t."));
+        steps.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        steps.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        steps.setLineSpacing(dp(3), 1.0f);
+        steps.setPadding(dp(16), 0, dp(16), dp(14));
+        card.addView(steps);
 
-        etSpecCpu = addSpecInput(card,
-                t("Processor", "Bộ xử lý"),
-                t("e.g. 4.32 GHz Snapdragon\u00AE 8 Elite Octa-core", "VD: 4,32 GHz Snapdragon\u00AE 8 Elite Lõi tám"),
-                sp.getString(ConfigStore.KEY_SPECS_CPU, ""));
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.6.0 (OS5 & OS6)"));
 
-        etSpecRam = addSpecInput(card,
-                t("RAM", "RAM"),
-                t("e.g. 16 GB", "VD: 16 GB"),
-                sp.getString(ConfigStore.KEY_SPECS_RAM, ""));
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
 
-        etSpecStorage = addSpecInput(card,
-                t("Phone storage", "Bộ nhớ điện thoại"),
-                t("e.g. 512 GB", "VD: 512 GB"),
-                sp.getString(ConfigStore.KEY_SPECS_STORAGE, ""));
-
-        etSpecCompress = addSpecInput(card,
-                t("Storage compression", "Nén lưu trữ"),
-                t("e.g. 50 GB", "VD: 50 GB"),
-                sp.getString(ConfigStore.KEY_SPECS_COMPRESS, ""));
-
-        etSpecChip = addSpecInput(card,
-                t("Chip", "Chip"),
-                t("e.g. Supercomputing Chip Q2", "VD: Chip hiển thị thông minh Q2"),
-                sp.getString(ConfigStore.KEY_SPECS_CHIP, ""));
-
-        etSpecBattery = addSpecInput(card,
-                t("Battery capacity", "Dung lượng pin"),
-                t("e.g. 7000 mAh", "VD: 7000 mAh"),
-                sp.getString(ConfigStore.KEY_SPECS_BATTERY, ""));
-
-        LinearLayout btnRow = new LinearLayout(this);
-        btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnRow.setPadding(0, dp(12), 0, dp(2));
-        btnRow.addView(createPillButton(
-                t("Save Specs", "Lưu thông số"),
-                "#4E8CFF",
-                v -> {
-                    boolean hasAny = hasAnySpecText();
-                    if (hasAny && enableSwitchHolder[0] != null && !enableSwitchHolder[0].isChecked()) {
-                        enableSwitchHolder[0].setChecked(true);
-                    }
-                    saveSpecsToPrefs(true);
-                }));
-        btnRow.addView(hSpacer(8));
-        btnRow.addView(createPillButton(
-                t("Reset All", "Khôi phục gốc"),
-                "#33FFFFFF",
-                v -> resetSpecs(enableSwitchHolder[0])));
-        card.addView(btnRow);
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(IosWidgets.createActionRow(
+                this,
+                t("Open GitHub (github.com/huyzxr)", "M\u1edf GitHub (github.com/huyzxr)"),
+                IosWidgets.COLOR_IOS_BLUE,
+                true,
+                v -> openUrl(GITHUB_URL)));
 
         return card;
     }
 
-    private EditText addSpecInput(LinearLayout parent, String label, String hint, String initialValue) {
+    // ==================== REUSABLE iOS ROW BUILDERS ====================
+
+    private LinearLayout createDetailRow(String key, String value) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(13), dp(16), dp(13));
+
+        TextView k = new TextView(this);
+        k.setText(key);
+        k.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        row.addView(k, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView v = new TextView(this);
+        v.setText(value);
+        v.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        row.addView(v);
+        return row;
+    }
+
+    private LinearLayout createIosSwitchRow(String label, boolean initial, BoolCallback cb) {
+        return createIosSwitchRowWithHolder(label, initial, cb, null);
+    }
+
+    private LinearLayout createIosSwitchRowWithHolder(String label, boolean initial, BoolCallback cb, IosWidgets.IosSwitch[] holder) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(16), dp(11), dp(16), dp(11));
+
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        IosWidgets.IosSwitch sw = new IosWidgets.IosSwitch(this);
+        sw.setCheckedSilent(initial);
+        sw.setOnCheckedChangeListener((view, isChecked) -> cb.onChanged(isChecked));
+        if (holder != null && holder.length > 0) {
+            holder[0] = sw;
+        }
+        row.addView(sw);
+        return row;
+    }
+
+    private LinearLayout createIosSliderRow(String label, String unit, int initial, int min, int max, int accentColor, IntCallback cb) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(10), dp(16), dp(10));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+
         TextView lbl = new TextView(this);
         lbl.setText(label);
-        lbl.setTextColor(Color.parseColor("#D9E4FA"));
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        header.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView valTv = new TextView(this);
+        valTv.setText(initial + unit);
+        valTv.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        valTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        header.addView(valTv);
+        box.addView(header);
+
+        IosWidgets.IosSlider slider = new IosWidgets.IosSlider(this);
+        slider.setRange(min, max);
+        slider.setValue(initial);
+        slider.setAccentColor(accentColor);
+        slider.setOnValueChangeListener((val, fromUser) -> {
+            valTv.setText(val + unit);
+            if (fromUser) {
+                cb.onChanged(val);
+            }
+        });
+        LinearLayout.LayoutParams sLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        sLp.topMargin = dp(4);
+        box.addView(slider, sLp);
+        return box;
+    }
+
+    private EditText addIosGroupedInput(LinearLayout parent, String label, String hint, String initialValue) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
+        row.setPadding(dp(16), dp(9), dp(16), dp(9));
+
+        TextView lbl = new TextView(this);
+        lbl.setText(label);
+        lbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        lbl.setPadding(dp(2), dp(8), 0, dp(4));
-        parent.addView(lbl);
+        row.addView(lbl);
 
         EditText et = new EditText(this);
         et.setText(initialValue != null ? initialValue : "");
         et.setHint(hint);
-        et.setTextColor(Color.WHITE);
-        et.setHintTextColor(Color.parseColor("#7AA2B8DD"));
-        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        et.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        et.setHintTextColor(IosWidgets.COLOR_LABEL_TERTIARY);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
         et.setSingleLine(true);
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        et.setPadding(dp(14), dp(10), dp(14), dp(10));
+        et.setBackground(null);
+        et.setPadding(0, dp(3), 0, dp(2));
+        row.addView(et, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(14));
-        bg.setColor(Color.parseColor("#1AFFFFFF"));
-        bg.setStroke(dp(1), Color.parseColor("#38FFFFFF"));
-        et.setBackground(bg);
-
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        parent.addView(et, lp);
+        parent.addView(row);
         return et;
+    }
+
+    private TextView createStatusChip() {
+        TextView tv = new TextView(this);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        tv.setPadding(dp(12), dp(7), dp(12), dp(7));
+        GradientDrawable gd = new GradientDrawable();
+        gd.setCornerRadius(dp(10));
+        gd.setColor(0xFF141416);
+        gd.setStroke(Math.max(1, dp(1) / 2), 0x18FFFFFF);
+        tv.setBackground(gd);
+        return tv;
+    }
+
+    private LinearLayout.LayoutParams weightLp() {
+        return new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    }
+
+    private View hSpacer(int dpWidth) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(dpWidth), 1));
+        return v;
+    }
+
+    private View vSpacer(int dpHeight) {
+        View v = new View(this);
+        v.setLayoutParams(new LinearLayout.LayoutParams(1, dp(dpHeight)));
+        return v;
+    }
+
+    private int dp(int value) {
+        return IosWidgets.dp(this, value);
+    }
+
+    // ==================== ACTIONS & PERSISTENCE ====================
+
+    private void clearLogoImage() {
+        File f = ConfigStore.getLogoImageFile(this);
+        if (f.exists()) f.delete();
+        refreshMediaStatuses();
+        Toast.makeText(this, t("Custom logo image cleared", "\u0110\u00e3 x\u00f3a \u1ea3nh logo t\u00f9y ch\u1ec9nh"), Toast.LENGTH_SHORT).show();
+    }
+
+    private void resetDeviceLogo(
+            IosWidgets.IosSwitch enableSw,
+            IosWidgets.IosSwitch hideBrandSw,
+            IosWidgets.IosSwitch rgbSw,
+            IosWidgets.IosSwitch whiteOutlineSw) {
+        if (etLogoText != null) etLogoText.setText("");
+        if (enableSw != null) enableSw.setChecked(false);
+        if (hideBrandSw != null) hideBrandSw.setChecked(false);
+        if (rgbSw != null) rgbSw.setChecked(false);
+        if (whiteOutlineSw != null) whiteOutlineSw.setChecked(false);
+        File f = ConfigStore.getLogoImageFile(this);
+        if (f.exists()) f.delete();
+        ConfigStore.prefs(this).edit()
+                .putBoolean(ConfigStore.KEY_LOGO_ENABLED, false)
+                .putString(ConfigStore.KEY_LOGO_TEXT, "")
+                .putBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false)
+                .putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false)
+                .putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, false)
+                .apply();
+        refreshMediaStatuses();
+        Toast.makeText(
+                this,
+                t("Restored original device logo \u2014 tap Apply",
+                        "\u0110\u00e3 kh\u00f4i ph\u1ee5c logo m\u00e1y g\u1ed1c \u2014 nh\u1ea5n \u00c1p d\u1ee5ng"),
+                Toast.LENGTH_LONG).show();
     }
 
     private boolean hasAnySpecText() {
@@ -1381,13 +1567,13 @@ public class MainActivity extends Activity {
         if (showToast) {
             Toast.makeText(
                     this,
-                    t("Phone specs saved \u2014 tap Force Stop Settings to apply",
-                            "Đã lưu thông số \u2014 nhấn Buộc dừng Cài đặt để áp dụng"),
+                    t("Phone specs saved \u2014 tap Apply to restart Settings",
+                            "\u0110\u00e3 l\u01b0u th\u00f4ng s\u1ed1 \u2014 nh\u1ea5n \u00c1p d\u1ee5ng \u0111\u1ec3 kh\u1edfi \u0111\u1ed9ng l\u1ea1i C\u00e0i \u0111\u1eb7t"),
                     Toast.LENGTH_LONG).show();
         }
     }
 
-    private void resetSpecs(Switch enableSwitch) {
+    private void resetSpecs(IosWidgets.IosSwitch enableSwitch) {
         if (etSpecCpu != null) etSpecCpu.setText("");
         if (etSpecRam != null) etSpecRam.setText("");
         if (etSpecStorage != null) etSpecStorage.setText("");
@@ -1407,8 +1593,8 @@ public class MainActivity extends Activity {
                 .apply();
         Toast.makeText(
                 this,
-                t("Restored original phone specs \u2014 tap Force Stop Settings",
-                        "Đã khôi phục thông số gốc \u2014 nhấn Buộc dừng Cài đặt"),
+                t("Restored original phone specs \u2014 tap Apply",
+                        "\u0110\u00e3 kh\u00f4i ph\u1ee5c th\u00f4ng s\u1ed1 g\u1ed1c \u2014 nh\u1ea5n \u00c1p d\u1ee5ng"),
                 Toast.LENGTH_LONG).show();
     }
 
@@ -1417,7 +1603,7 @@ public class MainActivity extends Activity {
         if (!has) {
             Toast.makeText(
                     this,
-                    t("Pick a video or image first", "Hãy chọn video hoặc ảnh trước"),
+                    t("Pick a video or image first", "H\u00e3y ch\u1ecdn video ho\u1eb7c \u1ea3nh tr\u01b0\u1edbc"),
                     Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1425,107 +1611,10 @@ public class MainActivity extends Activity {
             refreshMediaStatuses();
             Toast.makeText(
                     this,
-                    t("Crop & rotate saved \u2014 tap Force Stop Settings to apply",
-                            "Đã lưu cắt & xoay \u2014 nhấn Buộc dừng Cài đặt để áp dụng"),
+                    t("Crop & rotate saved \u2014 tap Apply to restart Settings",
+                            "\u0110\u00e3 l\u01b0u c\u1eaft & xoay \u2014 nh\u1ea5n \u00c1p d\u1ee5ng \u0111\u1ec3 kh\u1edfi \u0111\u1ed9ng l\u1ea1i C\u00e0i \u0111\u1eb7t"),
                     Toast.LENGTH_LONG).show();
         });
-    }
-
-    private LinearLayout createModuleStatusCard(SharedPreferences sp) {
-        boolean active = isModuleActive();
-        String lastOs = sp.getString(MediaBridgeProvider.KEY_LAST_HOOK_OS, "");
-
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(18);
-        card.setPadding(p, p, p, p);
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(24));
-        if (active) {
-            bg.setColor(Color.argb(46, 72, 209, 137));
-            bg.setStroke(dp(1), Color.argb(120, 140, 240, 182));
-        } else {
-            bg.setColor(Color.argb(46, 255, 107, 107));
-            bg.setStroke(dp(1), Color.argb(120, 255, 128, 128));
-        }
-        card.setBackground(bg);
-
-        LinearLayout headerRow = new LinearLayout(this);
-        headerRow.setOrientation(LinearLayout.HORIZONTAL);
-        headerRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        View dot = new View(this);
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(Color.parseColor(active ? "#4ADE80" : "#FF6B6B"));
-        dot.setBackground(dotBg);
-        LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(10), dp(10));
-        dotLp.rightMargin = dp(10);
-        headerRow.addView(dot, dotLp);
-
-        TextView statusTitle = new TextView(this);
-        statusTitle.setText(active
-                ? t("Module Active", "Mô-đun đã kích hoạt")
-                : t("Module Not Active", "Mô-đun chưa kích hoạt"));
-        statusTitle.setTextColor(Color.WHITE);
-        statusTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
-        statusTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        headerRow.addView(statusTitle);
-        card.addView(headerRow);
-
-        String subMsg;
-        if (active) {
-            if ("os5".equals(lastOs)) {
-                subMsg = t(
-                        "LSPosed hooked \u2022 OriginOS 5 mode detected",
-                        "LSPosed đang hoạt động \u2022 Đã nhận diện OriginOS 5");
-            } else if ("os6".equals(lastOs)) {
-                subMsg = t(
-                        "LSPosed hooked \u2022 OriginOS 6 mode detected",
-                        "LSPosed đang hoạt động \u2022 Đã nhận diện OriginOS 6");
-            } else {
-                subMsg = t(
-                        "LSPosed hooked \u2022 Make sure System Settings is checked in scope",
-                        "LSPosed đang hoạt động \u2022 Đảm bảo đã tích Cài đặt hệ thống trong phạm vi");
-            }
-        } else {
-            subMsg = t(
-                    "Enable this module in LSPosed Manager and select System Settings (com.android.settings).",
-                    "Hãy bật mô-đun này trong LSPosed Manager và chọn Cài đặt hệ thống (com.android.settings).");
-        }
-
-        TextView desc = new TextView(this);
-        desc.setText(subMsg);
-        desc.setTextColor(Color.parseColor(active ? "#D3F9E3" : "#FFD6D6"));
-        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        desc.setPadding(0, dp(6), 0, dp(12));
-        card.addView(desc);
-
-        LinearLayout actionRow = new LinearLayout(this);
-        actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setGravity(Gravity.CENTER_VERTICAL);
-
-        Button forceBtn = createPillButton(
-                t("Force Stop Settings", "Buộc dừng Cài đặt"),
-                "#E85D5D",
-                v -> forceStopSettings());
-        forceBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        forceBtn.setPadding(dp(10), 0, dp(10), 0);
-
-        Button infoBtn = createPillButton(
-                t("Settings Info", "Thông tin Cài đặt"),
-                "#33FFFFFF",
-                v -> openSettingsAppInfo());
-        infoBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        infoBtn.setPadding(dp(10), 0, dp(10), 0);
-
-        actionRow.addView(forceBtn, new LinearLayout.LayoutParams(0, dp(42), 1f));
-        actionRow.addView(hSpacer(10));
-        actionRow.addView(infoBtn, new LinearLayout.LayoutParams(0, dp(42), 1f));
-
-        card.addView(actionRow);
-        return card;
     }
 
     private void forceStopSettings() {
@@ -1543,13 +1632,13 @@ public class MainActivity extends Activity {
                     Toast.makeText(
                             this,
                             t("Settings force stopped! Open Settings \u2192 About phone.",
-                                    "Đã buộc dừng Cài đặt! Hãy mở Cài đặt \u2192 Giới thiệu về điện thoại."),
+                                    "\u0110\u00e3 bu\u1ed9c d\u1eebng C\u00e0i \u0111\u1eb7t! H\u00e3y m\u1edf C\u00e0i \u0111\u1eb7t \u2192 Gi\u1edbi thi\u1ec7u v\u1ec1 \u0111i\u1ec7n tho\u1ea1i."),
                             Toast.LENGTH_LONG).show();
                 } else {
                     Toast.makeText(
                             this,
                             t("Root not granted \u2014 opening Settings App Info to force stop manually.",
-                                    "Chưa có quyền Root \u2014 đang mở Thông tin Cài đặt để bạn buộc dừng thủ công."),
+                                    "Ch\u01b0a c\u00f3 quy\u1ec1n Root \u2014 \u0111ang m\u1edf Th\u00f4ng tin C\u00e0i \u0111\u1eb7t \u0111\u1ec3 b\u1ea1n bu\u1ed9c d\u1eebng th\u1ee7 c\u00f4ng."),
                             Toast.LENGTH_LONG).show();
                     openSettingsAppInfo();
                 }
@@ -1563,65 +1652,15 @@ public class MainActivity extends Activity {
             intent.setData(Uri.parse("package:" + SETTINGS_PKG));
             startActivity(intent);
         } catch (Throwable e) {
-            Toast.makeText(this, t("Cannot open Settings info", "Không thể mở thông tin Cài đặt"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("Cannot open Settings info", "Kh\u00f4ng th\u1ec3 m\u1edf th\u00f4ng tin C\u00e0i \u0111\u1eb7t"), Toast.LENGTH_SHORT).show();
         }
-    }
-
-    private View createLanguageSwitcherRow() {
-        LinearLayout wrapper = new LinearLayout(this);
-        wrapper.setOrientation(LinearLayout.HORIZONTAL);
-        wrapper.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams wrapLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        wrapLp.bottomMargin = dp(18);
-        wrapper.setLayoutParams(wrapLp);
-
-        TextView langLabel = new TextView(this);
-        langLabel.setText(t("Language", "Ngôn ngữ"));
-        langLabel.setTextColor(Color.parseColor("#D9E4FA"));
-        langLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        langLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        wrapper.addView(langLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        LinearLayout pillGroup = new LinearLayout(this);
-        pillGroup.setOrientation(LinearLayout.HORIZONTAL);
-        pillGroup.setPadding(dp(4), dp(4), dp(4), dp(4));
-        GradientDrawable groupBg = new GradientDrawable();
-        groupBg.setCornerRadius(dp(22));
-        groupBg.setColor(Color.argb(42, 255, 255, 255));
-        groupBg.setStroke(dp(1), Color.argb(72, 255, 255, 255));
-        pillGroup.setBackground(groupBg);
-
-        pillGroup.addView(createLangChip("English", !isVi, v -> setLanguage(LANG_EN)));
-        View gap = new View(this);
-        pillGroup.addView(gap, new LinearLayout.LayoutParams(dp(4), 1));
-        pillGroup.addView(createLangChip("Tiếng Việt", isVi, v -> setLanguage(LANG_VI)));
-
-        wrapper.addView(pillGroup);
-        return wrapper;
-    }
-
-    private TextView createLangChip(String label, boolean active, View.OnClickListener listener) {
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        tv.setTextColor(active ? Color.WHITE : Color.parseColor("#B8C7E8"));
-        tv.setTypeface(Typeface.create("sans-serif-medium", active ? Typeface.BOLD : Typeface.NORMAL));
-        tv.setPadding(dp(14), dp(7), dp(14), dp(7));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(18));
-        gd.setColor(active ? Color.parseColor("#4E8CFF") : Color.TRANSPARENT);
-        tv.setBackground(gd);
-        tv.setOnClickListener(listener);
-        return tv;
     }
 
     private void openUrl(String url) {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Throwable e) {
-            Toast.makeText(this, t("Cannot open link", "Không thể mở liên kết"), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, t("Cannot open link", "Kh\u00f4ng th\u1ec3 m\u1edf li\u00ean k\u1ebft"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1643,8 +1682,8 @@ public class MainActivity extends Activity {
         ConfigStore.resetTransform(sp, isCard);
         refreshMediaStatuses();
         String msg = isCard
-                ? t("Card media cleared", "Đã xóa ảnh / video thẻ")
-                : t("Background media cleared", "Đã xóa ảnh / video nền");
+                ? t("Card media cleared", "\u0110\u00e3 x\u00f3a \u1ea3nh / video th\u1ebb")
+                : t("Background media cleared", "\u0110\u00e3 x\u00f3a \u1ea3nh / video n\u1ec1n");
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
@@ -1671,14 +1710,14 @@ public class MainActivity extends Activity {
                         refreshMediaStatuses();
                         Toast.makeText(
                                 this,
-                                t("Logo PNG saved \u2014 tap Force Stop Settings to apply",
-                                        "Đã lưu ảnh logo PNG \u2014 nhấn Buộc dừng Cài đặt để áp dụng"),
+                                t("Logo PNG saved \u2014 tap Apply to restart Settings",
+                                        "\u0110\u00e3 l\u01b0u \u1ea3nh logo PNG \u2014 nh\u1ea5n \u00c1p d\u1ee5ng"),
                                 Toast.LENGTH_LONG).show();
                     });
                 } catch (Throwable tErr) {
                     runOnUiThread(() -> Toast.makeText(
                             this,
-                            t("Import logo failed: ", "Nhập ảnh logo thất bại: ") + tErr.getMessage(),
+                            t("Import logo failed: ", "Nh\u1eadp \u1ea3nh logo th\u1ea5t b\u1ea1i: ") + tErr.getMessage(),
                             Toast.LENGTH_LONG).show());
                 }
             }).start();
@@ -1703,7 +1742,7 @@ public class MainActivity extends Activity {
                     try (InputStream in = getContentResolver().openInputStream(uri);
                          FileOutputStream out = new FileOutputStream(dst)) {
                         if (in == null) {
-                            throw new IllegalStateException(t("Cannot open stream", "Không thể mở tệp"));
+                            throw new IllegalStateException(t("Cannot open stream", "Kh\u00f4ng th\u1ec3 m\u1edf t\u1ec7p"));
                         }
                         byte[] buf = new byte[16384];
                         int n;
@@ -1725,13 +1764,12 @@ public class MainActivity extends Activity {
 
                 runOnUiThread(() -> {
                     refreshMediaStatuses();
-                    // Open Crop & Rotate editor immediately so user can frame & rotate
                     openEditor(isCard);
                 });
             } catch (Throwable tErr) {
                 runOnUiThread(() -> Toast.makeText(
                         this,
-                        t("Import failed: ", "Nhập tệp thất bại: ") + tErr.getMessage(),
+                        t("Import failed: ", "Nh\u1eadp t\u1ec7p th\u1ea5t b\u1ea1i: ") + tErr.getMessage(),
                         Toast.LENGTH_LONG).show());
             }
         }).start();
@@ -1828,11 +1866,11 @@ public class MainActivity extends Activity {
         File logoFile = ConfigStore.getLogoImageFile(this);
         if (logoFile.exists() && logoFile.length() > 0L) {
             logoStatusText.setText(String.format(Locale.US, "%s \u2022 %s",
-                    t("PNG Logo ready", "Đã chọn ảnh logo PNG"), formatSize(logoFile.length())));
-            logoStatusText.setTextColor(Color.parseColor("#8CF0B6"));
+                    t("PNG Logo ready", "\u0110\u00e3 ch\u1ecdn \u1ea3nh logo PNG"), formatSize(logoFile.length())));
+            logoStatusText.setTextColor(IosWidgets.COLOR_IOS_GREEN);
         } else {
-            logoStatusText.setText(t("No logo image selected", "Chưa chọn ảnh logo"));
-            logoStatusText.setTextColor(Color.parseColor("#9FB0CF"));
+            logoStatusText.setText(t("No logo image selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh logo"));
+            logoStatusText.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         }
     }
 
@@ -1842,189 +1880,22 @@ public class MainActivity extends Activity {
         if (activeFile.exists() && activeFile.length() > 0L) {
             String type = ConfigStore.getMediaType(this, isCard);
             String typeLabel = ConfigStore.MEDIA_IMAGE.equals(type)
-                    ? t("Image", "Ảnh")
+                    ? t("Image", "\u1ea2nh")
                     : t("Video", "Video");
             int rot = sp.getInt(isCard ? ConfigStore.KEY_CARD_ROTATION : ConfigStore.KEY_BG_ROTATION, 0);
             float zoom = sp.getFloat(isCard ? ConfigStore.KEY_CARD_ZOOM : ConfigStore.KEY_BG_ZOOM, 1.0f);
             tv.setText(String.format(Locale.US, "%s \u2022 %s \u2022 %d\u00B0 \u2022 %.2fx",
                     typeLabel, formatSize(activeFile.length()), rot, zoom));
-            tv.setTextColor(Color.parseColor("#8CF0B6"));
+            tv.setTextColor(IosWidgets.COLOR_IOS_GREEN);
         } else {
             tv.setText(isCard
-                    ? t("No card video or image selected", "Chưa chọn ảnh / video thẻ")
-                    : t("No background video or image selected", "Chưa chọn ảnh / video nền"));
-            tv.setTextColor(Color.parseColor("#9FB0CF"));
+                    ? t("No card video or image selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh / video th\u1ebb")
+                    : t("No background video or image selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh / video n\u1ec1n"));
+            tv.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         }
     }
 
     private String formatSize(long bytes) {
         return String.format(Locale.US, "%.2f MB", bytes / 1048576.0);
-    }
-
-    private LinearLayout createGlassCard() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        int p = dp(18);
-        card.setPadding(p, p, p, p);
-
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(24));
-        bg.setColor(Color.argb(42, 255, 255, 255));
-        bg.setStroke(dp(1), Color.argb(72, 255, 255, 255));
-        card.setBackground(bg);
-        return card;
-    }
-
-    private LinearLayout.LayoutParams cardLayoutParams() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(16);
-        return lp;
-    }
-
-    private TextView createCardTitle(String text) {
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setTextColor(Color.WHITE);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
-        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        return tv;
-    }
-
-    private TextView createCardDesc(String text) {
-        TextView tv = new TextView(this);
-        tv.setText(text);
-        tv.setTextColor(Color.parseColor("#B6C5E2"));
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        tv.setPadding(0, dp(4), 0, dp(10));
-        return tv;
-    }
-
-    private TextView createStatusChip() {
-        TextView tv = new TextView(this);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        tv.setPadding(dp(12), dp(6), dp(12), dp(6));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(14));
-        gd.setColor(Color.argb(35, 0, 0, 0));
-        tv.setBackground(gd);
-        return tv;
-    }
-
-    private Button createPillButton(String label, String hexColor, View.OnClickListener listener) {
-        Button btn = new Button(this);
-        btn.setText(label);
-        btn.setAllCaps(false);
-        btn.setSingleLine(true);
-        btn.setMaxLines(1);
-        btn.setEllipsize(TextUtils.TruncateAt.END);
-        btn.setGravity(Gravity.CENTER);
-        btn.setMinHeight(0);
-        btn.setMinimumHeight(0);
-        btn.setMinWidth(0);
-        btn.setMinimumWidth(0);
-        btn.setStateListAnimator(null);
-        btn.setTextColor(Color.WHITE);
-        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        btn.setPadding(dp(16), dp(10), dp(16), dp(10));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(22));
-        gd.setColor(Color.parseColor(hexColor));
-        btn.setBackground(gd);
-        btn.setOnClickListener(listener);
-        return btn;
-    }
-
-    private View createSwitchRow(String label, boolean initial, BoolCallback cb) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(6), 0, dp(6));
-
-        TextView tv = new TextView(this);
-        tv.setText(label);
-        tv.setTextColor(Color.WHITE);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        Switch sw = new Switch(this);
-        sw.setChecked(initial);
-        sw.setOnCheckedChangeListener((buttonView, isChecked) -> cb.onChanged(isChecked));
-        row.addView(sw);
-        return row;
-    }
-
-    private View createSliderRow(String label, String unit, int initial, int max, IntCallback cb) {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(0, dp(6), 0, dp(4));
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-
-        TextView lbl = new TextView(this);
-        lbl.setText(label);
-        lbl.setTextColor(Color.parseColor("#D9E4FA"));
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        header.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView valTv = new TextView(this);
-        valTv.setText(initial + unit);
-        valTv.setTextColor(Color.WHITE);
-        valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        header.addView(valTv);
-        box.addView(header);
-
-        SeekBar sb = new SeekBar(this);
-        sb.setMax(max);
-        sb.setProgress(initial);
-        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                valTv.setText(progress + unit);
-                if (fromUser) {
-                    cb.onChanged(progress);
-                }
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
-        });
-        box.addView(sb);
-        return box;
-    }
-
-    private int dp(int v) {
-        return (int) TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                (float) v,
-                getResources().getDisplayMetrics());
-    }
-
-    private static final class AmbientOrbBackground extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        AmbientOrbBackground(Activity ctx) {
-            super(ctx);
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            int w = getWidth();
-            int h = getHeight();
-            canvas.drawColor(Color.parseColor("#0A0F1F"));
-            drawOrb(canvas, w * 0.18f, h * 0.16f, w * 0.65f, Color.argb(120, 62, 126, 255));
-            drawOrb(canvas, w * 0.85f, h * 0.42f, w * 0.60f, Color.argb(105, 146, 84, 255));
-            drawOrb(canvas, w * 0.30f, h * 0.85f, w * 0.70f, Color.argb(90, 28, 198, 214));
-        }
-
-        private void drawOrb(Canvas canvas, float cx, float cy, float radius, int color) {
-            paint.setShader(new RadialGradient(cx, cy, radius, color, 0, Shader.TileMode.CLAMP));
-            canvas.drawCircle(cx, cy, radius, paint);
-        }
     }
 }

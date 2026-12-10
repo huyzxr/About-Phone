@@ -20,17 +20,15 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import java.io.File;
 import java.util.Locale;
 
 /**
- * Full-screen Liquid Glass Crop (Zoom & Pan) + Rotate editor for both Images and Videos.
+ * Full-screen iOS Photos-style Crop (Zoom & Pan) + Rotate editor for both Images and Videos.
  */
 public final class MediaEditorDialog {
     private MediaEditorDialog() {}
@@ -57,38 +55,67 @@ public final class MediaEditorDialog {
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#0A0F1F"));
-        int pad = dp(activity, 18);
-        root.setPadding(pad, dp(activity, 28), pad, dp(activity, 24));
+        root.setBackgroundColor(IosWidgets.COLOR_BG_GROUPED);
+        RgbLogoEffect.disableVivoNightMode(root);
 
-        // Header
+        // iOS Top Navigation Bar (Cancel | Title | Done)
+        LinearLayout navBar = new LinearLayout(activity);
+        navBar.setOrientation(LinearLayout.HORIZONTAL);
+        navBar.setGravity(Gravity.CENTER_VERTICAL);
+        navBar.setBackgroundColor(IosWidgets.COLOR_NAV_BAR);
+        navBar.setPadding(dp(activity, 14), dp(activity, 30), dp(activity, 14), dp(activity, 12));
+
+        TextView cancelBtn = new TextView(activity);
+        cancelBtn.setText(isVi ? "Hủy" : "Cancel");
+        cancelBtn.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        cancelBtn.setPadding(dp(activity, 6), dp(activity, 6), dp(activity, 6), dp(activity, 6));
+        IosWidgets.attachTouchDim(cancelBtn);
+        cancelBtn.setOnClickListener(v -> dialog.dismiss());
+        navBar.addView(cancelBtn);
+
         TextView title = new TextView(activity);
         title.setText(isVi
-                ? (isCard ? "Cắt & Xoay — Ảnh/Video thẻ" : "Cắt & Xoay — Ảnh/Video nền")
-                : (isCard ? "Crop & Rotate — Card Media" : "Crop & Rotate — Background Media"));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+                ? (isCard ? "Cắt & Xoay (Thẻ)" : "Cắt & Xoay (Nền)")
+                : (isCard ? "Crop Card Media" : "Crop Background"));
+        title.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        root.addView(title);
+        title.setGravity(Gravity.CENTER);
+        navBar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView hint = new TextView(activity);
-        hint.setText(isVi
-                ? "Kéo để căn vị trí • Chụm 2 ngón hoặc dùng thanh trượt để phóng to"
-                : "Drag to pan • Pinch or use slider to zoom • Tap buttons to rotate");
-        hint.setTextColor(Color.parseColor("#9FB0CF"));
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        hint.setPadding(0, dp(activity, 4), 0, dp(activity, 14));
-        root.addView(hint);
+        TextView doneBtn = new TextView(activity);
+        doneBtn.setText(isVi ? "Xong" : "Done");
+        doneBtn.setTextColor(IosWidgets.COLOR_IOS_YELLOW);
+        doneBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        doneBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        doneBtn.setPadding(dp(activity, 6), dp(activity, 6), dp(activity, 6), dp(activity, 6));
+        IosWidgets.attachTouchDim(doneBtn);
+        doneBtn.setOnClickListener(v -> {
+            sp.edit()
+                    .putInt(isCard ? ConfigStore.KEY_CARD_ROTATION : ConfigStore.KEY_BG_ROTATION, rotation[0])
+                    .putFloat(isCard ? ConfigStore.KEY_CARD_ZOOM : ConfigStore.KEY_BG_ZOOM, zoom[0])
+                    .putFloat(isCard ? ConfigStore.KEY_CARD_OFFSET_X : ConfigStore.KEY_BG_OFFSET_X, offsetX[0])
+                    .putFloat(isCard ? ConfigStore.KEY_CARD_OFFSET_Y : ConfigStore.KEY_BG_OFFSET_Y, offsetY[0])
+                    .apply();
+            dialog.dismiss();
+            if (onSaved != null) {
+                onSaved.onSaved();
+            }
+        });
+        navBar.addView(doneBtn);
+        root.addView(navBar);
+        root.addView(IosWidgets.createHairline(activity, 0));
 
         // Preview Stage Container
         FrameLayout stage = new FrameLayout(activity);
-        LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        root.addView(stage, stageLp);
+        int stagePad = dp(activity, 18);
+        stage.setPadding(stagePad, dp(activity, 14), stagePad, dp(activity, 10));
+        root.addView(stage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         DisplayMetrics dm = activity.getResources().getDisplayMetrics();
-        int availW = dm.widthPixels - pad * 2;
-        int availH = (int) (dm.heightPixels * 0.50f);
+        int availW = dm.widthPixels - stagePad * 2;
+        int availH = (int) (dm.heightPixels * 0.54f);
         int cropW;
         int cropH;
         if (isCard) {
@@ -108,7 +135,7 @@ public final class MediaEditorDialog {
                 : dp(activity, 20);
 
         FrameLayout cropFrame = new FrameLayout(activity);
-        cropFrame.setBackgroundColor(Color.parseColor("#11182B"));
+        cropFrame.setBackgroundColor(0xFF141416);
         cropFrame.setClipToOutline(true);
         cropFrame.setOutlineProvider(new ViewOutlineProvider() {
             @Override
@@ -131,40 +158,71 @@ public final class MediaEditorDialog {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }
 
-        // Subtle Rule-of-Thirds grid + border overlay
-        cropFrame.addView(new CropGridOverlay(activity, cornerPx), new FrameLayout.LayoutParams(
+        cropFrame.addView(new IosCropGridOverlay(activity, cornerPx), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        FrameLayout.LayoutParams cropLp = new FrameLayout.LayoutParams(cropW, cropH, Gravity.CENTER);
-        stage.addView(cropFrame, cropLp);
+        stage.addView(cropFrame, new FrameLayout.LayoutParams(cropW, cropH, Gravity.CENTER));
 
-        // Live Info Badge
+        // Bottom iOS Control Sheet
+        LinearLayout dock = new LinearLayout(activity);
+        dock.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable dockBg = new GradientDrawable();
+        dockBg.setCornerRadii(new float[]{
+                dp(activity, 22), dp(activity, 22),
+                dp(activity, 22), dp(activity, 22),
+                0, 0, 0, 0
+        });
+        dockBg.setColor(IosWidgets.COLOR_CARD);
+        dockBg.setStroke(Math.max(1, dp(activity, 1) / 2), IosWidgets.COLOR_CARD_STROKE);
+        dock.setBackground(dockBg);
+        dock.setPadding(dp(activity, 18), dp(activity, 14), dp(activity, 18), dp(activity, 26));
+
+        // Hint + Live Badge Row
+        LinearLayout metaRow = new LinearLayout(activity);
+        metaRow.setOrientation(LinearLayout.HORIZONTAL);
+        metaRow.setGravity(Gravity.CENTER_VERTICAL);
+        metaRow.setPadding(0, 0, 0, dp(activity, 10));
+
+        TextView hint = new TextView(activity);
+        hint.setText(isVi
+                ? "Kéo để căn chỉnh • Chụm 2 ngón để phóng to"
+                : "Drag to pan • Pinch or slide to zoom");
+        hint.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        metaRow.addView(hint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
         TextView infoBadge = new TextView(activity);
-        infoBadge.setTextColor(Color.parseColor("#8CF0B6"));
-        infoBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
-        infoBadge.setGravity(Gravity.CENTER);
-        infoBadge.setPadding(0, dp(activity, 10), 0, dp(activity, 6));
-        root.addView(infoBadge);
+        infoBadge.setTextColor(IosWidgets.COLOR_IOS_YELLOW);
+        infoBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        infoBadge.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        infoBadge.setPadding(dp(activity, 10), dp(activity, 4), dp(activity, 10), dp(activity, 4));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setCornerRadius(dp(activity, 10));
+        badgeBg.setColor(0xFF2C2C2E);
+        infoBadge.setBackground(badgeBg);
+        metaRow.addView(infoBadge);
+        dock.addView(metaRow);
 
-        // Zoom Slider
+        // iOS Zoom Slider Row
         LinearLayout zoomRow = new LinearLayout(activity);
         zoomRow.setOrientation(LinearLayout.HORIZONTAL);
         zoomRow.setGravity(Gravity.CENTER_VERTICAL);
-        zoomRow.setPadding(0, dp(activity, 4), 0, dp(activity, 10));
+        zoomRow.setPadding(0, 0, 0, dp(activity, 12));
 
         TextView zoomLbl = new TextView(activity);
         zoomLbl.setText(isVi ? "Thu phóng" : "Zoom");
-        zoomLbl.setTextColor(Color.parseColor("#D9E4FA"));
-        zoomLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        zoomLbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        zoomLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         zoomRow.addView(zoomLbl);
 
-        SeekBar zoomSeek = new SeekBar(activity);
-        zoomSeek.setMax(300); // 1.00x .. 4.00x
-        zoomSeek.setProgress(Math.round((zoom[0] - 1.0f) * 100f));
+        IosWidgets.IosSlider zoomSlider = new IosWidgets.IosSlider(activity);
+        zoomSlider.setRange(0, 300); // 1.00x .. 4.00x
+        zoomSlider.setValue(Math.round((zoom[0] - 1.0f) * 100f));
+        zoomSlider.setAccentColor(IosWidgets.COLOR_IOS_YELLOW);
         LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        sbLp.leftMargin = dp(activity, 10);
-        zoomRow.addView(zoomSeek, sbLp);
-        root.addView(zoomRow);
+        sbLp.leftMargin = dp(activity, 12);
+        zoomRow.addView(zoomSlider, sbLp);
+        dock.addView(zoomRow);
 
         Runnable applyToPreview = () -> {
             rotation[0] = TransformMath.normalizeRotation(rotation[0]);
@@ -182,19 +240,10 @@ public final class MediaEditorDialog {
         applyToPreview.run();
 
         final boolean[] updatingSlider = {false};
-        zoomSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override
-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                if (!fromUser || updatingSlider[0]) return;
-                zoom[0] = 1.0f + (progress / 100.0f);
-                applyToPreview.run();
-            }
-
-            @Override
-            public void onStartTrackingTouch(SeekBar seekBar) {}
-
-            @Override
-            public void onStopTrackingTouch(SeekBar seekBar) {}
+        zoomSlider.setOnValueChangeListener((progress, fromUser) -> {
+            if (!fromUser || updatingSlider[0]) return;
+            zoom[0] = 1.0f + (progress / 100.0f);
+            applyToPreview.run();
         });
 
         // Touch gestures (1-finger drag + 2-finger pinch zoom)
@@ -203,7 +252,7 @@ public final class MediaEditorDialog {
             public boolean onScale(ScaleGestureDetector detector) {
                 zoom[0] = TransformMath.clampZoom(zoom[0] * detector.getScaleFactor());
                 updatingSlider[0] = true;
-                zoomSeek.setProgress(Math.round((zoom[0] - 1.0f) * 100f));
+                zoomSlider.setValue(Math.round((zoom[0] - 1.0f) * 100f));
                 updatingSlider[0] = false;
                 applyToPreview.run();
                 return true;
@@ -244,8 +293,6 @@ public final class MediaEditorDialog {
                     }
                     break;
                 case MotionEvent.ACTION_POINTER_UP:
-                    dragging[0] = false;
-                    break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     dragging[0] = false;
@@ -254,53 +301,37 @@ public final class MediaEditorDialog {
             return true;
         });
 
-        // Rotate & Reset controls row
+        // Rotate & Reset row
         LinearLayout toolRow = new LinearLayout(activity);
         toolRow.setOrientation(LinearLayout.HORIZONTAL);
         toolRow.setGravity(Gravity.CENTER);
-        toolRow.setPadding(0, dp(activity, 4), 0, dp(activity, 14));
 
-        toolRow.addView(makeBtn(activity, isVi ? "⟲ Xoay trái" : "⟲ -90°", "#2A395F", v -> {
-            rotation[0] = TransformMath.normalizeRotation(rotation[0] - 90);
-            applyToPreview.run();
-        }), weightedLp(activity));
+        toolRow.addView(IosWidgets.createIosButton(activity, isVi ? "⟲ Xoay trái" : "⟲ -90°",
+                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY, v -> {
+                    rotation[0] = TransformMath.normalizeRotation(rotation[0] - 90);
+                    applyToPreview.run();
+                }), weightedLp(activity));
 
-        toolRow.addView(makeBtn(activity, isVi ? "⟳ Xoay phải" : "⟳ +90°", "#2A395F", v -> {
-            rotation[0] = TransformMath.normalizeRotation(rotation[0] + 90);
-            applyToPreview.run();
-        }), weightedLp(activity));
+        toolRow.addView(IosWidgets.createIosButton(activity, isVi ? "⟳ Xoay phải" : "⟳ +90°",
+                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY, v -> {
+                    rotation[0] = TransformMath.normalizeRotation(rotation[0] + 90);
+                    applyToPreview.run();
+                }), weightedLp(activity));
 
-        toolRow.addView(makeBtn(activity, isVi ? "Đặt lại" : "Reset", "#33FFFFFF", v -> {
-            rotation[0] = 0;
-            zoom[0] = 1.0f;
-            offsetX[0] = 0.0f;
-            offsetY[0] = 0.0f;
-            updatingSlider[0] = true;
-            zoomSeek.setProgress(0);
-            updatingSlider[0] = false;
-            applyToPreview.run();
-        }), weightedLp(activity));
+        toolRow.addView(IosWidgets.createIosButton(activity, isVi ? "Đặt lại" : "Reset",
+                0x28FF453A, IosWidgets.COLOR_IOS_RED, v -> {
+                    rotation[0] = 0;
+                    zoom[0] = 1.0f;
+                    offsetX[0] = 0.0f;
+                    offsetY[0] = 0.0f;
+                    updatingSlider[0] = true;
+                    zoomSlider.setValue(0);
+                    updatingSlider[0] = false;
+                    applyToPreview.run();
+                }), weightedLp(activity));
 
-        root.addView(toolRow);
-
-        // Bottom Cancel / Save row
-        LinearLayout bottomRow = new LinearLayout(activity);
-        bottomRow.setOrientation(LinearLayout.HORIZONTAL);
-
-        bottomRow.addView(makeBtn(activity, isVi ? "Hủy" : "Cancel", "#33FFFFFF", v -> dialog.dismiss()), weightedLp(activity));
-        bottomRow.addView(makeBtn(activity, isVi ? "Lưu thay đổi" : "Save", "#4E8CFF", v -> {
-            sp.edit()
-                    .putInt(isCard ? ConfigStore.KEY_CARD_ROTATION : ConfigStore.KEY_BG_ROTATION, rotation[0])
-                    .putFloat(isCard ? ConfigStore.KEY_CARD_ZOOM : ConfigStore.KEY_BG_ZOOM, zoom[0])
-                    .putFloat(isCard ? ConfigStore.KEY_CARD_OFFSET_X : ConfigStore.KEY_BG_OFFSET_X, offsetX[0])
-                    .putFloat(isCard ? ConfigStore.KEY_CARD_OFFSET_Y : ConfigStore.KEY_BG_OFFSET_Y, offsetY[0])
-                    .apply();
-            dialog.dismiss();
-            if (onSaved != null) {
-                onSaved.onSaved();
-            }
-        }), weightedLp(activity));
-        root.addView(bottomRow);
+        dock.addView(toolRow);
+        root.addView(dock);
 
         dialog.setOnDismissListener(d -> {
             if (videoPreview != null) {
@@ -315,31 +346,18 @@ public final class MediaEditorDialog {
         Window w = dialog.getWindow();
         if (w != null) {
             w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
-            w.setBackgroundDrawable(new ColorDrawable(Color.parseColor("#0A0F1F")));
+            w.setBackgroundDrawable(new ColorDrawable(IosWidgets.COLOR_BG_GROUPED));
+            w.setStatusBarColor(IosWidgets.COLOR_NAV_BAR);
+            w.setNavigationBarColor(IosWidgets.COLOR_CARD);
         }
         dialog.show();
     }
 
     private static LinearLayout.LayoutParams weightedLp(Activity a) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        int m = dp(a, 5);
+        int m = dp(a, 4);
         lp.setMargins(m, 0, m, 0);
         return lp;
-    }
-
-    private static Button makeBtn(Activity a, String label, String hex, View.OnClickListener l) {
-        Button b = new Button(a);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
-        b.setPadding(dp(a, 10), dp(a, 10), dp(a, 10), dp(a, 10));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(a, 20));
-        gd.setColor(Color.parseColor(hex));
-        b.setBackground(gd);
-        b.setOnClickListener(l);
-        return b;
     }
 
     private static int dp(Activity a, int v) {
@@ -347,19 +365,26 @@ public final class MediaEditorDialog {
                 TypedValue.COMPLEX_UNIT_DIP, v, a.getResources().getDisplayMetrics());
     }
 
-    private static final class CropGridOverlay extends View {
+    private static final class IosCropGridOverlay extends View {
         private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bracketPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float cornerPx;
+        private final float bracketLen;
 
-        CropGridOverlay(Activity a, float cornerPx) {
+        IosCropGridOverlay(Activity a, float cornerPx) {
             super(a);
             this.cornerPx = cornerPx;
-            gridPaint.setColor(Color.argb(95, 255, 255, 255));
-            gridPaint.setStrokeWidth(dp(a, 1));
-            borderPaint.setColor(Color.argb(190, 140, 240, 182));
+            this.bracketLen = dp(a, 22);
+            gridPaint.setColor(0x58FFFFFF);
+            gridPaint.setStrokeWidth(Math.max(1f, dp(a, 1) * 0.7f));
+            borderPaint.setColor(0x99FFFFFF);
             borderPaint.setStyle(Paint.Style.STROKE);
-            borderPaint.setStrokeWidth(dp(a, 2));
+            borderPaint.setStrokeWidth(dp(a, 1));
+            bracketPaint.setColor(0xFFFFFFFF);
+            bracketPaint.setStyle(Paint.Style.STROKE);
+            bracketPaint.setStrokeWidth(dp(a, 3));
+            bracketPaint.setStrokeCap(Paint.Cap.ROUND);
         }
 
         @Override
@@ -372,6 +397,20 @@ public final class MediaEditorDialog {
             c.drawLine(0, h / 3f, w, h / 3f, gridPaint);
             c.drawLine(0, h * 2f / 3f, w, h * 2f / 3f, gridPaint);
             c.drawRoundRect(1, 1, w - 1, h - 1, cornerPx, cornerPx, borderPaint);
+
+            // Signature iOS Photos white corner L-brackets
+            float ins = 3f;
+            c.drawLine(ins, ins + bracketLen, ins, ins, bracketPaint);
+            c.drawLine(ins, ins, ins + bracketLen, ins, bracketPaint);
+
+            c.drawLine(w - ins - bracketLen, ins, w - ins, ins, bracketPaint);
+            c.drawLine(w - ins, ins, w - ins, ins + bracketLen, bracketPaint);
+
+            c.drawLine(ins, h - ins - bracketLen, ins, h - ins, bracketPaint);
+            c.drawLine(ins, h - ins, ins + bracketLen, h - ins, bracketPaint);
+
+            c.drawLine(w - ins - bracketLen, h - ins, w - ins, h - ins, bracketPaint);
+            c.drawLine(w - ins, h - ins, w - ins, h - ins - bracketLen, bracketPaint);
         }
     }
 }
