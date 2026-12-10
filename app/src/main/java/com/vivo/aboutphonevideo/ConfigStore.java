@@ -60,6 +60,14 @@ public final class ConfigStore {
     public static final String KEY_LOGO_RGB_STYLE = "logo_rgb_style";
     public static final String KEY_LOGO_RGB_SPEED = "logo_rgb_speed";
     public static final String KEY_LOGO_RGB_GLOW = "logo_rgb_glow";
+    public static final String KEY_BRAND_RGB_ENABLED = "brand_rgb_enabled";
+    public static final String KEY_BRAND_RGB_STYLE = "brand_rgb_style";
+    public static final String KEY_BRAND_RGB_SPEED = "brand_rgb_speed";
+    public static final String KEY_BRAND_RGB_GLOW = "brand_rgb_glow";
+    public static final String KEY_TEXT_RGB_ENABLED = "text_rgb_enabled";
+    public static final String KEY_TEXT_RGB_STYLE = "text_rgb_style";
+    public static final String KEY_TEXT_RGB_SPEED = "text_rgb_speed";
+    public static final String KEY_TEXT_RGB_GLOW = "text_rgb_glow";
     public static final String KEY_LOGO_WHITE_OUTLINE = "logo_white_outline";
     public static final String KEY_LOGO_OUTLINE_SPEED = "logo_outline_speed";
     public static final String KEY_LOGO_OUTLINE_GLOW = "logo_outline_glow";
@@ -232,12 +240,28 @@ public final class ConfigStore {
         b.putString(KEY_LOGO_TEXT, sp.getString(KEY_LOGO_TEXT, ""));
         b.putBoolean(KEY_LOGO_HIDE_BRAND, sp.getBoolean(KEY_LOGO_HIDE_BRAND, false));
         b.putInt(KEY_LOGO_HEIGHT_DP, sp.getInt(KEY_LOGO_HEIGHT_DP, 44));
-        b.putBoolean(KEY_LOGO_RGB_ENABLED, sp.getBoolean(KEY_LOGO_RGB_ENABLED, false));
-        b.putInt(KEY_LOGO_RGB_STYLE, sp.getInt(KEY_LOGO_RGB_STYLE, 0));
-        b.putInt(KEY_LOGO_RGB_SPEED, sp.getInt(KEY_LOGO_RGB_SPEED, 5));
-        b.putInt(KEY_LOGO_RGB_GLOW, sp.getInt(KEY_LOGO_RGB_GLOW, 65));
+        boolean legacyRgbOn = sp.getBoolean(KEY_LOGO_RGB_ENABLED, false);
+        int legacyRgbStyle = sp.getInt(KEY_LOGO_RGB_STYLE, 0);
+        int legacyRgbSpeed = sp.getInt(KEY_LOGO_RGB_SPEED, 5);
+        int legacyRgbGlow = sp.getInt(KEY_LOGO_RGB_GLOW, 65);
+
+        b.putBoolean(KEY_LOGO_RGB_ENABLED, legacyRgbOn);
+        b.putInt(KEY_LOGO_RGB_STYLE, legacyRgbStyle);
+        b.putInt(KEY_LOGO_RGB_SPEED, legacyRgbSpeed);
+        b.putInt(KEY_LOGO_RGB_GLOW, legacyRgbGlow);
+
+        b.putBoolean(KEY_BRAND_RGB_ENABLED, sp.getBoolean(KEY_BRAND_RGB_ENABLED, legacyRgbOn));
+        b.putInt(KEY_BRAND_RGB_STYLE, sp.getInt(KEY_BRAND_RGB_STYLE, legacyRgbStyle));
+        b.putInt(KEY_BRAND_RGB_SPEED, sp.getInt(KEY_BRAND_RGB_SPEED, legacyRgbSpeed));
+        b.putInt(KEY_BRAND_RGB_GLOW, sp.getInt(KEY_BRAND_RGB_GLOW, legacyRgbGlow));
+
+        b.putBoolean(KEY_TEXT_RGB_ENABLED, sp.getBoolean(KEY_TEXT_RGB_ENABLED, legacyRgbOn));
+        b.putInt(KEY_TEXT_RGB_STYLE, sp.getInt(KEY_TEXT_RGB_STYLE, legacyRgbStyle));
+        b.putInt(KEY_TEXT_RGB_SPEED, sp.getInt(KEY_TEXT_RGB_SPEED, legacyRgbSpeed));
+        b.putInt(KEY_TEXT_RGB_GLOW, sp.getInt(KEY_TEXT_RGB_GLOW, legacyRgbGlow));
+
         b.putBoolean(KEY_LOGO_WHITE_OUTLINE, sp.getBoolean(KEY_LOGO_WHITE_OUTLINE, false));
-        b.putInt(KEY_LOGO_OUTLINE_SPEED, sp.getInt(KEY_LOGO_OUTLINE_SPEED, sp.getInt(KEY_LOGO_RGB_SPEED, 5)));
+        b.putInt(KEY_LOGO_OUTLINE_SPEED, sp.getInt(KEY_LOGO_OUTLINE_SPEED, legacyRgbSpeed));
         b.putInt(KEY_LOGO_OUTLINE_GLOW, sp.getInt(KEY_LOGO_OUTLINE_GLOW, sp.getInt(KEY_LOGO_RGB_GLOW, 70)));
         b.putBoolean("logo_has_image", hasLogoImage(context));
         b.putLong("logo_img_ts", getLogoImageFile(context).lastModified());
@@ -266,6 +290,8 @@ public final class ConfigStore {
             return false;
         }
         if (cfg.getBoolean(KEY_LOGO_RGB_ENABLED, false)
+                || cfg.getBoolean(KEY_BRAND_RGB_ENABLED, false)
+                || cfg.getBoolean(KEY_TEXT_RGB_ENABLED, false)
                 || cfg.getBoolean(KEY_LOGO_WHITE_OUTLINE, false)) {
             return true;
         }

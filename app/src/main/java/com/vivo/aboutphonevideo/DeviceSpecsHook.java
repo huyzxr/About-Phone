@@ -638,19 +638,34 @@ public final class DeviceSpecsHook {
         }
 
         String mode = cfg.getString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_TEXT);
-        boolean rgbEnabled = cfg.getBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false);
-        int rgbStyle = cfg.getInt(ConfigStore.KEY_LOGO_RGB_STYLE, RgbLogoEffect.STYLE_RAINBOW);
+        boolean legacyRgb = cfg.getBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false);
+        int legacyStyle = cfg.getInt(ConfigStore.KEY_LOGO_RGB_STYLE, RgbLogoEffect.STYLE_RAINBOW);
+        int legacySpeed = cfg.getInt(ConfigStore.KEY_LOGO_RGB_SPEED, 5);
+        int legacyGlow = cfg.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 65);
+
+        boolean brandRgbEnabled = cfg.getBoolean(ConfigStore.KEY_BRAND_RGB_ENABLED, legacyRgb);
+        int brandRgbStyle = cfg.getInt(ConfigStore.KEY_BRAND_RGB_STYLE, legacyStyle);
+        int brandRgbSpeed = cfg.getInt(ConfigStore.KEY_BRAND_RGB_SPEED, legacySpeed);
+        int brandRgbGlow = cfg.getInt(ConfigStore.KEY_BRAND_RGB_GLOW, legacyGlow);
+
+        boolean textRgbEnabled = cfg.getBoolean(ConfigStore.KEY_TEXT_RGB_ENABLED, legacyRgb);
+        int textRgbStyle = cfg.getInt(ConfigStore.KEY_TEXT_RGB_STYLE, legacyStyle);
+        int textRgbSpeed = cfg.getInt(ConfigStore.KEY_TEXT_RGB_SPEED, legacySpeed);
+        int textRgbGlow = cfg.getInt(ConfigStore.KEY_TEXT_RGB_GLOW, legacyGlow);
+
         boolean whiteOutline = cfg.getBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, false);
-        int rgbSpeed = cfg.getInt(ConfigStore.KEY_LOGO_RGB_SPEED, 5);
-        int rgbGlow = cfg.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 65);
-        int outlineSpeed = cfg.getInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, rgbSpeed);
-        int outlineGlow = cfg.getInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, rgbGlow);
+        int outlineSpeed = cfg.getInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, legacySpeed);
+        int outlineGlow = cfg.getInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, legacyGlow);
 
         if (ConfigStore.LOGO_MODE_IMAGE.equals(mode) && cfg.getBoolean("logo_has_image", false)) {
             int heightDp = Math.max(24, Math.min(96, cfg.getInt(ConfigStore.KEY_LOGO_HEIGHT_DP, 44)));
             long logoTs = cfg.getLong("logo_img_ts", 0L);
-            return attachCustomLogoImage(titleTv, heightDp, logoTs, rgbEnabled, rgbStyle, whiteOutline,
-                    rgbSpeed, rgbGlow, outlineSpeed, outlineGlow);
+            boolean pngRgbOn = brandRgbEnabled || textRgbEnabled;
+            int pngStyle = brandRgbEnabled ? brandRgbStyle : textRgbStyle;
+            int pngSpeed = brandRgbEnabled ? brandRgbSpeed : textRgbSpeed;
+            int pngGlow = brandRgbEnabled ? brandRgbGlow : textRgbGlow;
+            return attachCustomLogoImage(titleTv, heightDp, logoTs, pngRgbOn, pngStyle, whiteOutline,
+                    pngSpeed, pngGlow, outlineSpeed, outlineGlow);
         }
 
         boolean hideBrand = cfg.getBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false);
@@ -662,7 +677,8 @@ public final class DeviceSpecsHook {
         }
 
         ImageView siblingBrand = findSiblingBrandImage(titleTv);
-        if (whiteOutline || (rgbEnabled && rgbStyle == RgbLogoEffect.STYLE_HOLLOW_WHITE)) {
+        boolean anyLed = brandRgbEnabled || textRgbEnabled || whiteOutline;
+        if (anyLed) {
             String displayTxt = !customText.isEmpty()
                     ? customText
                     : (titleTv.getText() != null ? titleTv.getText().toString().trim() : "");
@@ -687,7 +703,9 @@ public final class DeviceSpecsHook {
             }
             return attachHollowTraceTextLogo(
                     titleTv, siblingBrand, displayTxt, brandDrawable, brandGap,
-                    rgbEnabled, rgbStyle, whiteOutline, rgbSpeed, rgbGlow, outlineSpeed, outlineGlow);
+                    brandRgbEnabled, brandRgbStyle, brandRgbSpeed, brandRgbGlow,
+                    textRgbEnabled, textRgbStyle, textRgbSpeed, textRgbGlow,
+                    whiteOutline, outlineSpeed, outlineGlow);
         }
 
         if (hideBrand) {
@@ -702,10 +720,6 @@ public final class DeviceSpecsHook {
 
         if (!customText.isEmpty()) {
             applyOverride(titleTv, customText, "device_logo", "title");
-        }
-
-        if (rgbEnabled) {
-            RgbLogoEffect.attachToText(titleTv, hideBrand ? null : siblingBrand, rgbStyle, rgbSpeed, rgbGlow);
         }
         return true;
     }
@@ -954,8 +968,9 @@ public final class DeviceSpecsHook {
     private static boolean attachHollowTraceTextLogo(
             TextView titleTv, ImageView siblingBrand, String displayText,
             Drawable brandDrawable, int brandGap,
-            boolean rgbFillEnabled, int fillStyle, boolean whiteOutline,
-            int fillSpeed, int fillGlow, int outlineSpeed, int outlineGlow) {
+            boolean brandRgbEnabled, int brandStyle, int brandSpeed, int brandGlow,
+            boolean textRgbEnabled, int textStyle, int textSpeed, int textGlow,
+            boolean whiteOutline, int outlineSpeed, int outlineGlow) {
         if (!(titleTv.getParent() instanceof ViewGroup)) {
             return false;
         }
@@ -972,8 +987,10 @@ public final class DeviceSpecsHook {
         float textSizePx = titleTv.getTextSize();
         RgbLogoEffect.HollowTraceTextView hollowView = new RgbLogoEffect.HollowTraceTextView(
                 ctx, displayText, textSizePx, titleTv.getTypeface(),
-                brandDrawable, brandGap, rgbFillEnabled, fillStyle, whiteOutline,
-                fillSpeed, fillGlow, outlineSpeed, outlineGlow);
+                brandDrawable, brandGap,
+                brandRgbEnabled, brandStyle, brandSpeed, brandGlow,
+                textRgbEnabled, textStyle, textSpeed, textGlow,
+                whiteOutline, outlineSpeed, outlineGlow);
         hollowView.setTag(TAG_CUSTOM_LOGO_VIEW);
         hollowView.setHorizontalGravity(hAlign);
         hollowView.setPadding(titleTv.getPaddingLeft(), 0, titleTv.getPaddingRight(), 0);

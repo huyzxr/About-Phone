@@ -2,15 +2,18 @@ package com.vivo.aboutphonevideo;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PathMeasure;
+import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
@@ -32,6 +35,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Evolution X style LED logo engine supporting independent layering of:
@@ -429,20 +433,233 @@ public final class RgbLogoEffect {
     }
 
     /**
-     * Unified vector-contour LED logo view supporting ANY combination of:
-     *  - Transparent Hollow interior OR Flowing RGB Fill (Rainbow / Cyber Neon / Fire Gold)
-     *  - Independent luminous white neon beam racing around EVERY letter contour + stock brand icon!
+     * Loads the ACTUAL stock brand logo drawable (iQOO / vivo / NEX) directly from com.android.settings
+     * resources on the user's phone, with a pixel-exact official iQOO vector fallback.
+     */
+    public static Drawable loadStockBrandDrawable(Context ctx, int targetHeightPx) {
+        if (ctx == null) return null;
+        String market = getSystemProperty("ro.vivo.market.name");
+        String brand = Build.BRAND != null ? Build.BRAND : "";
+        String model = Build.MODEL != null ? Build.MODEL : "";
+        String combined = (market + " " + brand + " " + model).toLowerCase(Locale.ROOT);
+        boolean isNex = combined.contains("nex");
+        boolean isIqoo = combined.contains("iqoo") || (!combined.contains("vivo") && !isNex);
+
+        String[] resNames = isIqoo
+                ? new String[]{"ic_origin_iqoo_rom13", "ic_origin_iqoo_rom15", "ic_origin_iqoo"}
+                : (isNex
+                ? new String[]{"ic_origin_nex_rom13", "ic_origin_logo_rom13"}
+                : new String[]{"ic_origin_logo_rom13", "ic_origin_vivo_rom13", "ic_origin_iqoo_rom13"});
+
+        try {
+            Resources settingsRes = ctx.getPackageManager().getResourcesForApplication("com.android.settings");
+            if (settingsRes != null) {
+                for (String name : resNames) {
+                    int id = settingsRes.getIdentifier(name, "drawable", "com.android.settings");
+                    if (id != 0) {
+                        Drawable d = settingsRes.getDrawable(id, null);
+                        if (d != null) {
+                            Drawable mut = d.mutate();
+                            mut.setTint(Color.WHITE);
+                            int iw = mut.getIntrinsicWidth();
+                            int ih = mut.getIntrinsicHeight();
+                            int th = targetHeightPx > 0 ? targetHeightPx : 64;
+                            int tw = (iw > 0 && ih > 0) ? Math.max(1, Math.round(th * ((float) iw / (float) ih))) : Math.round(th * (91f / 27f));
+                            mut.setBounds(0, 0, tw, th);
+                            if (hasVisiblePixels(mut, tw, th)) {
+                                return mut;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // Exact mathematically identical fallback using official ic_origin_iqoo_rom13 91x27 geometry
+        return new IqooVectorDrawable(targetHeightPx > 0 ? targetHeightPx : 64);
+    }
+
+    private static boolean hasVisiblePixels(Drawable d, int w, int h) {
+        if (d == null || w <= 0 || h <= 0) return false;
+        Bitmap test = null;
+        try {
+            int sw = Math.min(w, 120);
+            int sh = Math.max(1, Math.round(sw * ((float) h / (float) w)));
+            test = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(test);
+            disableCanvasNightMode(c);
+            Drawable copy = d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : d.mutate();
+            copy.setBounds(0, 0, sw, sh);
+            copy.draw(c);
+            int[] px = new int[sw * sh];
+            test.getPixels(px, 0, sw, 0, 0, sw, sh);
+            int nonZero = 0;
+            for (int p : px) {
+                if (((p >>> 24) & 0xFF) > 20) {
+                    nonZero++;
+                    if (nonZero >= 12) return true;
+                }
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        } finally {
+            if (test != null && !test.isRecycled()) {
+                test.recycle();
+            }
+        }
+    }
+
+    /**
+     * Detects the user's real phone model suffix (e.g. "Z9 Turbo" from "iQOO Z9 Turbo")
+     * for accurate in-app live preview.
+     */
+    public static String detectDefaultModelSuffix() {
+        String market = getSystemProperty("ro.vivo.market.name");
+        if (market.isEmpty()) {
+            market = getSystemProperty("ro.product.marketname");
+        }
+        if (market.isEmpty()) {
+            market = Build.MODEL != null ? Build.MODEL : "";
+        }
+        String clean = market.trim();
+        String lower = clean.toLowerCase(Locale.ROOT);
+        if (lower.startsWith("iqoo ")) {
+            clean = clean.substring(5).trim();
+        } else if (lower.startsWith("vivo ")) {
+            clean = clean.substring(5).trim();
+        }
+        if (clean.isEmpty() || clean.matches("(?i)v\\d{4}[a-z]?")) {
+            return "Z9 Turbo";
+        }
+        return clean;
+    }
+
+    private static String getSystemProperty(String key) {
+        try {
+            Class<?> spCls = Class.forName("android.os.SystemProperties");
+            Method get = spCls.getMethod("get", String.class, String.class);
+            Object val = get.invoke(null, key, "");
+            return val instanceof String ? ((String) val).trim() : "";
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /**
+     * Official ic_origin_iqoo_rom13 vector mark (exact 91x27 geometry from Vivo Settings).
+     */
+    private static final class IqooVectorDrawable extends Drawable {
+        private final int targetH;
+        private final int targetW;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF oval = new RectF();
+        private final Path tailPath = new Path();
+
+        IqooVectorDrawable(int heightPx) {
+            this.targetH = Math.max(16, heightPx);
+            this.targetW = Math.max(48, Math.round(this.targetH * (91f / 27f)));
+            paint.setColor(Color.WHITE);
+            setBounds(0, 0, targetW, targetH);
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return targetW;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return targetH;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            if (b.width() <= 0 || b.height() <= 0) return;
+            float sx = b.width() / 91f;
+            float sy = b.height() / 27f;
+
+            canvas.save();
+            canvas.translate(b.left, b.top);
+            canvas.scale(sx, sy);
+
+            // 'i' dot & stem (official coordinates)
+            paint.setStyle(Paint.Style.FILL);
+            canvas.drawRect(0f, 0.6843f, 4.0793f, 4.7636f, paint);
+            canvas.drawRect(0f, 8.8436f, 4.0793f, 25.5082f, paint);
+
+            // 'Q' 270-degree circular arc (cx=20.563, cy=13.093, outerR=12.408, innerR=8.329 -> stroke=4.079, r=10.369)
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4.079f);
+            paint.setStrokeCap(Paint.Cap.BUTT);
+            oval.set(20.563f - 10.369f, 13.093f - 10.369f, 20.563f + 10.369f, 13.093f + 10.369f);
+            canvas.drawArc(oval, 90f, 270f, false, paint);
+
+            // 'Q' diagonal tail
+            paint.setStyle(Paint.Style.FILL);
+            tailPath.reset();
+            tailPath.moveTo(20.2949f, 15.7048f);
+            tailPath.rLineTo(10.1229f, 10.1756f);
+            tailPath.rLineTo(2.8922f, -2.8771f);
+            tailPath.rLineTo(-10.1222f, -10.1756f);
+            tailPath.close();
+            canvas.drawPath(tailPath, paint);
+
+            // First 'O' (cx=49.455, cy=13.093, r=10.369, stroke=4.079)
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(4.079f);
+            canvas.drawCircle(49.455f, 13.093f, 10.369f, paint);
+
+            // Second 'O' (cx=78.347, cy=13.093, r=10.369, stroke=4.079)
+            canvas.drawCircle(78.347f, 13.093f, 10.369f, paint);
+
+            canvas.restore();
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /**
+     * Unified vector-contour LED logo view supporting COMPLETELY INDEPENDENT RGB channels:
+     *  1. Stock Brand Logo (e.g. iQOO / vivo): independent ON/OFF, palette, speed, glow (or Hollow / crisp White)
+     *  2. Model Text (e.g. Z9 Turbo): independent ON/OFF, palette, speed, glow (or Hollow / crisp White)
+     *  3. Independent luminous White LED Outline Beam flowing continuously across BOTH!
      *  - Preserves exact stock horizontal alignment (RIGHT on OriginOS 6, CENTER/LEFT on OriginOS 5).
      */
     public static final class HollowTraceTextView extends View {
         private String text = "";
         private float textSizePx;
         private Typeface typeface = Typeface.create("sans-serif-medium", Typeface.BOLD);
-        private boolean rgbFillEnabled;
-        private int fillStyle;
+
+        // Channel 1: Stock Brand Logo (iQOO / vivo)
+        private boolean brandRgbEnabled;
+        private int brandFillStyle;
+        private int brandFillSpeed;
+        private int brandFillGlowPercent;
+
+        // Channel 2: Model Text (Z9 Turbo)
+        private boolean textRgbEnabled;
+        private int textFillStyle;
+        private int textFillSpeed;
+        private int textFillGlowPercent;
+
+        // Channel 3: Unified White Outline Wave
         private boolean whiteOutlineEnabled;
-        private int fillSpeed;
-        private int fillGlowPercent;
         private int outlineSpeed;
         private int outlineGlowPercent;
         private int horizontalGravity = Gravity.CENTER_HORIZONTAL;
@@ -455,37 +672,42 @@ public final class RgbLogoEffect {
         private int brandGapPx;
 
         private final Paint measurePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint fillGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint whiteSolidPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+
+        private final Paint brandFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint brandFillGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint textFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint textFillGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
         private final Paint baseStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint tailStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Paint midStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint headStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint glowStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
         private final Paint brandOutlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint brandOutlineGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Matrix fillShaderMatrix = new Matrix();
+
+        private final Matrix brandShaderMatrix = new Matrix();
+        private final Matrix textShaderMatrix = new Matrix();
         private final Matrix whiteWaveMatrix = new Matrix();
         private final RectF brandFillRect = new RectF();
         private final RectF brandOutlineRect = new RectF();
 
         private final Path fullPath = new Path();
-        private final Path tailPath = new Path();
-        private final Path midPath = new Path();
-        private final Path headPath = new Path();
         private final List<Path> contours = new ArrayList<>();
         private final List<Float> contourLengths = new ArrayList<>();
-        private final PathMeasure tempPm = new PathMeasure();
 
-        private LinearGradient fillShader;
-        private float fillShaderSpan = 0f;
+        private LinearGradient brandFillShader;
+        private float brandShaderSpan = 0f;
+        private LinearGradient textFillShader;
+        private float textShaderSpan = 0f;
         private LinearGradient whiteWaveShader;
         private float whiteWaveSpan = 0f;
-        private float fillAnimFrac = 0f;
+
+        private float brandAnimFrac = 0f;
+        private float textAnimFrac = 0f;
         private float outlineAnimFrac = 0f;
-        private ValueAnimator fillAnimator;
+        private ValueAnimator brandFillAnimator;
+        private ValueAnimator textFillAnimator;
         private ValueAnimator outlineAnimator;
         private boolean pathsDirty = true;
 
@@ -493,16 +715,34 @@ public final class RgbLogoEffect {
                                    Drawable brandDrawable, int brandGapPx,
                                    boolean rgbFillEnabled, int fillStyle, boolean whiteOutlineEnabled,
                                    int fillSpeed, int fillGlowPercent, int outlineSpeed, int outlineGlowPercent) {
+            this(context, text, textSizePx, tf, brandDrawable, brandGapPx,
+                    rgbFillEnabled, fillStyle, fillSpeed, fillGlowPercent,
+                    rgbFillEnabled, fillStyle, fillSpeed, fillGlowPercent,
+                    whiteOutlineEnabled, outlineSpeed, outlineGlowPercent);
+        }
+
+        public HollowTraceTextView(Context context, String text, float textSizePx, Typeface tf,
+                                   Drawable brandDrawable, int brandGapPx,
+                                   boolean brandRgbEnabled, int brandFillStyle, int brandFillSpeed, int brandFillGlowPercent,
+                                   boolean textRgbEnabled, int textFillStyle, int textFillSpeed, int textFillGlowPercent,
+                                   boolean whiteOutlineEnabled, int outlineSpeed, int outlineGlowPercent) {
             super(context);
             this.text = text != null ? text : "";
             this.textSizePx = textSizePx > 0 ? textSizePx : spToPx(28f);
             if (tf != null) this.typeface = tf;
             this.brandGapPx = brandGapPx;
-            this.rgbFillEnabled = rgbFillEnabled;
-            this.fillStyle = fillStyle;
+
+            this.brandRgbEnabled = brandRgbEnabled;
+            this.brandFillStyle = brandFillStyle;
+            this.brandFillSpeed = brandFillSpeed;
+            this.brandFillGlowPercent = brandFillGlowPercent;
+
+            this.textRgbEnabled = textRgbEnabled;
+            this.textFillStyle = textFillStyle;
+            this.textFillSpeed = textFillSpeed;
+            this.textFillGlowPercent = textFillGlowPercent;
+
             this.whiteOutlineEnabled = whiteOutlineEnabled;
-            this.fillSpeed = fillSpeed;
-            this.fillGlowPercent = fillGlowPercent;
             this.outlineSpeed = outlineSpeed;
             this.outlineGlowPercent = outlineGlowPercent;
 
@@ -530,27 +770,22 @@ public final class RgbLogoEffect {
             measurePaint.setTypeface(typeface);
             measurePaint.setTextSize(textSizePx);
 
-            fillPaint.setStyle(Paint.Style.FILL);
-            fillPaint.setColor(Color.WHITE);
-            fillGlowPaint.setStyle(Paint.Style.FILL);
+            whiteSolidPaint.setStyle(Paint.Style.FILL);
+            whiteSolidPaint.setColor(Color.WHITE);
+
+            brandFillPaint.setStyle(Paint.Style.FILL);
+            brandFillPaint.setColor(Color.WHITE);
+            brandFillGlowPaint.setStyle(Paint.Style.FILL);
+
+            textFillPaint.setStyle(Paint.Style.FILL);
+            textFillPaint.setColor(Color.WHITE);
+            textFillGlowPaint.setStyle(Paint.Style.FILL);
 
             baseStrokePaint.setStyle(Paint.Style.STROKE);
             baseStrokePaint.setStrokeWidth(dpToPx(1.1f));
             baseStrokePaint.setStrokeJoin(Paint.Join.ROUND);
             baseStrokePaint.setStrokeCap(Paint.Cap.ROUND);
             baseStrokePaint.setColor(0x48FFFFFF);
-
-            tailStrokePaint.setStyle(Paint.Style.STROKE);
-            tailStrokePaint.setStrokeWidth(dpToPx(1.5f));
-            tailStrokePaint.setStrokeJoin(Paint.Join.ROUND);
-            tailStrokePaint.setStrokeCap(Paint.Cap.ROUND);
-            tailStrokePaint.setColor(0x78FFFFFF);
-
-            midStrokePaint.setStyle(Paint.Style.STROKE);
-            midStrokePaint.setStrokeWidth(dpToPx(1.85f));
-            midStrokePaint.setStrokeJoin(Paint.Join.ROUND);
-            midStrokePaint.setStrokeCap(Paint.Cap.ROUND);
-            midStrokePaint.setColor(0xD8FFFFFF);
 
             headStrokePaint.setStyle(Paint.Style.STROKE);
             headStrokePaint.setStrokeWidth(dpToPx(1.6f));
@@ -569,12 +804,20 @@ public final class RgbLogoEffect {
         }
 
         private void updateGlowStyle() {
-            float fillGlowFrac = Math.max(0f, Math.min(1f, fillGlowPercent / 100f));
-            if (fillGlowFrac > 0.05f) {
-                fillGlowPaint.setMaskFilter(new BlurMaskFilter(
-                        Math.max(1.5f, dpToPx(8.5f * fillGlowFrac)), BlurMaskFilter.Blur.NORMAL));
+            float bGlowFrac = Math.max(0f, Math.min(1f, brandFillGlowPercent / 100f));
+            if (bGlowFrac > 0.05f) {
+                brandFillGlowPaint.setMaskFilter(new BlurMaskFilter(
+                        Math.max(1.5f, dpToPx(8.5f * bGlowFrac)), BlurMaskFilter.Blur.NORMAL));
             } else {
-                fillGlowPaint.setMaskFilter(null);
+                brandFillGlowPaint.setMaskFilter(null);
+            }
+
+            float tGlowFrac = Math.max(0f, Math.min(1f, textFillGlowPercent / 100f));
+            if (tGlowFrac > 0.05f) {
+                textFillGlowPaint.setMaskFilter(new BlurMaskFilter(
+                        Math.max(1.5f, dpToPx(8.5f * tGlowFrac)), BlurMaskFilter.Blur.NORMAL));
+            } else {
+                textFillGlowPaint.setMaskFilter(null);
             }
 
             float outlineGlowFrac = Math.max(0f, Math.min(1f, outlineGlowPercent / 100f));
@@ -645,22 +888,52 @@ public final class RgbLogoEffect {
 
         public void updateConfig(boolean rgbFillEnabled, int fillStyle, boolean whiteOutlineEnabled,
                                  int fillSpeed, int fillGlowPercent, int outlineSpeed, int outlineGlowPercent) {
-            this.rgbFillEnabled = rgbFillEnabled;
-            this.fillStyle = fillStyle;
+            updateDualConfig(
+                    rgbFillEnabled, fillStyle, fillSpeed, fillGlowPercent,
+                    rgbFillEnabled, fillStyle, fillSpeed, fillGlowPercent,
+                    whiteOutlineEnabled, outlineSpeed, outlineGlowPercent);
+        }
+
+        public void updateDualConfig(
+                boolean brandRgbEnabled, int brandFillStyle, int brandFillSpeed, int brandFillGlowPercent,
+                boolean textRgbEnabled, int textFillStyle, int textFillSpeed, int textFillGlowPercent,
+                boolean whiteOutlineEnabled, int outlineSpeed, int outlineGlowPercent) {
+            this.brandRgbEnabled = brandRgbEnabled;
+            this.brandFillStyle = brandFillStyle;
+            this.brandFillSpeed = brandFillSpeed;
+            this.brandFillGlowPercent = brandFillGlowPercent;
+
+            this.textRgbEnabled = textRgbEnabled;
+            this.textFillStyle = textFillStyle;
+            this.textFillSpeed = textFillSpeed;
+            this.textFillGlowPercent = textFillGlowPercent;
+
             this.whiteOutlineEnabled = whiteOutlineEnabled;
-            this.fillSpeed = fillSpeed;
-            this.fillGlowPercent = fillGlowPercent;
             this.outlineSpeed = outlineSpeed;
             this.outlineGlowPercent = outlineGlowPercent;
-            this.fillShader = null;
+
+            this.brandFillShader = null;
+            this.textFillShader = null;
             this.whiteWaveShader = null;
             updateGlowStyle();
             restartAnimator();
             invalidate();
         }
 
-        private boolean hasColoredRgbFill() {
-            return rgbFillEnabled && fillStyle != STYLE_HOLLOW_WHITE;
+        private boolean hasBrandColoredRgbFill() {
+            return brandRgbEnabled && brandFillStyle != STYLE_HOLLOW_WHITE;
+        }
+
+        private boolean isBrandHollow() {
+            return brandRgbEnabled && brandFillStyle == STYLE_HOLLOW_WHITE;
+        }
+
+        private boolean hasTextColoredRgbFill() {
+            return textRgbEnabled && textFillStyle != STYLE_HOLLOW_WHITE;
+        }
+
+        private boolean isTextHollow() {
+            return textRgbEnabled && textFillStyle == STYLE_HOLLOW_WHITE;
         }
 
         private void rebuildGlyphPaths(int viewW, int viewH) {
@@ -669,7 +942,8 @@ public final class RgbLogoEffect {
             contourLengths.clear();
             brandFillRect.setEmpty();
             brandOutlineRect.setEmpty();
-            fillShader = null;
+            brandFillShader = null;
+            textFillShader = null;
             whiteWaveShader = null;
 
             if (viewW <= 0 || viewH <= 0) {
@@ -708,10 +982,8 @@ public final class RgbLogoEffect {
             if (hasBrand) {
                 float bw = brandDrawW * scale;
                 float bh = brandDrawH * scale;
-                // Align brand icon vertically with capital glyph height (slight visual optical lift)
                 float bTop = (viewH - bh) * 0.5f;
                 brandFillRect.set(startX, bTop, startX + bw, bTop + bh);
-                // Exact sub-pixel alignment with buildHollowOutlineAlpha's exact padding!
                 float padScaled = brandOutlinePadPx * scale;
                 brandOutlineRect.set(
                         brandFillRect.left - padScaled,
@@ -735,19 +1007,6 @@ public final class RgbLogoEffect {
                 } while (pm.nextContour());
             }
             pathsDirty = false;
-        }
-
-        private void appendWrappedSegment(Path dst, Path contour, float len, float startFrac, float spanFrac) {
-            tempPm.setPath(contour, false);
-            float s = (startFrac - (float) Math.floor(startFrac)) * len;
-            float segLen = Math.min(len * 0.96f, len * spanFrac);
-            float e = s + segLen;
-            if (e <= len) {
-                tempPm.getSegment(s, e, dst, true);
-            } else {
-                tempPm.getSegment(s, len, dst, true);
-                tempPm.getSegment(0f, e - len, dst, true);
-            }
         }
 
         @Override
@@ -795,9 +1054,13 @@ public final class RgbLogoEffect {
         }
 
         private void stopAnimator() {
-            if (fillAnimator != null) {
-                fillAnimator.cancel();
-                fillAnimator = null;
+            if (brandFillAnimator != null) {
+                brandFillAnimator.cancel();
+                brandFillAnimator = null;
+            }
+            if (textFillAnimator != null) {
+                textFillAnimator.cancel();
+                textFillAnimator = null;
             }
             if (outlineAnimator != null) {
                 outlineAnimator.cancel();
@@ -810,18 +1073,31 @@ public final class RgbLogoEffect {
             if (!isAttachedToWindow()) {
                 return;
             }
-            if (hasColoredRgbFill()) {
-                fillAnimator = ValueAnimator.ofFloat(0f, 1f);
-                fillAnimator.setDuration(durationForSpeed(fillSpeed));
-                fillAnimator.setRepeatCount(ValueAnimator.INFINITE);
-                fillAnimator.setRepeatMode(ValueAnimator.RESTART);
-                fillAnimator.setInterpolator(new LinearInterpolator());
-                fillAnimator.addUpdateListener(va -> {
-                    fillAnimFrac = (Float) va.getAnimatedValue();
+            if (hasBrandColoredRgbFill()) {
+                brandFillAnimator = ValueAnimator.ofFloat(0f, 1f);
+                brandFillAnimator.setDuration(durationForSpeed(brandFillSpeed));
+                brandFillAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                brandFillAnimator.setRepeatMode(ValueAnimator.RESTART);
+                brandFillAnimator.setInterpolator(new LinearInterpolator());
+                brandFillAnimator.addUpdateListener(va -> {
+                    brandAnimFrac = (Float) va.getAnimatedValue();
                     invalidate();
                 });
-                trackAnimator(fillAnimator);
-                fillAnimator.start();
+                trackAnimator(brandFillAnimator);
+                brandFillAnimator.start();
+            }
+            if (hasTextColoredRgbFill()) {
+                textFillAnimator = ValueAnimator.ofFloat(0f, 1f);
+                textFillAnimator.setDuration(durationForSpeed(textFillSpeed));
+                textFillAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                textFillAnimator.setRepeatMode(ValueAnimator.RESTART);
+                textFillAnimator.setInterpolator(new LinearInterpolator());
+                textFillAnimator.addUpdateListener(va -> {
+                    textAnimFrac = (Float) va.getAnimatedValue();
+                    invalidate();
+                });
+                trackAnimator(textFillAnimator);
+                textFillAnimator.start();
             }
             if (whiteOutlineEnabled) {
                 outlineAnimator = ValueAnimator.ofFloat(0f, 1f);
@@ -845,22 +1121,7 @@ public final class RgbLogoEffect {
                 rebuildGlyphPaths(getWidth(), getHeight());
             }
 
-            boolean coloredFill = hasColoredRgbFill();
-            int leadColor = Color.WHITE;
-            if (coloredFill) {
-                int[] palette = paletteFor(fillStyle);
-                float span = Math.max(260f, getWidth() * 1.35f);
-                if (fillShader == null || Math.abs(span - fillShaderSpan) > 40f) {
-                    fillShader = new LinearGradient(0f, 0f, span, 0f, palette, null, Shader.TileMode.REPEAT);
-                    fillShaderSpan = span;
-                }
-                fillShaderMatrix.setTranslate(fillAnimFrac * fillShaderSpan, 0f);
-                fillShader.setLocalMatrix(fillShaderMatrix);
-                fillPaint.setShader(fillShader);
-                leadColor = samplePalette(palette, 1f - fillAnimFrac);
-            }
-
-            // Sync a single continuous white neon shimmer wave across BOTH iQOO and Z9 Turbo!
+            // Prepare unified white outline shimmer wave
             if (whiteOutlineEnabled) {
                 float wSpan = Math.max(260f, getWidth() * 1.35f);
                 if (whiteWaveShader == null || Math.abs(wSpan - whiteWaveSpan) > 40f) {
@@ -871,15 +1132,31 @@ public final class RgbLogoEffect {
                 whiteWaveShader.setLocalMatrix(whiteWaveMatrix);
             }
 
-            // 1. Stock brand icon (e.g. iQOO) — pure ALPHA_8 rendering
+            // === 1. Stock Brand Logo (iQOO / vivo) with INDEPENDENT RGB channel ===
             if (brandFillAlpha != null && !brandFillAlpha.isRecycled() && !brandFillRect.isEmpty()) {
-                if (coloredFill) {
-                    if (fillGlowPercent > 5) {
-                        int gAlpha = Math.round(165f * (fillGlowPercent / 100f));
-                        fillGlowPaint.setColor(Color.argb(gAlpha, Color.red(leadColor), Color.green(leadColor), Color.blue(leadColor)));
-                        canvas.drawBitmap(brandFillAlpha, null, brandFillRect, fillGlowPaint);
+                if (hasBrandColoredRgbFill()) {
+                    int[] bPalette = paletteFor(brandFillStyle);
+                    float bSpan = Math.max(180f, brandFillRect.width() * 1.65f);
+                    if (brandFillShader == null || Math.abs(bSpan - brandShaderSpan) > 24f) {
+                        brandFillShader = new LinearGradient(
+                                brandFillRect.left, 0f, brandFillRect.left + bSpan, 0f,
+                                bPalette, null, Shader.TileMode.REPEAT);
+                        brandShaderSpan = bSpan;
                     }
-                    canvas.drawBitmap(brandFillAlpha, null, brandFillRect, fillPaint);
+                    brandShaderMatrix.setTranslate(brandAnimFrac * brandShaderSpan, 0f);
+                    brandFillShader.setLocalMatrix(brandShaderMatrix);
+                    brandFillPaint.setShader(brandFillShader);
+                    int bLead = samplePalette(bPalette, 1f - brandAnimFrac);
+
+                    if (brandFillGlowPercent > 5) {
+                        int gAlpha = Math.round(165f * (brandFillGlowPercent / 100f));
+                        brandFillGlowPaint.setColor(Color.argb(gAlpha, Color.red(bLead), Color.green(bLead), Color.blue(bLead)));
+                        canvas.drawBitmap(brandFillAlpha, null, brandFillRect, brandFillGlowPaint);
+                    }
+                    canvas.drawBitmap(brandFillAlpha, null, brandFillRect, brandFillPaint);
+                } else if (!isBrandHollow()) {
+                    // Brand RGB OFF -> crisp white stock brand icon
+                    canvas.drawBitmap(brandFillAlpha, null, brandFillRect, whiteSolidPaint);
                 }
 
                 if (brandOutlineAlpha != null && !brandOutlineAlpha.isRecycled() && !brandOutlineRect.isEmpty()) {
@@ -890,9 +1167,9 @@ public final class RgbLogoEffect {
                         }
                         brandOutlinePaint.setShader(whiteWaveShader);
                         canvas.drawBitmap(brandOutlineAlpha, null, brandOutlineRect, brandOutlinePaint);
-                    } else if (!coloredFill) {
+                    } else if (isBrandHollow()) {
                         brandOutlinePaint.setShader(null);
-                        brandOutlinePaint.setColor(0x55FFFFFF);
+                        brandOutlinePaint.setColor(0x88FFFFFF);
                         canvas.drawBitmap(brandOutlineAlpha, null, brandOutlineRect, brandOutlinePaint);
                     }
                 }
@@ -902,19 +1179,33 @@ public final class RgbLogoEffect {
                 return;
             }
 
-            // 2. Interior Fill of Text (independent fillSpeed & fillGlowPercent)
-            if (coloredFill) {
-                if (fillGlowPercent > 5) {
-                    int gAlpha = Math.round(165f * (fillGlowPercent / 100f));
-                    fillGlowPaint.setColor(Color.argb(gAlpha, Color.red(leadColor), Color.green(leadColor), Color.blue(leadColor)));
-                    canvas.drawPath(fullPath, fillGlowPaint);
+            // === 2. Model Text (e.g. Z9 Turbo) with INDEPENDENT RGB channel ===
+            if (hasTextColoredRgbFill()) {
+                int[] tPalette = paletteFor(textFillStyle);
+                float tSpan = Math.max(220f, getWidth() * 1.25f);
+                if (textFillShader == null || Math.abs(tSpan - textShaderSpan) > 32f) {
+                    textFillShader = new LinearGradient(0f, 0f, tSpan, 0f, tPalette, null, Shader.TileMode.REPEAT);
+                    textShaderSpan = tSpan;
                 }
-                canvas.drawPath(fullPath, fillPaint);
+                textShaderMatrix.setTranslate(textAnimFrac * textShaderSpan, 0f);
+                textFillShader.setLocalMatrix(textShaderMatrix);
+                textFillPaint.setShader(textFillShader);
+                int tLead = samplePalette(tPalette, 1f - textAnimFrac);
+
+                if (textFillGlowPercent > 5) {
+                    int gAlpha = Math.round(165f * (textFillGlowPercent / 100f));
+                    textFillGlowPaint.setColor(Color.argb(gAlpha, Color.red(tLead), Color.green(tLead), Color.blue(tLead)));
+                    canvas.drawPath(fullPath, textFillGlowPaint);
+                }
+                canvas.drawPath(fullPath, textFillPaint);
+            } else if (!isTextHollow()) {
+                // Text RGB OFF -> crisp white model text
+                canvas.drawPath(fullPath, whiteSolidPaint);
             } else if (!whiteOutlineEnabled) {
                 canvas.drawPath(fullPath, baseStrokePaint);
             }
 
-            // 3. Unified White Outline Shimmer Wave on Text — exact same continuous wave as iQOO!
+            // === 3. Unified White Outline Shimmer Wave on Text ===
             if (whiteOutlineEnabled) {
                 if (outlineGlowPercent > 5) {
                     glowStrokePaint.setShader(whiteWaveShader);

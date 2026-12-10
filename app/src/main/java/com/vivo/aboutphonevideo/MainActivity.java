@@ -7,6 +7,7 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
@@ -394,7 +395,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v2.6.1");
+        verPill.setText("v2.7.1");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -681,17 +682,26 @@ public class MainActivity extends Activity {
         card.addView(segWrap);
 
         // Text Mode Panel
+        final String defaultModelSuffix = RgbLogoEffect.detectDefaultModelSuffix();
+        final Drawable stockBrandDrawable = RgbLogoEffect.loadStockBrandDrawable(this, dp(22));
+        final int brandGapPx = dp(8);
+        final Runnable[] refreshPreviewHolder = new Runnable[1];
+
         etLogoText = addIosGroupedInput(textPanel,
-                t("Model text", "T\u00ean m\u00e1y"),
-                t("e.g. 13 Ultra or vivo X200 Pro", "VD: 13 Ultra ho\u1eb7c vivo X200 Pro"),
+                t("Model text (next to logo)", "Ch\u1eef t\u00ean m\u00e1y (k\u1ebf b\u00ean logo)"),
+                t("e.g. " + defaultModelSuffix + "  or  13 Ultra", "VD: " + defaultModelSuffix + "  ho\u1eb7c  13 Ultra"),
                 sp.getString(ConfigStore.KEY_LOGO_TEXT, ""));
         textPanel.addView(IosWidgets.createHairline(this, 16));
 
         final IosWidgets.IosSwitch[] hideBrandHolder = new IosWidgets.IosSwitch[1];
+        boolean initHideBrand = sp.getBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false);
         textPanel.addView(createIosSwitchRowWithHolder(
                 t("Hide stock brand icon (iQOO / vivo)", "\u1ea8n logo h\u00e3ng g\u1ed1c (iQOO / vivo)"),
-                sp.getBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false),
-                checked -> sp.edit().putBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, checked).apply(),
+                initHideBrand,
+                checked -> {
+                    sp.edit().putBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, checked).apply();
+                    if (refreshPreviewHolder[0] != null) refreshPreviewHolder[0].run();
+                },
                 hideBrandHolder));
 
         // Image Mode Panel
@@ -727,18 +737,33 @@ public class MainActivity extends Activity {
         card.addView(textPanel);
         card.addView(imagePanel);
 
-        // LED Switches & Live Preview
+        // ===== Separated Brand Logo RGB (iQOO) + Model Text RGB (Z9 Turbo) + White Outline =====
         card.addView(IosWidgets.createHairline(this, 16));
 
-        final IosWidgets.IosSwitch[] rgbEnableHolder = new IosWidgets.IosSwitch[1];
-        final IosWidgets.IosSwitch[] whiteOutlineHolder = new IosWidgets.IosSwitch[1];
-        final int[] rgbStyleState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_RGB_STYLE, RgbLogoEffect.STYLE_RAINBOW)};
-        final int[] rgbSpeedState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_RGB_SPEED, 5)};
-        final int[] rgbGlowState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 65)};
-        final int[] outlineSpeedState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, rgbSpeedState[0])};
+        boolean legacyRgbOn = sp.getBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false);
+        int legacyStyle = sp.getInt(ConfigStore.KEY_LOGO_RGB_STYLE, RgbLogoEffect.STYLE_RAINBOW);
+        int legacySpeed = sp.getInt(ConfigStore.KEY_LOGO_RGB_SPEED, 5);
+        int legacyGlow = sp.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 65);
+
+        final boolean[] brandRgbOn = new boolean[]{sp.getBoolean(ConfigStore.KEY_BRAND_RGB_ENABLED, legacyRgbOn)};
+        final int[] brandStyleState = new int[]{sp.getInt(ConfigStore.KEY_BRAND_RGB_STYLE, legacyStyle)};
+        final int[] brandSpeedState = new int[]{sp.getInt(ConfigStore.KEY_BRAND_RGB_SPEED, legacySpeed)};
+        final int[] brandGlowState = new int[]{sp.getInt(ConfigStore.KEY_BRAND_RGB_GLOW, legacyGlow)};
+
+        final boolean[] textRgbOn = new boolean[]{sp.getBoolean(ConfigStore.KEY_TEXT_RGB_ENABLED, legacyRgbOn)};
+        final int[] textStyleState = new int[]{sp.getInt(ConfigStore.KEY_TEXT_RGB_STYLE, legacyStyle)};
+        final int[] textSpeedState = new int[]{sp.getInt(ConfigStore.KEY_TEXT_RGB_SPEED, legacySpeed)};
+        final int[] textGlowState = new int[]{sp.getInt(ConfigStore.KEY_TEXT_RGB_GLOW, legacyGlow)};
+
+        final boolean[] outlineOnState = new boolean[]{sp.getBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, false)};
+        final int[] outlineSpeedState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, legacySpeed)};
         final int[] outlineGlowState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, sp.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 70))};
 
-        // Live Preview Stage
+        final IosWidgets.IosSwitch[] brandRgbSwHolder = new IosWidgets.IosSwitch[1];
+        final IosWidgets.IosSwitch[] textRgbSwHolder = new IosWidgets.IosSwitch[1];
+        final IosWidgets.IosSwitch[] whiteOutlineHolder = new IosWidgets.IosSwitch[1];
+
+        // Live OLED Preview Stage showing REAL stock iQOO/vivo brand logo + Model text
         FrameLayout previewBox = new FrameLayout(this);
         previewBox.setPadding(dp(12), dp(14), dp(12), dp(14));
         GradientDrawable prevBg = new GradientDrawable();
@@ -748,77 +773,42 @@ public class MainActivity extends Activity {
         previewBox.setBackground(prevBg);
         LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        prevLp.setMargins(dp(16), dp(10), dp(16), dp(8));
+        prevLp.setMargins(dp(16), dp(12), dp(16), dp(8));
 
-        final TextView previewTv = new TextView(this);
-        String initPreview = getTrimmed(etLogoText);
-        String initPreviewText = initPreview.isEmpty() ? "iQOO Z9 Turbo" : initPreview;
-        previewTv.setText(initPreviewText);
-        previewTv.setTextColor(Color.WHITE);
-        previewTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 23f);
-        previewTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        previewTv.setGravity(Gravity.CENTER);
-        previewTv.setPadding(0, dp(4), 0, dp(4));
-        previewBox.addView(previewTv, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        String initText = getTrimmed(etLogoText);
+        String initModelShown = initText.isEmpty() ? defaultModelSuffix : initText;
 
-        boolean initRgbOn = sp.getBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false);
-        boolean initWhiteOutline = sp.getBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, false);
-
-        final RgbLogoEffect.HollowTraceTextView previewHollow = new RgbLogoEffect.HollowTraceTextView(
+        final RgbLogoEffect.HollowTraceTextView previewLogoView = new RgbLogoEffect.HollowTraceTextView(
                 this,
-                initPreviewText,
-                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 25f, getResources().getDisplayMetrics()),
+                initModelShown,
+                TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 24f, getResources().getDisplayMetrics()),
                 Typeface.create("sans-serif-medium", Typeface.BOLD),
-                null,
-                0,
-                initRgbOn,
-                rgbStyleState[0],
-                initWhiteOutline,
-                rgbSpeedState[0],
-                rgbGlowState[0],
-                outlineSpeedState[0],
-                outlineGlowState[0]);
-        previewHollow.setVisibility(View.GONE);
-        previewBox.addView(previewHollow, new FrameLayout.LayoutParams(
+                initHideBrand ? null : stockBrandDrawable,
+                initHideBrand ? 0 : brandGapPx,
+                brandRgbOn[0], brandStyleState[0], brandSpeedState[0], brandGlowState[0],
+                textRgbOn[0], textStyleState[0], textSpeedState[0], textGlowState[0],
+                outlineOnState[0], outlineSpeedState[0], outlineGlowState[0]);
+        previewLogoView.setHorizontalGravity(Gravity.CENTER_HORIZONTAL);
+        previewBox.addView(previewLogoView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        card.addView(previewBox, prevLp);
 
-        final LinearLayout ledStylePanel = new LinearLayout(this);
-        ledStylePanel.setOrientation(LinearLayout.VERTICAL);
-        final LinearLayout outlineControlsPanel = new LinearLayout(this);
-        outlineControlsPanel.setOrientation(LinearLayout.VERTICAL);
-        final LinearLayout ledSharedControls = new LinearLayout(this);
-        ledSharedControls.setOrientation(LinearLayout.VERTICAL);
-
+        final boolean[] lastBrandHidden = new boolean[]{initHideBrand};
         final Runnable refreshPreview = () -> {
             String txt = getTrimmed(etLogoText);
-            String shown = txt.isEmpty() ? "iQOO Z9 Turbo" : txt;
-            previewTv.setText(shown);
-            previewHollow.setText(shown);
-            boolean rgbOn = rgbEnableHolder[0] != null && rgbEnableHolder[0].isChecked();
-            boolean outlineOn = whiteOutlineHolder[0] != null && whiteOutlineHolder[0].isChecked();
-            boolean anyLed = rgbOn || outlineOn;
-            ledStylePanel.setVisibility(rgbOn ? View.VISIBLE : View.GONE);
-            outlineControlsPanel.setVisibility(outlineOn ? View.VISIBLE : View.GONE);
-            ledSharedControls.setVisibility(anyLed ? View.VISIBLE : View.GONE);
-
-            if (outlineOn || (rgbOn && rgbStyleState[0] == RgbLogoEffect.STYLE_HOLLOW_WHITE)) {
-                RgbLogoEffect.detachFromText(previewTv);
-                previewTv.setVisibility(View.GONE);
-                previewHollow.setVisibility(View.VISIBLE);
-                previewHollow.updateConfig(rgbOn, rgbStyleState[0], outlineOn,
-                        rgbSpeedState[0], rgbGlowState[0], outlineSpeedState[0], outlineGlowState[0]);
-            } else if (rgbOn) {
-                previewHollow.setVisibility(View.GONE);
-                previewTv.setVisibility(View.VISIBLE);
-                RgbLogoEffect.attachToText(previewTv, null, rgbStyleState[0], rgbSpeedState[0], rgbGlowState[0]);
-            } else {
-                previewHollow.setVisibility(View.GONE);
-                previewTv.setVisibility(View.VISIBLE);
-                RgbLogoEffect.detachFromText(previewTv);
-                previewTv.setTextColor(Color.WHITE);
+            String shown = txt.isEmpty() ? defaultModelSuffix : txt;
+            previewLogoView.setText(shown);
+            boolean hideNow = hideBrandHolder[0] != null && hideBrandHolder[0].isChecked();
+            if (hideNow != lastBrandHidden[0]) {
+                lastBrandHidden[0] = hideNow;
+                previewLogoView.setBrandDrawable(hideNow ? null : stockBrandDrawable, hideNow ? 0 : brandGapPx);
             }
+            previewLogoView.updateDualConfig(
+                    brandRgbOn[0], brandStyleState[0], brandSpeedState[0], brandGlowState[0],
+                    textRgbOn[0], textStyleState[0], textSpeedState[0], textGlowState[0],
+                    outlineOnState[0], outlineSpeedState[0], outlineGlowState[0]);
         };
+        refreshPreviewHolder[0] = refreshPreview;
 
         etLogoText.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -826,91 +816,125 @@ public class MainActivity extends Activity {
             @Override
             public void afterTextChanged(Editable s) {
                 String txt = getTrimmed(etLogoText);
-                String shown = txt.isEmpty() ? "iQOO Z9 Turbo" : txt;
-                previewTv.setText(shown);
-                previewHollow.setText(shown);
+                previewLogoView.setText(txt.isEmpty() ? defaultModelSuffix : txt);
             }
         });
 
-        card.addView(createIosSwitchRowWithHolder(
-                t("RGB LED color (Evo X)", "M\u00e0u LED RGB (Evo X)"),
-                initRgbOn,
-                isChecked -> {
-                    sp.edit().putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, isChecked).apply();
-                    if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
-                        logoEnableHolder[0].setChecked(true);
-                    }
-                    refreshPreview.run();
-                },
-                rgbEnableHolder));
-
+        // === Channel 1: Stock Brand Logo RGB (iQOO / vivo) ===
         card.addView(IosWidgets.createHairline(this, 16));
-
-        card.addView(createIosSwitchRowWithHolder(
-                t("White LED outline beam", "Vi\u1ec1n LED tr\u1eafng ch\u1ea1y"),
-                initWhiteOutline,
+        card.addView(createLogoChannelSection(
+                IosWidgets.ICON_SPARKLES, IosWidgets.COLOR_IOS_PINK,
+                t("Brand Logo RGB (iQOO / vivo)", "M\u00e0u RGB Logo h\u00e3ng (iQOO / vivo)"),
+                brandRgbOn[0], brandRgbSwHolder,
                 isChecked -> {
-                    sp.edit().putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, isChecked).apply();
+                    brandRgbOn[0] = isChecked;
+                    sp.edit().putBoolean(ConfigStore.KEY_BRAND_RGB_ENABLED, isChecked)
+                            .putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, isChecked || textRgbOn[0]).apply();
                     if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
                         logoEnableHolder[0].setChecked(true);
                     }
                     refreshPreview.run();
                 },
-                whiteOutlineHolder));
-
-        // Style selector + sliders
-        LinearLayout styleWrap = new LinearLayout(this);
-        styleWrap.setOrientation(LinearLayout.VERTICAL);
-        styleWrap.setPadding(dp(16), dp(6), dp(16), dp(6));
-
-        TextView styleLbl = new TextView(this);
-        styleLbl.setText(t("RGB Fill Palette", "B\u1ea3ng m\u00e0u LED logo"));
-        styleLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
-        styleLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        styleLbl.setPadding(0, 0, 0, dp(6));
-        styleWrap.addView(styleLbl);
-
-        IosWidgets.IosSegmentedControl styleSeg = new IosWidgets.IosSegmentedControl(
-                this,
-                new String[]{
-                        t("Evo X", "C\u1ea7u v\u1ed3ng"),
-                        t("Cyber", "Neon"),
-                        t("Fire", "L\u1eeda"),
-                        t("Hollow", "R\u1ed7ng")
-                },
-                rgbStyleState[0],
+                brandStyleState[0],
                 styleIdx -> {
-                    rgbStyleState[0] = styleIdx;
-                    sp.edit().putInt(ConfigStore.KEY_LOGO_RGB_STYLE, styleIdx).apply();
+                    brandStyleState[0] = styleIdx;
+                    sp.edit().putInt(ConfigStore.KEY_BRAND_RGB_STYLE, styleIdx).apply();
                     if (styleIdx == RgbLogoEffect.STYLE_HOLLOW_WHITE
                             && whiteOutlineHolder[0] != null && !whiteOutlineHolder[0].isChecked()) {
                         whiteOutlineHolder[0].setChecked(true);
                     }
                     refreshPreview.run();
-                });
-        styleWrap.addView(styleSeg, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        ledStylePanel.addView(styleWrap);
-
-        ledStylePanel.addView(createIosSliderRow(
-                t("Logo LED speed", "T\u1ed1c \u0111\u1ed9 LED logo"),
-                "x", rgbSpeedState[0], 1, 10, IosWidgets.COLOR_IOS_PINK,
+                },
+                t("Brand logo speed", "T\u1ed1c \u0111\u1ed9 LED logo h\u00e3ng"), brandSpeedState[0],
                 val -> {
-                    rgbSpeedState[0] = val;
-                    sp.edit().putInt(ConfigStore.KEY_LOGO_RGB_SPEED, val).apply();
+                    brandSpeedState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_BRAND_RGB_SPEED, val).apply();
+                    refreshPreview.run();
+                },
+                t("Brand logo glow", "\u0110\u1ed9 s\u00e1ng LED logo h\u00e3ng"), brandGlowState[0],
+                val -> {
+                    brandGlowState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_BRAND_RGB_GLOW, val).apply();
                     refreshPreview.run();
                 }));
 
-        ledStylePanel.addView(createIosSliderRow(
-                t("Logo LED glow", "\u0110\u1ed9 s\u00e1ng LED logo"),
-                "%", rgbGlowState[0], 0, 100, IosWidgets.COLOR_IOS_PINK,
+        // === Channel 2: Model Text RGB (e.g. Z9 Turbo) ===
+        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(createLogoChannelSection(
+                IosWidgets.ICON_LAYER_TEXT, IosWidgets.COLOR_IOS_BLUE,
+                t("Model Text RGB (" + defaultModelSuffix + ")", "M\u00e0u RGB Ch\u1eef k\u1ebf b\u00ean (" + defaultModelSuffix + ")"),
+                textRgbOn[0], textRgbSwHolder,
+                isChecked -> {
+                    textRgbOn[0] = isChecked;
+                    sp.edit().putBoolean(ConfigStore.KEY_TEXT_RGB_ENABLED, isChecked)
+                            .putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, isChecked || brandRgbOn[0]).apply();
+                    if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
+                        logoEnableHolder[0].setChecked(true);
+                    }
+                    refreshPreview.run();
+                },
+                textStyleState[0],
+                styleIdx -> {
+                    textStyleState[0] = styleIdx;
+                    sp.edit().putInt(ConfigStore.KEY_TEXT_RGB_STYLE, styleIdx).apply();
+                    if (styleIdx == RgbLogoEffect.STYLE_HOLLOW_WHITE
+                            && whiteOutlineHolder[0] != null && !whiteOutlineHolder[0].isChecked()) {
+                        whiteOutlineHolder[0].setChecked(true);
+                    }
+                    refreshPreview.run();
+                },
+                t("Model text speed", "T\u1ed1c \u0111\u1ed9 LED ch\u1eef"), textSpeedState[0],
                 val -> {
-                    rgbGlowState[0] = val;
-                    sp.edit().putInt(ConfigStore.KEY_LOGO_RGB_GLOW, val).apply();
+                    textSpeedState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_TEXT_RGB_SPEED, val).apply();
+                    refreshPreview.run();
+                },
+                t("Model text glow", "\u0110\u1ed9 s\u00e1ng LED ch\u1eef"), textGlowState[0],
+                val -> {
+                    textGlowState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_TEXT_RGB_GLOW, val).apply();
                     refreshPreview.run();
                 }));
 
-        outlineControlsPanel.addView(createIosSliderRow(
+        // === Channel 3: Independent White LED Outline Wave ===
+        card.addView(IosWidgets.createHairline(this, 16));
+        final LinearLayout outlineBody = new LinearLayout(this);
+        outlineBody.setOrientation(LinearLayout.VERTICAL);
+        outlineBody.setVisibility(outlineOnState[0] ? View.VISIBLE : View.GONE);
+
+        LinearLayout outlineHeader = new LinearLayout(this);
+        outlineHeader.setOrientation(LinearLayout.HORIZONTAL);
+        outlineHeader.setGravity(Gravity.CENTER_VERTICAL);
+        outlineHeader.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        IosWidgets.IosIconBadge outlineBadge = new IosWidgets.IosIconBadge(this, IosWidgets.ICON_LAYER_BORDER, 0xFF636366);
+        LinearLayout.LayoutParams obLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        obLp.rightMargin = dp(11);
+        outlineHeader.addView(outlineBadge, obLp);
+
+        TextView outlineTitle = new TextView(this);
+        outlineTitle.setText(t("White LED outline beam", "Vi\u1ec1n LED tr\u1eafng ch\u1ea1y"));
+        outlineTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        outlineTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        outlineTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        outlineHeader.addView(outlineTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        IosWidgets.IosSwitch outlineSw = new IosWidgets.IosSwitch(this);
+        outlineSw.setCheckedSilent(outlineOnState[0]);
+        outlineSw.setOnCheckedChangeListener((b, isChecked) -> {
+            outlineOnState[0] = isChecked;
+            outlineBody.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+            sp.edit().putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, isChecked).apply();
+            if (isChecked && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
+                logoEnableHolder[0].setChecked(true);
+            }
+            refreshPreview.run();
+        });
+        whiteOutlineHolder[0] = outlineSw;
+        outlineHeader.addView(outlineSw);
+        card.addView(outlineHeader);
+
+        outlineBody.addView(createIosSliderRow(
                 t("Outline LED speed", "T\u1ed1c \u0111\u1ed9 LED vi\u1ec1n"),
                 "x", outlineSpeedState[0], 1, 10, Color.WHITE,
                 val -> {
@@ -918,8 +942,7 @@ public class MainActivity extends Activity {
                     sp.edit().putInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, val).apply();
                     refreshPreview.run();
                 }));
-
-        outlineControlsPanel.addView(createIosSliderRow(
+        outlineBody.addView(createIosSliderRow(
                 t("Outline LED glow", "\u0110\u1ed9 s\u00e1ng LED vi\u1ec1n"),
                 "%", outlineGlowState[0], 0, 100, Color.WHITE,
                 val -> {
@@ -927,19 +950,9 @@ public class MainActivity extends Activity {
                     sp.edit().putInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, val).apply();
                     refreshPreview.run();
                 }));
+        card.addView(outlineBody);
 
-        ledSharedControls.addView(previewBox, prevLp);
-        ledSharedControls.addView(ledStylePanel);
-        ledSharedControls.addView(outlineControlsPanel);
-
-        boolean anyInitLed = initRgbOn || initWhiteOutline;
-        ledStylePanel.setVisibility(initRgbOn ? View.VISIBLE : View.GONE);
-        outlineControlsPanel.setVisibility(initWhiteOutline ? View.VISIBLE : View.GONE);
-        ledSharedControls.setVisibility(anyInitLed ? View.VISIBLE : View.GONE);
-        card.addView(ledSharedControls);
-        if (anyInitLed) {
-            previewBox.post(refreshPreview);
-        }
+        previewBox.post(refreshPreview);
 
         card.addView(IosWidgets.createHairline(this, 16));
 
@@ -953,8 +966,9 @@ public class MainActivity extends Activity {
                 v -> {
                     boolean active = !getTrimmed(etLogoText).isEmpty()
                             || (hideBrandHolder[0] != null && hideBrandHolder[0].isChecked())
-                            || (rgbEnableHolder[0] != null && rgbEnableHolder[0].isChecked())
-                            || (whiteOutlineHolder[0] != null && whiteOutlineHolder[0].isChecked())
+                            || brandRgbOn[0]
+                            || textRgbOn[0]
+                            || outlineOnState[0]
                             || ConfigStore.hasLogoImage(this);
                     if (active && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
                         logoEnableHolder[0].setChecked(true);
@@ -970,11 +984,77 @@ public class MainActivity extends Activity {
         actionRow.addView(IosWidgets.createIosButton(
                 this, t("Reset", "Kh\u00f4i ph\u1ee5c g\u1ed1c"),
                 IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
-                v -> resetDeviceLogo(logoEnableHolder[0], hideBrandHolder[0], rgbEnableHolder[0], whiteOutlineHolder[0])),
+                v -> resetDeviceLogo(
+                        logoEnableHolder[0], hideBrandHolder[0],
+                        brandRgbSwHolder[0], textRgbSwHolder[0], whiteOutlineHolder[0])),
                 weightLp());
         card.addView(actionRow);
 
         return card;
+    }
+
+    private View createLogoChannelSection(
+            int iconType, int accentColor, String title,
+            boolean initialEnabled, IosWidgets.IosSwitch[] swHolder, BoolCallback onToggle,
+            int initialStyle, IntCallback onStyle,
+            String speedLabel, int initialSpeed, IntCallback onSpeed,
+            String glowLabel, int initialGlow, IntCallback onGlow) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+
+        final LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setVisibility(initialEnabled ? View.VISIBLE : View.GONE);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        IosWidgets.IosIconBadge badge = new IosWidgets.IosIconBadge(this, iconType, accentColor);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        bLp.rightMargin = dp(11);
+        header.addView(badge, bLp);
+
+        TextView tv = new TextView(this);
+        tv.setText(title);
+        tv.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        header.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        IosWidgets.IosSwitch sw = new IosWidgets.IosSwitch(this);
+        sw.setCheckedSilent(initialEnabled);
+        sw.setOnCheckedChangeListener((b, isChecked) -> {
+            body.setVisibility(isChecked ? View.VISIBLE : View.GONE);
+            onToggle.onChanged(isChecked);
+        });
+        if (swHolder != null && swHolder.length > 0) {
+            swHolder[0] = sw;
+        }
+        header.addView(sw);
+        box.addView(header);
+
+        LinearLayout segWrap = new LinearLayout(this);
+        segWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
+        IosWidgets.IosSegmentedControl seg = new IosWidgets.IosSegmentedControl(
+                this,
+                new String[]{
+                        t("Evo X", "C\u1ea7u v\u1ed3ng"),
+                        t("Cyber", "Neon"),
+                        t("Fire", "L\u1eeda"),
+                        t("Hollow", "R\u1ed7ng")
+                },
+                initialStyle,
+                onStyle::onChanged);
+        segWrap.addView(seg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        body.addView(segWrap);
+
+        body.addView(createIosSliderRow(speedLabel, "x", initialSpeed, 1, 10, accentColor, onSpeed));
+        body.addView(createIosSliderRow(glowLabel, "%", initialGlow, 0, 100, accentColor, onGlow));
+        box.addView(body);
+        return box;
     }
 
     // ==================== CUSTOM PHONE SPECS CARD ====================
@@ -1369,7 +1449,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.6.1 (OS5 & OS6)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.7.1 (OS5 & OS6)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
@@ -1555,12 +1635,14 @@ public class MainActivity extends Activity {
     private void resetDeviceLogo(
             IosWidgets.IosSwitch enableSw,
             IosWidgets.IosSwitch hideBrandSw,
-            IosWidgets.IosSwitch rgbSw,
+            IosWidgets.IosSwitch brandRgbSw,
+            IosWidgets.IosSwitch textRgbSw,
             IosWidgets.IosSwitch whiteOutlineSw) {
         if (etLogoText != null) etLogoText.setText("");
         if (enableSw != null) enableSw.setChecked(false);
         if (hideBrandSw != null) hideBrandSw.setChecked(false);
-        if (rgbSw != null) rgbSw.setChecked(false);
+        if (brandRgbSw != null) brandRgbSw.setChecked(false);
+        if (textRgbSw != null) textRgbSw.setChecked(false);
         if (whiteOutlineSw != null) whiteOutlineSw.setChecked(false);
         File f = ConfigStore.getLogoImageFile(this);
         if (f.exists()) f.delete();
@@ -1569,6 +1651,8 @@ public class MainActivity extends Activity {
                 .putString(ConfigStore.KEY_LOGO_TEXT, "")
                 .putBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false)
                 .putBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false)
+                .putBoolean(ConfigStore.KEY_BRAND_RGB_ENABLED, false)
+                .putBoolean(ConfigStore.KEY_TEXT_RGB_ENABLED, false)
                 .putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, false)
                 .apply();
         refreshMediaStatuses();
