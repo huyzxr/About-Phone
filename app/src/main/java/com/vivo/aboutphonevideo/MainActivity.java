@@ -10,6 +10,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.Editable;
@@ -21,6 +22,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -141,8 +143,14 @@ public class MainActivity extends Activity {
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
-        w.setStatusBarColor(IosWidgets.COLOR_BG_GROUPED);
-        w.setNavigationBarColor(IosWidgets.COLOR_BG_GROUPED);
+        if (Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false);
+            w.setStatusBarColor(Color.TRANSPARENT);
+            w.setNavigationBarColor(Color.TRANSPARENT);
+        } else {
+            w.setStatusBarColor(IosWidgets.COLOR_BG_GROUPED);
+            w.setNavigationBarColor(IosWidgets.COLOR_BG_GROUPED);
+        }
     }
 
     private View buildIosSettingsUi() {
@@ -156,9 +164,11 @@ public class MainActivity extends Activity {
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        int sidePad = dp(16);
-        // Leave clean space at top for sticky iOS Navigation Bar
-        content.setPadding(sidePad, dp(56), sidePad, dp(40));
+        final int sidePad = dp(16);
+        final int initTopInset = getStatusBarHeight();
+        final int initBottomInset = dp(24);
+        // Leave clean space at top for status bar + sticky iOS Navigation Bar
+        content.setPadding(sidePad, initTopInset + dp(56), sidePad, initBottomInset + dp(32));
 
         SharedPreferences sp = ConfigStore.prefs(this);
 
@@ -241,11 +251,12 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ===== Sticky Translucent iOS Top Navigation Bar (Collapsing Large Title) =====
-        LinearLayout stickyNav = new LinearLayout(this);
+        final LinearLayout stickyNav = new LinearLayout(this);
         stickyNav.setOrientation(LinearLayout.VERTICAL);
+        stickyNav.setPadding(0, initTopInset, 0, 0);
 
         FrameLayout navInner = new FrameLayout(this);
-        navInner.setPadding(dp(16), dp(10), dp(16), dp(10));
+        navInner.setPadding(dp(16), dp(8), dp(16), dp(8));
 
         final TextView navTitle = new TextView(this);
         navTitle.setText("About Phone");
@@ -280,13 +291,37 @@ public class MainActivity extends Activity {
         navBackdrop.setBackgroundColor(IosWidgets.COLOR_NAV_BAR);
         navBackdrop.setAlpha(0f);
 
+        final FrameLayout.LayoutParams backdropLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, initTopInset + dp(49));
         FrameLayout navOverlay = new FrameLayout(this);
-        navOverlay.addView(navBackdrop, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(49)));
+        navOverlay.addView(navBackdrop, backdropLp);
         navOverlay.addView(stickyNav, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         root.addView(navOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+
+        // Respect Android 15/16 edge-to-edge system bar & display cutout insets dynamically
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets sysTop = insets.getInsets(
+                        WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets sysBot = insets.getInsets(
+                        WindowInsets.Type.navigationBars() | WindowInsets.Type.ime());
+                top = sysTop.top > 0 ? sysTop.top : initTopInset;
+                bottom = Math.max(dp(16), sysBot.bottom);
+            } else {
+                top = insets.getSystemWindowInsetTop();
+                bottom = Math.max(dp(16), insets.getSystemWindowInsetBottom());
+            }
+            stickyNav.setPadding(0, top, 0, 0);
+            backdropLp.height = top + dp(49);
+            navBackdrop.setLayoutParams(backdropLp);
+            content.setPadding(sidePad, top + dp(56), sidePad, bottom + dp(32));
+            return insets;
+        });
+        root.requestApplyInsets();
 
         final int collapseStart = dp(18);
         final int collapseEnd = dp(58);
@@ -359,7 +394,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v2.6.0");
+        verPill.setText("v2.6.1");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -1334,7 +1369,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.6.0 (OS5 & OS6)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.6.1 (OS5 & OS6)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
@@ -1497,6 +1532,15 @@ public class MainActivity extends Activity {
 
     private int dp(int value) {
         return IosWidgets.dp(this, value);
+    }
+
+    private int getStatusBarHeight() {
+        int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (resId > 0) {
+            int h = getResources().getDimensionPixelSize(resId);
+            if (h > 0) return h;
+        }
+        return dp(36);
     }
 
     // ==================== ACTIONS & PERSISTENCE ====================

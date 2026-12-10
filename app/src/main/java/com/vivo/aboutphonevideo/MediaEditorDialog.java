@@ -10,6 +10,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -19,6 +20,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -58,12 +60,13 @@ public final class MediaEditorDialog {
         root.setBackgroundColor(IosWidgets.COLOR_BG_GROUPED);
         RgbLogoEffect.disableVivoNightMode(root);
 
-        // iOS Top Navigation Bar (Cancel | Title | Done)
-        LinearLayout navBar = new LinearLayout(activity);
+        // iOS Top Navigation Bar (Cancel | Title | Done) with safe status-bar inset
+        final int initTop = getStatusBarHeight(activity);
+        final LinearLayout navBar = new LinearLayout(activity);
         navBar.setOrientation(LinearLayout.HORIZONTAL);
         navBar.setGravity(Gravity.CENTER_VERTICAL);
         navBar.setBackgroundColor(IosWidgets.COLOR_NAV_BAR);
-        navBar.setPadding(dp(activity, 14), dp(activity, 30), dp(activity, 14), dp(activity, 12));
+        navBar.setPadding(dp(activity, 14), initTop + dp(activity, 10), dp(activity, 14), dp(activity, 12));
 
         TextView cancelBtn = new TextView(activity);
         cancelBtn.setText(isVi ? "Hủy" : "Cancel");
@@ -333,6 +336,25 @@ public final class MediaEditorDialog {
         dock.addView(toolRow);
         root.addView(dock);
 
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top;
+            int bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets sysTop = insets.getInsets(
+                        WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets sysBot = insets.getInsets(WindowInsets.Type.navigationBars());
+                top = sysTop.top > 0 ? sysTop.top : initTop;
+                bottom = Math.max(dp(activity, 16), sysBot.bottom);
+            } else {
+                top = Math.max(initTop, insets.getSystemWindowInsetTop());
+                bottom = Math.max(dp(activity, 16), insets.getSystemWindowInsetBottom());
+            }
+            navBar.setPadding(dp(activity, 14), top + dp(activity, 8), dp(activity, 14), dp(activity, 12));
+            dock.setPadding(dp(activity, 18), dp(activity, 14), dp(activity, 18), bottom + dp(activity, 14));
+            return insets;
+        });
+        root.requestApplyInsets();
+
         dialog.setOnDismissListener(d -> {
             if (videoPreview != null) {
                 videoPreview.releasePlayer();
@@ -363,6 +385,15 @@ public final class MediaEditorDialog {
     private static int dp(Activity a, int v) {
         return (int) TypedValue.applyDimension(
                 TypedValue.COMPLEX_UNIT_DIP, v, a.getResources().getDisplayMetrics());
+    }
+
+    private static int getStatusBarHeight(Activity a) {
+        int resId = a.getResources().getIdentifier("status_bar_height", "dimen", "android");
+        if (resId > 0) {
+            int h = a.getResources().getDimensionPixelSize(resId);
+            if (h > 0) return h;
+        }
+        return dp(a, 36);
     }
 
     private static final class IosCropGridOverlay extends View {

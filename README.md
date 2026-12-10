@@ -20,8 +20,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/huyzxr/About-Phone/releases/download/v2.6.0/AboutPhone_v2.6.0_OS5_OS6_huyzxr.apk">
-    <img src="https://img.shields.io/badge/⬇_Download_APK-v2.6.0_(OS5_%26_OS6)-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v2.6.0" />
+  <a href="https://github.com/huyzxr/About-Phone/releases/download/v2.6.1/AboutPhone_v2.6.1_OS5_OS6_huyzxr.apk">
+    <img src="https://img.shields.io/badge/⬇_Download_APK-v2.6.1_(OS5_%26_OS6)-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v2.6.1" />
   </a>
   &nbsp;
   <a href="https://huyzxr.github.io/About-Phone/">
@@ -177,7 +177,7 @@ flowchart LR
 > [!IMPORTANT]
 > **Requirements:** A rooted Vivo / iQOO device running **OriginOS 5** or **OriginOS 6** with **LSPosed** installed.
 
-1. **Download** [`AboutPhone_v2.6.0_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v2.6.0/AboutPhone_v2.6.0_OS5_OS6_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v2.6.0_OS5_OS6_huyzxr.apk)) and install.
+1. **Download** [`AboutPhone_v2.6.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v2.6.1/AboutPhone_v2.6.1_OS5_OS6_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v2.6.1_OS5_OS6_huyzxr.apk)) and install.
 2. Open **LSPosed Manager** → **Modules** → enable **About Phone**.
 3. Check **System Settings** (`com.android.settings`) in the module scope.
 4. Open **About Phone**, confirm the top card shows **`Module Active`**, then customize:
@@ -202,8 +202,9 @@ flowchart LR
 ## 📜 Changelog &amp; FAQ
 
 <details>
-<summary><b>📋 Full Version History (v1.0.0 → v2.6.0)</b></summary>
+<summary><b>📋 Full Version History (v1.0.0 → v2.6.1)</b></summary>
 
+- **v2.6.1** — Fixed top sticky navigation bar &amp; Crop editor header overlapping the Android 15 / 16 edge-to-edge status bar using dynamic `WindowInsets` (`statusBars` + `displayCutout` + `navigationBars`).
 - **v2.6.0** — Complete **iOS 18 / 26 Dark Mode UI redesign** (`IosWidgets.java`): OLED `#000000` grouped layout, `#1C1C1E` cards with `0.5dp` hairlines, collapsing Large Title bar with quick **Apply** button, custom animated green `IosSwitch`, slim `IosSlider`, `IosSegmentedControl`, colorful squircle icons, and an **iOS Photos-style Crop &amp; Rotate** editor.
 - **v2.5.6** — Renamed app &amp; branding to **About Phone** (`com.vivo.aboutphonevideo`), added **3-Layer Vivo Account Card RGB** (Background LED, 360° Border Ring, Account Name LED) with 0ms RAM restore &amp; single-card anti-duplicate lock, **Evolution X RGB Logo LED + Unified White Outline Wave**, **6/6 Custom Phone Specs**, and Vivo Dark Mode inversion bypass.
 - **v2.2.1** — Instant 0ms RAM poster pre-warming, off-UI-thread async `MediaPlayer`, and flicker-free transitions on OriginOS 5 &amp; 6.
@@ -248,7 +249,7 @@ About-Phone/
 │       ├── TransformMath.java             # Shared crop/rotate/zoom matrix math
 │       └── VideoSurfaceView.java          # Opaque async MediaPlayer TextureView
 ├── release/
-│   └── AboutPhone_v2.6.0_OS5_OS6_huyzxr.apk
+│   └── AboutPhone_v2.6.1_OS5_OS6_huyzxr.apk
 └── README.md
 ```
 
@@ -282,7 +283,7 @@ About-Phone/
 - **🎬 Video / Ảnh Thẻ &amp; Hình nền toàn màn hình + Cắt &amp; Xoay:** Chọn Video hoặc Ảnh từ thư viện, kéo/thu phóng (`1.00x–4.00x`) và xoay `±90°` theo lưới 3×3 trực tiếp, nạp poster khung hình đầu 0ms từ RAM không chớp đen.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhone_v2.6.0_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v2.6.0/AboutPhone_v2.6.0_OS5_OS6_huyzxr.apk) (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
+1. Tải và cài đặt [`AboutPhone_v2.6.1_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v2.6.1/AboutPhone_v2.6.1_OS5_OS6_huyzxr.apk) (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
 2. Mở **LSPosed** → bật mô-đun **About Phone** → tích chọn **Cài đặt hệ thống** (`com.android.settings`).
 3. Mở **About Phone**, tùy chỉnh Video/Ảnh, 6/6 thông số, Logo LED RGB hoặc Thẻ Tài khoản vivo RGB theo sở thích.
 4. Nhấn **Buộc dừng Cài đặt** (hoặc nút **Áp dụng** ở góc trên phải) rồi mở lại **Cài đặt** để trải nghiệm ngay!
