@@ -1,0 +1,42 @@
+name: Bug Report
+description: Report a bug on OriginOS 5 or OriginOS 6
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: device
+    attributes:
+      label: Device & ROM Version
+      description: Your Vivo / iQOO model and exact OriginOS build number
+      placeholder: "e.g., iQOO Z9 Turbo (PD2352) • OriginOS 6 (16.2.18.0)"
+    validations:
+      required: true
+  - type: dropdown
+    id: originos
+    attributes:
+      label: OriginOS Version
+      options:
+        - OriginOS 6 (Android 16)
+        - OriginOS 5 (Android 15)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Module & LSPosed Version
+      placeholder: "e.g., About Phone v2.5.6 • LSPosed 1.10.x"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce it.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: LSPosed Logs / Screenshots (Optional)
+      render: text

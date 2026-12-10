@@ -1,0 +1,17 @@
+name: Feature Request
+description: Suggest a new customization or visual effect for About Phone
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Feature Description
+      description: Describe the customization, RGB effect, or ROM support you'd like to see.
+    validations:
+      required: true
+  - type: input
+    id: rom
+    attributes:
+      label: Target ROM / Device
+      placeholder: "e.g., OriginOS 6 on iQOO 13"

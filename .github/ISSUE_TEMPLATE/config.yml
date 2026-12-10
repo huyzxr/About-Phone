@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 🌐 Live Interactive Showcase
+    url: https://huyzxr.github.io/About-Phone/
+    about: Try the interactive RGB & OriginOS preview right in your browser.
+  - name: 📦 Latest Releases & APK Downloads
+    url: https://github.com/huyzxr/About-Phone/releases/latest
+    about: Download the latest About Phone APK for OriginOS 5 & 6.
