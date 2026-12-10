@@ -289,15 +289,11 @@ About-Phone/
 
 ---
 
-## 👨‍💻 Author &amp; Companion Projects
+## 👨‍💻 Author
 
 <div align="center">
   <a href="https://github.com/huyzxr">
     <img src="https://img.shields.io/badge/GitHub-@huyzxr-1C1C1E?style=for-the-badge&logo=github&logoColor=white" alt="GitHub huyzxr" />
-  </a>
-  &nbsp;
-  <a href="https://github.com/huyzxr/Device-Spoofer">
-    <img src="https://img.shields.io/badge/Companion-Device_Spoofer_(API_102)-30D158?style=for-the-badge&logo=android&logoColor=white" alt="Device Spoofer" />
   </a>
   <br/><br/>
   <sub>Maintained &amp; crafted with ❤️ by <a href="https://github.com/huyzxr"><b>@huyzxr</b></a> • Licensed under MIT</sub>
