@@ -664,6 +664,7 @@ public final class RgbLogoEffect {
         private int outlineGlowPercent;
         private int horizontalGravity = Gravity.CENTER_HORIZONTAL;
 
+        private Bitmap brandOrigBitmap;
         private Bitmap brandFillAlpha;
         private Bitmap brandOutlineAlpha;
         private int brandOutlinePadPx;
@@ -672,6 +673,7 @@ public final class RgbLogoEffect {
         private int brandGapPx;
 
         private final Paint measurePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint origBrandPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint whiteSolidPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
         private final Paint brandFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -838,12 +840,16 @@ public final class RgbLogoEffect {
         }
 
         public void setBrandDrawable(Drawable d, int gapPx) {
+            if (brandOrigBitmap != null && !brandOrigBitmap.isRecycled()) {
+                brandOrigBitmap.recycle();
+            }
             if (brandFillAlpha != null && !brandFillAlpha.isRecycled()) {
                 brandFillAlpha.recycle();
             }
             if (brandOutlineAlpha != null && !brandOutlineAlpha.isRecycled()) {
                 brandOutlineAlpha.recycle();
             }
+            brandOrigBitmap = null;
             brandFillAlpha = null;
             brandOutlineAlpha = null;
             brandOutlinePadPx = 0;
@@ -851,22 +857,22 @@ public final class RgbLogoEffect {
             brandDrawH = 0;
             this.brandGapPx = gapPx;
             if (d != null) {
-                Rect bounds = d.getBounds();
-                int w = bounds.width() > 0 ? bounds.width() : d.getIntrinsicWidth();
-                int h = bounds.height() > 0 ? bounds.height() : d.getIntrinsicHeight();
+                Rect savedBounds = new Rect(d.getBounds());
+                int w = savedBounds.width() > 0 ? savedBounds.width() : d.getIntrinsicWidth();
+                int h = savedBounds.height() > 0 ? savedBounds.height() : d.getIntrinsicHeight();
                 if (w > 0 && h > 0) {
                     Bitmap raw = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
                     Canvas c = new Canvas(raw);
                     disableCanvasNightMode(c);
-                    Drawable copy = d.getConstantState() != null ? d.getConstantState().newDrawable().mutate() : d.mutate();
-                    copy.setBounds(0, 0, w, h);
-                    copy.clearColorFilter();
-                    copy.draw(c);
+                    // Draw original drawable preserving its exact full-color artwork & runtime tint
+                    d.setBounds(0, 0, w, h);
+                    d.draw(c);
+                    d.setBounds(savedBounds);
+                    brandOrigBitmap = raw;
                     brandFillAlpha = raw.extractAlpha();
                     int[] padOut = new int[1];
                     brandOutlineAlpha = buildHollowOutlineAlpha(raw, dpToPx(1.35f), padOut);
                     brandOutlinePadPx = padOut[0];
-                    raw.recycle();
                     brandDrawW = w;
                     brandDrawH = h;
                 }
@@ -1155,8 +1161,12 @@ public final class RgbLogoEffect {
                     }
                     canvas.drawBitmap(brandFillAlpha, null, brandFillRect, brandFillPaint);
                 } else if (!isBrandHollow()) {
-                    // Brand RGB OFF -> crisp white stock brand icon
-                    canvas.drawBitmap(brandFillAlpha, null, brandFillRect, whiteSolidPaint);
+                    // Brand RGB OFF -> preserve the EXACT original full-color image/logo (never turn opaque images white!)
+                    if (brandOrigBitmap != null && !brandOrigBitmap.isRecycled()) {
+                        canvas.drawBitmap(brandOrigBitmap, null, brandFillRect, origBrandPaint);
+                    } else {
+                        canvas.drawBitmap(brandFillAlpha, null, brandFillRect, whiteSolidPaint);
+                    }
                 }
 
                 if (brandOutlineAlpha != null && !brandOutlineAlpha.isRecycled() && !brandOutlineRect.isEmpty()) {
@@ -1218,56 +1228,97 @@ public final class RgbLogoEffect {
     }
 
     /**
-     * Custom logo renderer for transparent PNG logos supporting independent layering of:
-     *  - Interior Fill: Original PNG / Flowing RGB (Rainbow, Cyber, Fire) / Transparent Hollow
-     *  - Independent Pure-White Outline Beam (ALPHA_8 mask -> zero black artifacts!)
+     * Dual-PNG logo renderer supporting TWO independent PNG slots side-by-side:
+     *  - Left slot (`brandBitmap`): Brand logo PNG (replaces iQOO / vivo) with independent Brand RGB channel
+     *  - Right slot (`textBitmap`): Model text PNG (replaces Z9 Turbo) with independent Model Text RGB channel
+     *  - Unified luminous White Outline Beam flowing continuously across BOTH PNGs!
      *  - Respects stock horizontal alignment (RIGHT on OriginOS 6, CENTER/LEFT on OriginOS 5).
      */
     public static final class RgbLogoImageView extends View {
-        private Bitmap bitmap;
-        private Bitmap alphaMask;
-        private Bitmap hollowOutlineAlpha;
-        private int hollowPadPx;
-        private boolean rgbEnabled;
-        private int style;
+        // Left slot: Brand Logo PNG
+        private Bitmap brandBitmap;
+        private Bitmap brandAlphaMask;
+        private Bitmap brandOutlineAlpha;
+        private int brandOutlinePadPx;
+        private boolean brandRgbEnabled;
+        private int brandStyle;
+        private int brandSpeed;
+        private int brandGlowPercent;
+
+        // Right slot: Model Text PNG
+        private Bitmap textBitmap;
+        private Bitmap textAlphaMask;
+        private Bitmap textOutlineAlpha;
+        private int textOutlinePadPx;
+        private boolean textRgbEnabled;
+        private int textStyle;
+        private int textSpeed;
+        private int textGlowPercent;
+
+        // Shared White Outline Beam
         private boolean whiteOutlineEnabled;
-        private int fillSpeed;
-        private int fillGlowPercent;
         private int outlineSpeed;
         private int outlineGlowPercent;
         private int horizontalGravity = Gravity.CENTER_HORIZONTAL;
 
         private final Paint bmpPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint fillShaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint brandFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint brandGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint textFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint textGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Paint fillGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Paint outlineGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-        private final Matrix shaderMatrix = new Matrix();
-        private final Matrix whiteWaveMatrix = new Matrix();
-        private final RectF dstRect = new RectF();
-        private final RectF outlineRect = new RectF();
 
-        private LinearGradient linearShader;
+        private final Matrix brandShaderMatrix = new Matrix();
+        private final Matrix textShaderMatrix = new Matrix();
+        private final Matrix whiteWaveMatrix = new Matrix();
+
+        private final RectF brandDstRect = new RectF();
+        private final RectF brandOutlineRect = new RectF();
+        private final RectF textDstRect = new RectF();
+        private final RectF textOutlineRect = new RectF();
+
+        private LinearGradient brandLinearShader;
+        private float brandShaderSpan = 0f;
+        private LinearGradient textLinearShader;
+        private float textShaderSpan = 0f;
         private LinearGradient whiteWaveShader;
-        private float shaderSpan = 0f;
         private float whiteSpan = 0f;
-        private float fillAnimFrac = 0f;
+
+        private float brandAnimFrac = 0f;
+        private float textAnimFrac = 0f;
         private float outlineAnimFrac = 0f;
-        private ValueAnimator fillAnimator;
+        private ValueAnimator brandFillAnimator;
+        private ValueAnimator textFillAnimator;
         private ValueAnimator outlineAnimator;
 
         public RgbLogoImageView(Context context, boolean rgbEnabled, int style,
                                 boolean whiteOutlineEnabled,
                                 int fillSpeed, int fillGlowPercent, int outlineSpeed, int outlineGlowPercent) {
+            this(context,
+                    rgbEnabled, style, fillSpeed, fillGlowPercent,
+                    rgbEnabled, style, fillSpeed, fillGlowPercent,
+                    whiteOutlineEnabled, outlineSpeed, outlineGlowPercent);
+        }
+
+        public RgbLogoImageView(Context context,
+                                boolean brandRgbEnabled, int brandStyle, int brandSpeed, int brandGlowPercent,
+                                boolean textRgbEnabled, int textStyle, int textSpeed, int textGlowPercent,
+                                boolean whiteOutlineEnabled, int outlineSpeed, int outlineGlowPercent) {
             super(context);
-            this.rgbEnabled = rgbEnabled;
-            this.style = style;
+            this.brandRgbEnabled = brandRgbEnabled;
+            this.brandStyle = brandStyle;
+            this.brandSpeed = brandSpeed;
+            this.brandGlowPercent = brandGlowPercent;
+            this.textRgbEnabled = textRgbEnabled;
+            this.textStyle = textStyle;
+            this.textSpeed = textSpeed;
+            this.textGlowPercent = textGlowPercent;
             this.whiteOutlineEnabled = whiteOutlineEnabled;
-            this.fillSpeed = fillSpeed;
-            this.fillGlowPercent = fillGlowPercent;
             this.outlineSpeed = outlineSpeed;
             this.outlineGlowPercent = outlineGlowPercent;
-            this.fillShaderPaint.setColor(Color.WHITE);
+            this.brandFillPaint.setColor(Color.WHITE);
+            this.textFillPaint.setColor(Color.WHITE);
             this.outlinePaint.setColor(Color.WHITE);
             disableVivoNightMode(this);
             updateGlowFilter();
@@ -1275,86 +1326,152 @@ public final class RgbLogoEffect {
 
         public void setHorizontalGravity(int gravity) {
             this.horizontalGravity = gravity;
-            computeDstRect();
+            computeDstRects();
             invalidate();
         }
 
-        private boolean needsOutlineMask() {
-            return whiteOutlineEnabled || (rgbEnabled && style == STYLE_HOLLOW_WHITE);
+        private boolean hasBrandRgbFill() {
+            return brandRgbEnabled && brandStyle != STYLE_HOLLOW_WHITE;
         }
 
-        private boolean hasRgbFill() {
-            return rgbEnabled && style != STYLE_HOLLOW_WHITE;
+        private boolean isBrandHollow() {
+            return brandRgbEnabled && brandStyle == STYLE_HOLLOW_WHITE;
         }
 
-        private boolean needsAnimation() {
-            return hasRgbFill() || whiteOutlineEnabled;
+        private boolean hasTextRgbFill() {
+            return textRgbEnabled && textStyle != STYLE_HOLLOW_WHITE;
+        }
+
+        private boolean isTextHollow() {
+            return textRgbEnabled && textStyle == STYLE_HOLLOW_WHITE;
+        }
+
+        private boolean needsBrandOutline() {
+            return whiteOutlineEnabled || isBrandHollow();
+        }
+
+        private boolean needsTextOutline() {
+            return whiteOutlineEnabled || isTextHollow();
+        }
+
+        public void setBrandLogoBitmap(Bitmap bmp) {
+            this.brandBitmap = bmp;
+            if (this.brandAlphaMask != null && !this.brandAlphaMask.isRecycled()) {
+                this.brandAlphaMask.recycle();
+            }
+            if (this.brandOutlineAlpha != null && !this.brandOutlineAlpha.isRecycled()) {
+                this.brandOutlineAlpha.recycle();
+            }
+            this.brandAlphaMask = null;
+            this.brandOutlineAlpha = null;
+            this.brandOutlinePadPx = 0;
+            if (bmp != null && !bmp.isRecycled()) {
+                try {
+                    this.brandAlphaMask = bmp.extractAlpha();
+                } catch (Throwable ignored) {
+                }
+                if (needsBrandOutline()) {
+                    float stroke = Math.max(2f, Math.min(6f, bmp.getHeight() * 0.03f));
+                    int[] padOut = new int[1];
+                    this.brandOutlineAlpha = buildHollowOutlineAlpha(bmp, stroke, padOut);
+                    this.brandOutlinePadPx = padOut[0];
+                }
+            }
+            computeDstRects();
+            invalidate();
         }
 
         public void setLogoBitmap(Bitmap bmp) {
-            this.bitmap = bmp;
-            if (this.alphaMask != null && !this.alphaMask.isRecycled()) {
-                this.alphaMask.recycle();
+            this.textBitmap = bmp;
+            if (this.textAlphaMask != null && !this.textAlphaMask.isRecycled()) {
+                this.textAlphaMask.recycle();
             }
-            if (this.hollowOutlineAlpha != null && !this.hollowOutlineAlpha.isRecycled()) {
-                this.hollowOutlineAlpha.recycle();
+            if (this.textOutlineAlpha != null && !this.textOutlineAlpha.isRecycled()) {
+                this.textOutlineAlpha.recycle();
             }
-            this.alphaMask = null;
-            this.hollowOutlineAlpha = null;
-            this.hollowPadPx = 0;
+            this.textAlphaMask = null;
+            this.textOutlineAlpha = null;
+            this.textOutlinePadPx = 0;
             if (bmp != null && !bmp.isRecycled()) {
                 try {
-                    this.alphaMask = bmp.extractAlpha();
+                    this.textAlphaMask = bmp.extractAlpha();
                 } catch (Throwable ignored) {
                 }
-                if (needsOutlineMask()) {
+                if (needsTextOutline()) {
                     float stroke = Math.max(2f, Math.min(6f, bmp.getHeight() * 0.03f));
                     int[] padOut = new int[1];
-                    this.hollowOutlineAlpha = buildHollowOutlineAlpha(bmp, stroke, padOut);
-                    this.hollowPadPx = padOut[0];
+                    this.textOutlineAlpha = buildHollowOutlineAlpha(bmp, stroke, padOut);
+                    this.textOutlinePadPx = padOut[0];
                 }
             }
-            computeDstRect();
+            computeDstRects();
             invalidate();
         }
 
-        public void updateRgbConfig(boolean rgbEnabled, int style, boolean whiteOutlineEnabled,
-                                    int fillSpeed, int fillGlowPercent, int outlineSpeed, int outlineGlowPercent) {
-            this.rgbEnabled = rgbEnabled;
-            this.style = style;
+        public void updateDualRgbConfig(
+                boolean brandRgbEnabled, int brandStyle, int brandSpeed, int brandGlowPercent,
+                boolean textRgbEnabled, int textStyle, int textSpeed, int textGlowPercent,
+                boolean whiteOutlineEnabled, int outlineSpeed, int outlineGlowPercent) {
+            this.brandRgbEnabled = brandRgbEnabled;
+            this.brandStyle = brandStyle;
+            this.brandSpeed = brandSpeed;
+            this.brandGlowPercent = brandGlowPercent;
+            this.textRgbEnabled = textRgbEnabled;
+            this.textStyle = textStyle;
+            this.textSpeed = textSpeed;
+            this.textGlowPercent = textGlowPercent;
             this.whiteOutlineEnabled = whiteOutlineEnabled;
-            this.fillSpeed = fillSpeed;
-            this.fillGlowPercent = fillGlowPercent;
             this.outlineSpeed = outlineSpeed;
             this.outlineGlowPercent = outlineGlowPercent;
-            this.linearShader = null;
+            this.brandLinearShader = null;
+            this.textLinearShader = null;
             this.whiteWaveShader = null;
-            if (needsOutlineMask() && hollowOutlineAlpha == null
-                    && bitmap != null && !bitmap.isRecycled()) {
-                float stroke = Math.max(2f, Math.min(6f, bitmap.getHeight() * 0.03f));
+
+            if (needsBrandOutline() && brandOutlineAlpha == null
+                    && brandBitmap != null && !brandBitmap.isRecycled()) {
+                float stroke = Math.max(2f, Math.min(6f, brandBitmap.getHeight() * 0.03f));
                 int[] padOut = new int[1];
-                this.hollowOutlineAlpha = buildHollowOutlineAlpha(bitmap, stroke, padOut);
-                this.hollowPadPx = padOut[0];
+                this.brandOutlineAlpha = buildHollowOutlineAlpha(brandBitmap, stroke, padOut);
+                this.brandOutlinePadPx = padOut[0];
+            }
+            if (needsTextOutline() && textOutlineAlpha == null
+                    && textBitmap != null && !textBitmap.isRecycled()) {
+                float stroke = Math.max(2f, Math.min(6f, textBitmap.getHeight() * 0.03f));
+                int[] padOut = new int[1];
+                this.textOutlineAlpha = buildHollowOutlineAlpha(textBitmap, stroke, padOut);
+                this.textOutlinePadPx = padOut[0];
             }
             updateGlowFilter();
+            computeDstRects();
             restartAnimatorIfNeeded();
             invalidate();
         }
 
         private void updateGlowFilter() {
-            float fillFrac = Math.max(0f, Math.min(1f, fillGlowPercent / 100f));
-            float outlineFrac = Math.max(0f, Math.min(1f, outlineGlowPercent / 100f));
-            boolean anyGlow = (hasRgbFill() && fillFrac > 0.05f) || (whiteOutlineEnabled && outlineFrac > 0.05f);
-            if (hasRgbFill() && fillFrac > 0.05f) {
+            float bFrac = Math.max(0f, Math.min(1f, brandGlowPercent / 100f));
+            float tFrac = Math.max(0f, Math.min(1f, textGlowPercent / 100f));
+            float oFrac = Math.max(0f, Math.min(1f, outlineGlowPercent / 100f));
+            boolean anyGlow = (hasBrandRgbFill() && bFrac > 0.05f)
+                    || (hasTextRgbFill() && tFrac > 0.05f)
+                    || (whiteOutlineEnabled && oFrac > 0.05f);
+
+            if (hasBrandRgbFill() && bFrac > 0.05f) {
                 float blurPx = TypedValue.applyDimension(
-                        TypedValue.COMPLEX_UNIT_DIP, 9f * fillFrac, getResources().getDisplayMetrics());
-                fillGlowPaint.setMaskFilter(new BlurMaskFilter(Math.max(1f, blurPx), BlurMaskFilter.Blur.NORMAL));
+                        TypedValue.COMPLEX_UNIT_DIP, 9f * bFrac, getResources().getDisplayMetrics());
+                brandGlowPaint.setMaskFilter(new BlurMaskFilter(Math.max(1f, blurPx), BlurMaskFilter.Blur.NORMAL));
             } else {
-                fillGlowPaint.setMaskFilter(null);
+                brandGlowPaint.setMaskFilter(null);
             }
-            if (whiteOutlineEnabled && outlineFrac > 0.05f) {
+            if (hasTextRgbFill() && tFrac > 0.05f) {
                 float blurPx = TypedValue.applyDimension(
-                        TypedValue.COMPLEX_UNIT_DIP, 9f * outlineFrac, getResources().getDisplayMetrics());
+                        TypedValue.COMPLEX_UNIT_DIP, 9f * tFrac, getResources().getDisplayMetrics());
+                textGlowPaint.setMaskFilter(new BlurMaskFilter(Math.max(1f, blurPx), BlurMaskFilter.Blur.NORMAL));
+            } else {
+                textGlowPaint.setMaskFilter(null);
+            }
+            if (whiteOutlineEnabled && oFrac > 0.05f) {
+                float blurPx = TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP, 9f * oFrac, getResources().getDisplayMetrics());
                 outlineGlowPaint.setMaskFilter(new BlurMaskFilter(Math.max(1f, blurPx), BlurMaskFilter.Blur.NORMAL));
             } else {
                 outlineGlowPaint.setMaskFilter(null);
@@ -1362,49 +1479,83 @@ public final class RgbLogoEffect {
             setLayerType(anyGlow ? LAYER_TYPE_SOFTWARE : LAYER_TYPE_NONE, null);
         }
 
-        private void computeDstRect() {
+        private void computeDstRects() {
+            brandDstRect.setEmpty();
+            brandOutlineRect.setEmpty();
+            textDstRect.setEmpty();
+            textOutlineRect.setEmpty();
+
             int vw = getWidth() - getPaddingLeft() - getPaddingRight();
             int vh = getHeight() - getPaddingTop() - getPaddingBottom();
-            if (vw <= 0 || vh <= 0 || bitmap == null || bitmap.isRecycled()) {
-                dstRect.setEmpty();
-                outlineRect.setEmpty();
-                return;
-            }
-            float bw = bitmap.getWidth();
-            float bh = bitmap.getHeight();
-            if (bw <= 0 || bh <= 0) {
-                dstRect.setEmpty();
-                outlineRect.setEmpty();
-                return;
-            }
-            boolean hasGlow = (hasRgbFill() && fillGlowPercent > 5) || (whiteOutlineEnabled && outlineGlowPercent > 5);
+            if (vw <= 0 || vh <= 0) return;
+
+            boolean hasB = (brandBitmap != null && !brandBitmap.isRecycled()
+                    && brandBitmap.getWidth() > 0 && brandBitmap.getHeight() > 0);
+            boolean hasT = (textBitmap != null && !textBitmap.isRecycled()
+                    && textBitmap.getWidth() > 0 && textBitmap.getHeight() > 0);
+            if (!hasB && !hasT) return;
+
+            boolean hasGlow = (hasBrandRgbFill() && brandGlowPercent > 5)
+                    || (hasTextRgbFill() && textGlowPercent > 5)
+                    || (whiteOutlineEnabled && outlineGlowPercent > 5);
             float pad = hasGlow
                     ? TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 6f, getResources().getDisplayMetrics())
                     : 0f;
             float availW = Math.max(1f, vw - pad * 2f);
             float availH = Math.max(1f, vh - pad * 2f);
-            float scale = Math.min(availW / bw, availH / bh);
-            float dw = bw * scale;
-            float dh = bh * scale;
-            float left;
+
+            float gap = (hasB && hasT)
+                    ? TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 8f, getResources().getDisplayMetrics())
+                    : 0f;
+
+            // Normalize both slots to availH, then fit total width inside availW
+            float bW = hasB ? availH * ((float) brandBitmap.getWidth() / (float) brandBitmap.getHeight()) : 0f;
+            float tW = hasT ? availH * ((float) textBitmap.getWidth() / (float) textBitmap.getHeight()) : 0f;
+            float totalW = bW + gap + tW;
+
+            float fit = (totalW > availW && totalW > 0f) ? (availW / totalW) : 1f;
+            float dh = availH * fit;
+            float bwScaled = bW * fit;
+            float twScaled = tW * fit;
+            float gapScaled = gap * fit;
+            float finalTotalW = bwScaled + gapScaled + twScaled;
+
+            float startX;
             if (horizontalGravity == Gravity.RIGHT || horizontalGravity == Gravity.END) {
-                left = getPaddingLeft() + vw - pad - dw;
+                startX = getPaddingLeft() + vw - pad - finalTotalW;
             } else if (horizontalGravity == Gravity.LEFT || horizontalGravity == Gravity.START) {
-                left = getPaddingLeft() + pad;
+                startX = getPaddingLeft() + pad;
             } else {
-                left = getPaddingLeft() + (vw - dw) * 0.5f;
+                startX = getPaddingLeft() + (vw - finalTotalW) * 0.5f;
             }
             float top = getPaddingTop() + (vh - dh) * 0.5f;
-            dstRect.set(left, top, left + dw, top + dh);
-            float padScaled = hollowPadPx * scale;
-            outlineRect.set(left - padScaled, top - padScaled, left + dw + padScaled, top + dh + padScaled);
+
+            float curX = startX;
+            if (hasB) {
+                brandDstRect.set(curX, top, curX + bwScaled, top + dh);
+                float bScale = dh / (float) brandBitmap.getHeight();
+                float bPad = brandOutlinePadPx * bScale;
+                brandOutlineRect.set(
+                        brandDstRect.left - bPad, brandDstRect.top - bPad,
+                        brandDstRect.right + bPad, brandDstRect.bottom + bPad);
+                curX += bwScaled + gapScaled;
+            }
+            if (hasT) {
+                textDstRect.set(curX, top, curX + twScaled, top + dh);
+                float tScale = dh / (float) textBitmap.getHeight();
+                float tPad = textOutlinePadPx * tScale;
+                textOutlineRect.set(
+                        textDstRect.left - tPad, textDstRect.top - tPad,
+                        textDstRect.right + tPad, textDstRect.bottom + tPad);
+            }
         }
 
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
-            computeDstRect();
-            linearShader = null;
+            computeDstRects();
+            brandLinearShader = null;
+            textLinearShader = null;
             whiteWaveShader = null;
         }
 
@@ -1421,9 +1572,13 @@ public final class RgbLogoEffect {
         }
 
         private void stopAnimator() {
-            if (fillAnimator != null) {
-                fillAnimator.cancel();
-                fillAnimator = null;
+            if (brandFillAnimator != null) {
+                brandFillAnimator.cancel();
+                brandFillAnimator = null;
+            }
+            if (textFillAnimator != null) {
+                textFillAnimator.cancel();
+                textFillAnimator = null;
             }
             if (outlineAnimator != null) {
                 outlineAnimator.cancel();
@@ -1436,18 +1591,31 @@ public final class RgbLogoEffect {
             if (!isAttachedToWindow()) {
                 return;
             }
-            if (hasRgbFill()) {
-                fillAnimator = ValueAnimator.ofFloat(0f, 1f);
-                fillAnimator.setDuration(durationForSpeed(fillSpeed));
-                fillAnimator.setRepeatCount(ValueAnimator.INFINITE);
-                fillAnimator.setRepeatMode(ValueAnimator.RESTART);
-                fillAnimator.setInterpolator(new LinearInterpolator());
-                fillAnimator.addUpdateListener(va -> {
-                    fillAnimFrac = (Float) va.getAnimatedValue();
+            if (hasBrandRgbFill()) {
+                brandFillAnimator = ValueAnimator.ofFloat(0f, 1f);
+                brandFillAnimator.setDuration(durationForSpeed(brandSpeed));
+                brandFillAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                brandFillAnimator.setRepeatMode(ValueAnimator.RESTART);
+                brandFillAnimator.setInterpolator(new LinearInterpolator());
+                brandFillAnimator.addUpdateListener(va -> {
+                    brandAnimFrac = (Float) va.getAnimatedValue();
                     invalidate();
                 });
-                trackAnimator(fillAnimator);
-                fillAnimator.start();
+                trackAnimator(brandFillAnimator);
+                brandFillAnimator.start();
+            }
+            if (hasTextRgbFill()) {
+                textFillAnimator = ValueAnimator.ofFloat(0f, 1f);
+                textFillAnimator.setDuration(durationForSpeed(textSpeed));
+                textFillAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                textFillAnimator.setRepeatMode(ValueAnimator.RESTART);
+                textFillAnimator.setInterpolator(new LinearInterpolator());
+                textFillAnimator.addUpdateListener(va -> {
+                    textAnimFrac = (Float) va.getAnimatedValue();
+                    invalidate();
+                });
+                trackAnimator(textFillAnimator);
+                textFillAnimator.start();
             }
             if (whiteOutlineEnabled) {
                 outlineAnimator = ValueAnimator.ofFloat(0f, 1f);
@@ -1467,60 +1635,95 @@ public final class RgbLogoEffect {
         @Override
         protected void onDraw(Canvas canvas) {
             disableCanvasNightMode(canvas);
-            if (bitmap == null || bitmap.isRecycled() || dstRect.isEmpty()) {
-                return;
+
+            if (whiteOutlineEnabled) {
+                float wSpan = Math.max(240f, getWidth() * 1.35f);
+                if (whiteWaveShader == null || Math.abs(wSpan - whiteSpan) > 24f) {
+                    whiteWaveShader = new LinearGradient(0f, 0f, wSpan, 0f, WHITE_BEAM_WAVE, null, Shader.TileMode.REPEAT);
+                    whiteSpan = wSpan;
+                }
+                whiteWaveMatrix.setTranslate(outlineAnimFrac * whiteSpan, 0f);
+                whiteWaveShader.setLocalMatrix(whiteWaveMatrix);
             }
 
-            boolean isHollow = rgbEnabled && style == STYLE_HOLLOW_WHITE;
-            boolean hasFill = hasRgbFill();
+            // === Left Slot: Brand Logo PNG (iQOO position) ===
+            if (brandBitmap != null && !brandBitmap.isRecycled() && !brandDstRect.isEmpty()) {
+                if (hasBrandRgbFill() && brandAlphaMask != null && !brandAlphaMask.isRecycled()) {
+                    int[] palette = paletteFor(brandStyle);
+                    float span = Math.max(180f, brandDstRect.width() * 1.55f);
+                    if (brandLinearShader == null || Math.abs(span - brandShaderSpan) > 20f) {
+                        brandLinearShader = new LinearGradient(
+                                brandDstRect.left, 0f, brandDstRect.left + span, 0f,
+                                palette, null, Shader.TileMode.REPEAT);
+                        brandShaderSpan = span;
+                    }
+                    brandShaderMatrix.setTranslate(brandAnimFrac * brandShaderSpan, 0f);
+                    brandLinearShader.setLocalMatrix(brandShaderMatrix);
 
-            // 1. Interior fill layer (independent fillSpeed & fillGlowPercent)
-            if (hasFill && alphaMask != null && !alphaMask.isRecycled()) {
-                int[] palette = paletteFor(style);
-                float span = Math.max(240f, dstRect.width() * 1.4f);
-                if (linearShader == null || Math.abs(span - shaderSpan) > 20f) {
-                    linearShader = new LinearGradient(0f, 0f, span, 0f, palette, null, Shader.TileMode.REPEAT);
-                    shaderSpan = span;
+                    if (brandGlowPercent > 5) {
+                        int lead = samplePalette(palette, 1f - brandAnimFrac);
+                        int alpha = Math.round(185f * (brandGlowPercent / 100f));
+                        brandGlowPaint.setColor(Color.argb(alpha, Color.red(lead), Color.green(lead), Color.blue(lead)));
+                        canvas.drawBitmap(brandAlphaMask, null, brandDstRect, brandGlowPaint);
+                    }
+                    brandFillPaint.setShader(brandLinearShader);
+                    canvas.drawBitmap(brandAlphaMask, null, brandDstRect, brandFillPaint);
+                } else if (!isBrandHollow()) {
+                    canvas.drawBitmap(brandBitmap, null, brandDstRect, bmpPaint);
                 }
-                shaderMatrix.setTranslate(fillAnimFrac * shaderSpan, 0f);
-                linearShader.setLocalMatrix(shaderMatrix);
 
-                if (fillGlowPercent > 5) {
-                    int leadColor = samplePalette(palette, 1f - fillAnimFrac);
-                    int alpha = Math.round(185f * (fillGlowPercent / 100f));
-                    fillGlowPaint.setColor(Color.argb(alpha, Color.red(leadColor), Color.green(leadColor), Color.blue(leadColor)));
-                    canvas.drawBitmap(alphaMask, null, dstRect, fillGlowPaint);
+                if ((whiteOutlineEnabled || isBrandHollow())
+                        && brandOutlineAlpha != null && !brandOutlineAlpha.isRecycled()) {
+                    drawSlotOutline(canvas, brandOutlineAlpha, brandOutlineRect);
                 }
-
-                fillShaderPaint.setShader(linearShader);
-                canvas.drawBitmap(alphaMask, null, dstRect, fillShaderPaint);
-            } else if (!isHollow) {
-                canvas.drawBitmap(bitmap, null, dstRect, bmpPaint);
             }
 
-            // 2. Independent Luminous White Outline Beam (independent outlineSpeed & outlineGlowPercent)
-            if ((whiteOutlineEnabled || isHollow) && hollowOutlineAlpha != null && !hollowOutlineAlpha.isRecycled()) {
-                if (whiteOutlineEnabled) {
-                    float wSpan = Math.max(200f, outlineRect.width() * 1.5f);
-                    if (whiteWaveShader == null || Math.abs(wSpan - whiteSpan) > 20f) {
-                        whiteWaveShader = new LinearGradient(0f, 0f, wSpan, 0f, WHITE_BEAM_WAVE, null, Shader.TileMode.REPEAT);
-                        whiteSpan = wSpan;
+            // === Right Slot: Model Text PNG (Z9 Turbo position) ===
+            if (textBitmap != null && !textBitmap.isRecycled() && !textDstRect.isEmpty()) {
+                if (hasTextRgbFill() && textAlphaMask != null && !textAlphaMask.isRecycled()) {
+                    int[] palette = paletteFor(textStyle);
+                    float span = Math.max(200f, textDstRect.width() * 1.45f);
+                    if (textLinearShader == null || Math.abs(span - textShaderSpan) > 20f) {
+                        textLinearShader = new LinearGradient(
+                                textDstRect.left, 0f, textDstRect.left + span, 0f,
+                                palette, null, Shader.TileMode.REPEAT);
+                        textShaderSpan = span;
                     }
-                    whiteWaveMatrix.setTranslate(outlineAnimFrac * whiteSpan, 0f);
-                    whiteWaveShader.setLocalMatrix(whiteWaveMatrix);
+                    textShaderMatrix.setTranslate(textAnimFrac * textShaderSpan, 0f);
+                    textLinearShader.setLocalMatrix(textShaderMatrix);
 
-                    if (outlineGlowPercent > 5) {
-                        outlineGlowPaint.setColor(Color.argb(Math.round(220f * (outlineGlowPercent / 100f)), 255, 255, 255));
-                        outlineGlowPaint.setShader(whiteWaveShader);
-                        canvas.drawBitmap(hollowOutlineAlpha, null, outlineRect, outlineGlowPaint);
+                    if (textGlowPercent > 5) {
+                        int lead = samplePalette(palette, 1f - textAnimFrac);
+                        int alpha = Math.round(185f * (textGlowPercent / 100f));
+                        textGlowPaint.setColor(Color.argb(alpha, Color.red(lead), Color.green(lead), Color.blue(lead)));
+                        canvas.drawBitmap(textAlphaMask, null, textDstRect, textGlowPaint);
                     }
-                    outlinePaint.setShader(whiteWaveShader);
-                    canvas.drawBitmap(hollowOutlineAlpha, null, outlineRect, outlinePaint);
-                } else {
-                    outlinePaint.setShader(null);
-                    outlinePaint.setColor(0x55FFFFFF);
-                    canvas.drawBitmap(hollowOutlineAlpha, null, outlineRect, outlinePaint);
+                    textFillPaint.setShader(textLinearShader);
+                    canvas.drawBitmap(textAlphaMask, null, textDstRect, textFillPaint);
+                } else if (!isTextHollow()) {
+                    canvas.drawBitmap(textBitmap, null, textDstRect, bmpPaint);
                 }
+
+                if ((whiteOutlineEnabled || isTextHollow())
+                        && textOutlineAlpha != null && !textOutlineAlpha.isRecycled()) {
+                    drawSlotOutline(canvas, textOutlineAlpha, textOutlineRect);
+                }
+            }
+        }
+
+        private void drawSlotOutline(Canvas canvas, Bitmap outlineBmp, RectF rect) {
+            if (whiteOutlineEnabled) {
+                if (outlineGlowPercent > 5) {
+                    outlineGlowPaint.setColor(Color.argb(Math.round(220f * (outlineGlowPercent / 100f)), 255, 255, 255));
+                    outlineGlowPaint.setShader(whiteWaveShader);
+                    canvas.drawBitmap(outlineBmp, null, rect, outlineGlowPaint);
+                }
+                outlinePaint.setShader(whiteWaveShader);
+                canvas.drawBitmap(outlineBmp, null, rect, outlinePaint);
+            } else {
+                outlinePaint.setShader(null);
+                outlinePaint.setColor(0x66FFFFFF);
+                canvas.drawBitmap(outlineBmp, null, rect, outlinePaint);
             }
         }
     }

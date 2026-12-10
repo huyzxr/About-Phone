@@ -23,6 +23,7 @@ public class MediaBridgeProvider extends ContentProvider {
     public static final Uri URI_BG_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_image");
     public static final Uri URI_BG_POSTER = Uri.parse("content://com.vivo.aboutphonevideo.provider/bg_poster");
     public static final Uri URI_LOGO_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/logo_image");
+    public static final Uri URI_LOGO_BRAND_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/logo_brand_image");
 
     @Override
     public boolean onCreate() {
@@ -66,6 +67,8 @@ public class MediaBridgeProvider extends ContentProvider {
             target = ConfigStore.getBgPosterFile(ctx);
         } else if ("/logo_image".equals(path)) {
             target = ConfigStore.getLogoImageFile(ctx);
+        } else if ("/logo_brand_image".equals(path)) {
+            target = ConfigStore.getLogoBrandImageFile(ctx);
         } else {
             throw new FileNotFoundException("Unknown URI: " + uri);
         }
@@ -83,7 +86,7 @@ public class MediaBridgeProvider extends ContentProvider {
     @Override
     public String getType(Uri uri) {
         String path = uri != null ? uri.getPath() : null;
-        if ("/logo_image".equals(path)) {
+        if ("/logo_image".equals(path) || "/logo_brand_image".equals(path)) {
             return "image/png";
         }
         if ("/card_image".equals(path) || "/bg_image".equals(path)

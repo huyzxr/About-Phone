@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
 import android.graphics.Typeface;
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_CARD_IMAGE = 1003;
     private static final int REQ_PICK_BG_IMAGE = 1004;
     private static final int REQ_PICK_LOGO_IMAGE = 1005;
+    private static final int REQ_PICK_LOGO_BRAND_IMAGE = 1006;
 
     private static final String KEY_APP_LANG = "app_lang";
     private static final String LANG_EN = "en";
@@ -52,9 +54,13 @@ public class MainActivity extends Activity {
 
     private TextView cardStatusText;
     private TextView bgStatusText;
+    private TextView logoBrandStatusText;
     private TextView logoStatusText;
     private EditText etLogoText;
     private IosWidgets.IosSwitch logoEnableSwitch;
+    private RgbLogoEffect.RgbLogoImageView previewPngLogoView;
+    private TextView previewPngPlaceholder;
+    private Runnable refreshLogoPreviewRunnable;
     private AccountCardHook.RgbCardDrawable accPreviewDrawable;
     private EditText etSpecCpu;
     private EditText etSpecRam;
@@ -395,7 +401,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v2.7.1");
+        verPill.setText("v2.8.0");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -657,25 +663,29 @@ public class MainActivity extends Activity {
 
         // Mode Segmented Control
         String curMode = sp.getString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_TEXT);
-        boolean isImgMode = ConfigStore.LOGO_MODE_IMAGE.equals(curMode);
+        final boolean[] isImgModeState = new boolean[]{ConfigStore.LOGO_MODE_IMAGE.equals(curMode)};
 
         final LinearLayout textPanel = new LinearLayout(this);
         textPanel.setOrientation(LinearLayout.VERTICAL);
         final LinearLayout imagePanel = new LinearLayout(this);
         imagePanel.setOrientation(LinearLayout.VERTICAL);
 
+        final Runnable[] refreshPreviewHolder = new Runnable[1];
+
         LinearLayout segWrap = new LinearLayout(this);
         segWrap.setPadding(dp(16), dp(12), dp(16), dp(8));
         IosWidgets.IosSegmentedControl modeSeg = new IosWidgets.IosSegmentedControl(
                 this,
                 new String[]{t("Text Logo", "Ch\u1ebf \u0111\u1ed9 ch\u1eef"), t("PNG Image", "\u1ea2nh PNG")},
-                isImgMode ? 1 : 0,
+                isImgModeState[0] ? 1 : 0,
                 idx -> {
                     boolean img = (idx == 1);
+                    isImgModeState[0] = img;
                     sp.edit().putString(ConfigStore.KEY_LOGO_MODE,
                             img ? ConfigStore.LOGO_MODE_IMAGE : ConfigStore.LOGO_MODE_TEXT).apply();
                     textPanel.setVisibility(img ? View.GONE : View.VISIBLE);
                     imagePanel.setVisibility(img ? View.VISIBLE : View.GONE);
+                    if (refreshPreviewHolder[0] != null) refreshPreviewHolder[0].run();
                 });
         segWrap.addView(modeSeg, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -685,7 +695,6 @@ public class MainActivity extends Activity {
         final String defaultModelSuffix = RgbLogoEffect.detectDefaultModelSuffix();
         final Drawable stockBrandDrawable = RgbLogoEffect.loadStockBrandDrawable(this, dp(22));
         final int brandGapPx = dp(8);
-        final Runnable[] refreshPreviewHolder = new Runnable[1];
 
         etLogoText = addIosGroupedInput(textPanel,
                 t("Model text (next to logo)", "Ch\u1eef t\u00ean m\u00e1y (k\u1ebf b\u00ean logo)"),
@@ -704,36 +713,88 @@ public class MainActivity extends Activity {
                 },
                 hideBrandHolder));
 
-        // Image Mode Panel
-        LinearLayout imgBox = new LinearLayout(this);
-        imgBox.setOrientation(LinearLayout.VERTICAL);
-        imgBox.setPadding(dp(16), dp(6), dp(16), dp(10));
+        // Image Mode Panel — Dual PNG Slots (Brand Logo PNG + Model Text PNG)
+        LinearLayout brandImgBox = new LinearLayout(this);
+        brandImgBox.setOrientation(LinearLayout.VERTICAL);
+        brandImgBox.setPadding(dp(16), dp(6), dp(16), dp(12));
+
+        TextView brandSlotLbl = new TextView(this);
+        brandSlotLbl.setText(t("1. Brand Logo PNG (iQOO / vivo slot)", "1. \u1ea2nh Logo h\u00e3ng PNG (v\u1ecb tr\u00ed iQOO)"));
+        brandSlotLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        brandSlotLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        brandSlotLbl.setPadding(0, 0, 0, dp(6));
+        brandImgBox.addView(brandSlotLbl);
+
+        logoBrandStatusText = createStatusChip();
+        brandImgBox.addView(logoBrandStatusText);
+
+        LinearLayout brandImgBtnRow = new LinearLayout(this);
+        brandImgBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        brandImgBtnRow.setPadding(0, dp(9), 0, 0);
+        brandImgBtnRow.addView(IosWidgets.createIosButton(
+                this, t("Pick Brand PNG", "Ch\u1ecdn \u1ea3nh Logo h\u00e3ng"),
+                IosWidgets.COLOR_IOS_PINK, Color.WHITE,
+                v -> pickMedia(REQ_PICK_LOGO_BRAND_IMAGE, "image/*")), weightLp());
+        brandImgBtnRow.addView(hSpacer(8));
+        brandImgBtnRow.addView(IosWidgets.createIosButton(
+                this, t("Clear", "X\u00f3a"),
+                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                v -> clearBrandLogoImage()), weightLp());
+        brandImgBox.addView(brandImgBtnRow);
+        imagePanel.addView(brandImgBox);
+
+        imagePanel.addView(IosWidgets.createHairline(this, 16));
+
+        LinearLayout textImgBox = new LinearLayout(this);
+        textImgBox.setOrientation(LinearLayout.VERTICAL);
+        textImgBox.setPadding(dp(16), dp(10), dp(16), dp(12));
+
+        TextView textSlotLbl = new TextView(this);
+        textSlotLbl.setText(t("2. Model Text PNG (" + defaultModelSuffix + " slot)",
+                "2. \u1ea2nh Ch\u1eef k\u1ebf b\u00ean PNG (v\u1ecb tr\u00ed " + defaultModelSuffix + ")"));
+        textSlotLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        textSlotLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        textSlotLbl.setPadding(0, 0, 0, dp(6));
+        textImgBox.addView(textSlotLbl);
+
         logoStatusText = createStatusChip();
-        imgBox.addView(logoStatusText);
+        textImgBox.addView(logoStatusText);
 
         LinearLayout imgBtnRow = new LinearLayout(this);
         imgBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        imgBtnRow.setPadding(0, dp(10), 0, 0);
+        imgBtnRow.setPadding(0, dp(9), 0, 0);
         imgBtnRow.addView(IosWidgets.createIosButton(
-                this, t("Pick PNG Logo", "Ch\u1ecdn \u1ea3nh PNG"),
+                this, t("Pick Text PNG", "Ch\u1ecdn \u1ea3nh Ch\u1eef"),
                 IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
                 v -> pickMedia(REQ_PICK_LOGO_IMAGE, "image/*")), weightLp());
         imgBtnRow.addView(hSpacer(8));
         imgBtnRow.addView(IosWidgets.createIosButton(
-                this, t("Clear Logo", "X\u00f3a \u1ea3nh"),
+                this, t("Clear", "X\u00f3a"),
                 0x24FF453A, IosWidgets.COLOR_IOS_RED,
                 v -> clearLogoImage()), weightLp());
-        imgBox.addView(imgBtnRow);
-        imagePanel.addView(imgBox);
+        textImgBox.addView(imgBtnRow);
+        imagePanel.addView(textImgBox);
 
-        int savedH = Math.max(24, Math.min(96, sp.getInt(ConfigStore.KEY_LOGO_HEIGHT_DP, 44)));
+        imagePanel.addView(IosWidgets.createHairline(this, 16));
+
+        final int[] logoHeightDpState = new int[]{Math.max(24, Math.min(96, sp.getInt(ConfigStore.KEY_LOGO_HEIGHT_DP, 44)))};
         imagePanel.addView(createIosSliderRow(
                 t("Logo height", "Chi\u1ec1u cao logo"),
-                "dp", savedH, 24, 96, IosWidgets.COLOR_IOS_PINK,
-                val -> sp.edit().putInt(ConfigStore.KEY_LOGO_HEIGHT_DP, val).apply()));
+                "dp", logoHeightDpState[0], 24, 96, IosWidgets.COLOR_IOS_PINK,
+                val -> {
+                    logoHeightDpState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_LOGO_HEIGHT_DP, val).apply();
+                    if (previewPngLogoView != null) {
+                        ViewGroup.LayoutParams lp = previewPngLogoView.getLayoutParams();
+                        if (lp != null) {
+                            lp.height = dp(val);
+                            previewPngLogoView.setLayoutParams(lp);
+                        }
+                    }
+                }));
 
-        textPanel.setVisibility(isImgMode ? View.GONE : View.VISIBLE);
-        imagePanel.setVisibility(isImgMode ? View.VISIBLE : View.GONE);
+        textPanel.setVisibility(isImgModeState[0] ? View.GONE : View.VISIBLE);
+        imagePanel.setVisibility(isImgModeState[0] ? View.VISIBLE : View.GONE);
         card.addView(textPanel);
         card.addView(imagePanel);
 
@@ -763,7 +824,7 @@ public class MainActivity extends Activity {
         final IosWidgets.IosSwitch[] textRgbSwHolder = new IosWidgets.IosSwitch[1];
         final IosWidgets.IosSwitch[] whiteOutlineHolder = new IosWidgets.IosSwitch[1];
 
-        // Live OLED Preview Stage showing REAL stock iQOO/vivo brand logo + Model text
+        // Live OLED Preview Stage showing REAL stock iQOO/vivo + Text OR Dual PNGs!
         FrameLayout previewBox = new FrameLayout(this);
         previewBox.setPadding(dp(12), dp(14), dp(12), dp(14));
         GradientDrawable prevBg = new GradientDrawable();
@@ -791,24 +852,64 @@ public class MainActivity extends Activity {
         previewLogoView.setHorizontalGravity(Gravity.CENTER_HORIZONTAL);
         previewBox.addView(previewLogoView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
+        previewPngLogoView = new RgbLogoEffect.RgbLogoImageView(
+                this,
+                brandRgbOn[0], brandStyleState[0], brandSpeedState[0], brandGlowState[0],
+                textRgbOn[0], textStyleState[0], textSpeedState[0], textGlowState[0],
+                outlineOnState[0], outlineSpeedState[0], outlineGlowState[0]);
+        previewPngLogoView.setHorizontalGravity(Gravity.CENTER_HORIZONTAL);
+        previewBox.addView(previewPngLogoView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(logoHeightDpState[0]), Gravity.CENTER));
+
+        previewPngPlaceholder = new TextView(this);
+        previewPngPlaceholder.setText(t(
+                "Pick Brand PNG and/or Model Text PNG above",
+                "Ch\u1ecdn \u1ea3nh Logo h\u00e3ng v\u00e0/ho\u1eb7c \u1ea3nh Ch\u1eef \u1edf tr\u00ean"));
+        previewPngPlaceholder.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        previewPngPlaceholder.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        previewPngPlaceholder.setGravity(Gravity.CENTER);
+        previewPngPlaceholder.setPadding(0, dp(10), 0, dp(10));
+        previewBox.addView(previewPngPlaceholder, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+
         card.addView(previewBox, prevLp);
 
         final boolean[] lastBrandHidden = new boolean[]{initHideBrand};
         final Runnable refreshPreview = () -> {
-            String txt = getTrimmed(etLogoText);
-            String shown = txt.isEmpty() ? defaultModelSuffix : txt;
-            previewLogoView.setText(shown);
-            boolean hideNow = hideBrandHolder[0] != null && hideBrandHolder[0].isChecked();
-            if (hideNow != lastBrandHidden[0]) {
-                lastBrandHidden[0] = hideNow;
-                previewLogoView.setBrandDrawable(hideNow ? null : stockBrandDrawable, hideNow ? 0 : brandGapPx);
+            boolean imgModeNow = isImgModeState[0];
+            if (imgModeNow) {
+                previewLogoView.setVisibility(View.GONE);
+                boolean hasAnyPng = ConfigStore.hasLogoBrandImage(this) || ConfigStore.hasLogoImage(this);
+                previewPngLogoView.setVisibility(hasAnyPng ? View.VISIBLE : View.GONE);
+                previewPngPlaceholder.setVisibility(hasAnyPng ? View.GONE : View.VISIBLE);
+                if (hasAnyPng) {
+                    previewPngLogoView.updateDualRgbConfig(
+                            brandRgbOn[0], brandStyleState[0], brandSpeedState[0], brandGlowState[0],
+                            textRgbOn[0], textStyleState[0], textSpeedState[0], textGlowState[0],
+                            outlineOnState[0], outlineSpeedState[0], outlineGlowState[0]);
+                }
+            } else {
+                previewPngLogoView.setVisibility(View.GONE);
+                previewPngPlaceholder.setVisibility(View.GONE);
+                previewLogoView.setVisibility(View.VISIBLE);
+                String txt = getTrimmed(etLogoText);
+                String shown = txt.isEmpty() ? defaultModelSuffix : txt;
+                previewLogoView.setText(shown);
+                boolean hideNow = hideBrandHolder[0] != null && hideBrandHolder[0].isChecked();
+                if (hideNow != lastBrandHidden[0]) {
+                    lastBrandHidden[0] = hideNow;
+                    previewLogoView.setBrandDrawable(hideNow ? null : stockBrandDrawable, hideNow ? 0 : brandGapPx);
+                }
+                previewLogoView.updateDualConfig(
+                        brandRgbOn[0], brandStyleState[0], brandSpeedState[0], brandGlowState[0],
+                        textRgbOn[0], textStyleState[0], textSpeedState[0], textGlowState[0],
+                        outlineOnState[0], outlineSpeedState[0], outlineGlowState[0]);
             }
-            previewLogoView.updateDualConfig(
-                    brandRgbOn[0], brandStyleState[0], brandSpeedState[0], brandGlowState[0],
-                    textRgbOn[0], textStyleState[0], textSpeedState[0], textGlowState[0],
-                    outlineOnState[0], outlineSpeedState[0], outlineGlowState[0]);
         };
         refreshPreviewHolder[0] = refreshPreview;
+        this.refreshLogoPreviewRunnable = refreshPreview;
+        reloadPngPreviewBitmaps();
 
         etLogoText.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
@@ -969,7 +1070,8 @@ public class MainActivity extends Activity {
                             || brandRgbOn[0]
                             || textRgbOn[0]
                             || outlineOnState[0]
-                            || ConfigStore.hasLogoImage(this);
+                            || ConfigStore.hasLogoImage(this)
+                            || ConfigStore.hasLogoBrandImage(this);
                     if (active && logoEnableHolder[0] != null && !logoEnableHolder[0].isChecked()) {
                         logoEnableHolder[0].setChecked(true);
                     }
@@ -1449,7 +1551,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.7.1 (OS5 & OS6)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.8.0 (OS5 & OS6)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
@@ -1625,11 +1727,33 @@ public class MainActivity extends Activity {
 
     // ==================== ACTIONS & PERSISTENCE ====================
 
+    private void reloadPngPreviewBitmaps() {
+        if (previewPngLogoView == null) return;
+        File bf = ConfigStore.getLogoBrandImageFile(this);
+        File tf = ConfigStore.getLogoImageFile(this);
+        Bitmap bBmp = (bf.exists() && bf.length() > 0) ? BitmapFactory.decodeFile(bf.getAbsolutePath()) : null;
+        Bitmap tBmp = (tf.exists() && tf.length() > 0) ? BitmapFactory.decodeFile(tf.getAbsolutePath()) : null;
+        previewPngLogoView.setBrandLogoBitmap(bBmp);
+        previewPngLogoView.setLogoBitmap(tBmp);
+        if (refreshLogoPreviewRunnable != null) {
+            refreshLogoPreviewRunnable.run();
+        }
+    }
+
+    private void clearBrandLogoImage() {
+        File f = ConfigStore.getLogoBrandImageFile(this);
+        if (f.exists()) f.delete();
+        refreshMediaStatuses();
+        reloadPngPreviewBitmaps();
+        Toast.makeText(this, t("Brand logo PNG cleared", "\u0110\u00e3 x\u00f3a \u1ea3nh logo h\u00e3ng PNG"), Toast.LENGTH_SHORT).show();
+    }
+
     private void clearLogoImage() {
         File f = ConfigStore.getLogoImageFile(this);
         if (f.exists()) f.delete();
         refreshMediaStatuses();
-        Toast.makeText(this, t("Custom logo image cleared", "\u0110\u00e3 x\u00f3a \u1ea3nh logo t\u00f9y ch\u1ec9nh"), Toast.LENGTH_SHORT).show();
+        reloadPngPreviewBitmaps();
+        Toast.makeText(this, t("Model text PNG cleared", "\u0110\u00e3 x\u00f3a \u1ea3nh ch\u1eef PNG"), Toast.LENGTH_SHORT).show();
     }
 
     private void resetDeviceLogo(
@@ -1646,6 +1770,8 @@ public class MainActivity extends Activity {
         if (whiteOutlineSw != null) whiteOutlineSw.setChecked(false);
         File f = ConfigStore.getLogoImageFile(this);
         if (f.exists()) f.delete();
+        File bf = ConfigStore.getLogoBrandImageFile(this);
+        if (bf.exists()) bf.delete();
         ConfigStore.prefs(this).edit()
                 .putBoolean(ConfigStore.KEY_LOGO_ENABLED, false)
                 .putString(ConfigStore.KEY_LOGO_TEXT, "")
@@ -1656,6 +1782,7 @@ public class MainActivity extends Activity {
                 .putBoolean(ConfigStore.KEY_LOGO_WHITE_OUTLINE, false)
                 .apply();
         refreshMediaStatuses();
+        reloadPngPreviewBitmaps();
         Toast.makeText(
                 this,
                 t("Restored original device logo \u2014 tap Apply",
@@ -1822,10 +1949,13 @@ public class MainActivity extends Activity {
             return;
         }
         final Uri uri = data.getData();
-        if (requestCode == REQ_PICK_LOGO_IMAGE) {
+        if (requestCode == REQ_PICK_LOGO_IMAGE || requestCode == REQ_PICK_LOGO_BRAND_IMAGE) {
+            final boolean isBrandPng = (requestCode == REQ_PICK_LOGO_BRAND_IMAGE);
             new Thread(() -> {
                 try {
-                    File dst = ConfigStore.getLogoImageFile(this);
+                    File dst = isBrandPng
+                            ? ConfigStore.getLogoBrandImageFile(this)
+                            : ConfigStore.getLogoImageFile(this);
                     saveLogoImagePng(uri, dst);
                     ConfigStore.prefs(this).edit()
                             .putString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_IMAGE)
@@ -1836,10 +1966,12 @@ public class MainActivity extends Activity {
                             logoEnableSwitch.setChecked(true);
                         }
                         refreshMediaStatuses();
+                        reloadPngPreviewBitmaps();
                         Toast.makeText(
                                 this,
-                                t("Logo PNG saved \u2014 tap Apply to restart Settings",
-                                        "\u0110\u00e3 l\u01b0u \u1ea3nh logo PNG \u2014 nh\u1ea5n \u00c1p d\u1ee5ng"),
+                                isBrandPng
+                                        ? t("Brand Logo PNG saved \u2014 tap Apply", "\u0110\u00e3 l\u01b0u \u1ea3nh Logo h\u00e3ng PNG \u2014 nh\u1ea5n \u00c1p d\u1ee5ng")
+                                        : t("Model Text PNG saved \u2014 tap Apply", "\u0110\u00e3 l\u01b0u \u1ea3nh Ch\u1eef PNG \u2014 nh\u1ea5n \u00c1p d\u1ee5ng"),
                                 Toast.LENGTH_LONG).show();
                     });
                 } catch (Throwable tErr) {
@@ -1990,15 +2122,27 @@ public class MainActivity extends Activity {
     }
 
     private void updateLogoStatusChip() {
-        if (logoStatusText == null) return;
-        File logoFile = ConfigStore.getLogoImageFile(this);
-        if (logoFile.exists() && logoFile.length() > 0L) {
-            logoStatusText.setText(String.format(Locale.US, "%s \u2022 %s",
-                    t("PNG Logo ready", "\u0110\u00e3 ch\u1ecdn \u1ea3nh logo PNG"), formatSize(logoFile.length())));
-            logoStatusText.setTextColor(IosWidgets.COLOR_IOS_GREEN);
-        } else {
-            logoStatusText.setText(t("No logo image selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh logo"));
-            logoStatusText.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        if (logoBrandStatusText != null) {
+            File brandFile = ConfigStore.getLogoBrandImageFile(this);
+            if (brandFile.exists() && brandFile.length() > 0L) {
+                logoBrandStatusText.setText(String.format(Locale.US, "%s \u2022 %s",
+                        t("Brand Logo PNG ready", "\u0110\u00e3 ch\u1ecdn \u1ea3nh Logo h\u00e3ng"), formatSize(brandFile.length())));
+                logoBrandStatusText.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+            } else {
+                logoBrandStatusText.setText(t("No brand logo PNG selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh Logo h\u00e3ng"));
+                logoBrandStatusText.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+            }
+        }
+        if (logoStatusText != null) {
+            File logoFile = ConfigStore.getLogoImageFile(this);
+            if (logoFile.exists() && logoFile.length() > 0L) {
+                logoStatusText.setText(String.format(Locale.US, "%s \u2022 %s",
+                        t("Model Text PNG ready", "\u0110\u00e3 ch\u1ecdn \u1ea3nh Ch\u1eef t\u00ean m\u00e1y"), formatSize(logoFile.length())));
+                logoStatusText.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+            } else {
+                logoStatusText.setText(t("No model text PNG selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh Ch\u1eef t\u00ean m\u00e1y"));
+                logoStatusText.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+            }
         }
     }
 

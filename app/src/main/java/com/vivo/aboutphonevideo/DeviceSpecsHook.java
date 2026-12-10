@@ -657,15 +657,18 @@ public final class DeviceSpecsHook {
         int outlineSpeed = cfg.getInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, legacySpeed);
         int outlineGlow = cfg.getInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, legacyGlow);
 
-        if (ConfigStore.LOGO_MODE_IMAGE.equals(mode) && cfg.getBoolean("logo_has_image", false)) {
+        if (ConfigStore.LOGO_MODE_IMAGE.equals(mode)
+                && (cfg.getBoolean("logo_has_image", false) || cfg.getBoolean("logo_has_brand_image", false))) {
             int heightDp = Math.max(24, Math.min(96, cfg.getInt(ConfigStore.KEY_LOGO_HEIGHT_DP, 44)));
-            long logoTs = cfg.getLong("logo_img_ts", 0L);
-            boolean pngRgbOn = brandRgbEnabled || textRgbEnabled;
-            int pngStyle = brandRgbEnabled ? brandRgbStyle : textRgbStyle;
-            int pngSpeed = brandRgbEnabled ? brandRgbSpeed : textRgbSpeed;
-            int pngGlow = brandRgbEnabled ? brandRgbGlow : textRgbGlow;
-            return attachCustomLogoImage(titleTv, heightDp, logoTs, pngRgbOn, pngStyle, whiteOutline,
-                    pngSpeed, pngGlow, outlineSpeed, outlineGlow);
+            boolean hasBrandImg = cfg.getBoolean("logo_has_brand_image", false);
+            long brandImgTs = cfg.getLong("logo_brand_img_ts", 0L);
+            boolean hasTextImg = cfg.getBoolean("logo_has_image", false);
+            long textImgTs = cfg.getLong("logo_img_ts", 0L);
+            return attachCustomLogoImage(titleTv, heightDp,
+                    hasBrandImg, brandImgTs, hasTextImg, textImgTs,
+                    brandRgbEnabled, brandRgbStyle, brandRgbSpeed, brandRgbGlow,
+                    textRgbEnabled, textRgbStyle, textRgbSpeed, textRgbGlow,
+                    whiteOutline, outlineSpeed, outlineGlow);
         }
 
         boolean hideBrand = cfg.getBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false);
@@ -877,9 +880,11 @@ public final class DeviceSpecsHook {
     }
 
     private static boolean attachCustomLogoImage(
-            TextView titleTv, int heightDp, long logoTs,
-            boolean rgbEnabled, int rgbStyle, boolean whiteOutline,
-            int fillSpeed, int fillGlow, int outlineSpeed, int outlineGlow) {
+            TextView titleTv, int heightDp,
+            boolean hasBrandImg, long brandImgTs, boolean hasTextImg, long textImgTs,
+            boolean brandRgbEnabled, int brandStyle, int brandSpeed, int brandGlow,
+            boolean textRgbEnabled, int textStyle, int textSpeed, int textGlow,
+            boolean whiteOutline, int outlineSpeed, int outlineGlow) {
         if (!(titleTv.getParent() instanceof ViewGroup)) {
             return false;
         }
@@ -896,26 +901,48 @@ public final class DeviceSpecsHook {
                 TypedValue.COMPLEX_UNIT_DIP, (float) heightDp, ctx.getResources().getDisplayMetrics());
 
         final RgbLogoEffect.RgbLogoImageView logoIv =
-                new RgbLogoEffect.RgbLogoImageView(ctx, rgbEnabled, rgbStyle, whiteOutline,
-                        fillSpeed, fillGlow, outlineSpeed, outlineGlow);
+                new RgbLogoEffect.RgbLogoImageView(ctx,
+                        brandRgbEnabled, brandStyle, brandSpeed, brandGlow,
+                        textRgbEnabled, textStyle, textSpeed, textGlow,
+                        whiteOutline, outlineSpeed, outlineGlow);
         logoIv.setTag(TAG_CUSTOM_LOGO_VIEW);
         logoIv.setHorizontalGravity(hAlign);
         logoIv.setPadding(titleTv.getPaddingLeft(), 0, titleTv.getPaddingRight(), 0);
 
-        Bitmap cached = ConfigCache.getCachedBitmap("logo_img", logoTs);
-        if (cached != null) {
-            logoIv.setLogoBitmap(cached);
-        } else {
-            final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
-            ConfigCache.executor().execute(() -> {
-                Bitmap bmp = ConfigCache.decodeUriScaled(appCtx, MediaBridgeProvider.URI_LOGO_IMAGE, false);
-                if (bmp != null) {
-                    if (logoTs > 0L) {
-                        ConfigCache.putCachedBitmap("logo_img", logoTs, bmp);
+        final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+
+        if (hasBrandImg) {
+            Bitmap cachedBrand = ConfigCache.getCachedBitmap("logo_brand_img", brandImgTs);
+            if (cachedBrand != null) {
+                logoIv.setBrandLogoBitmap(cachedBrand);
+            } else {
+                ConfigCache.executor().execute(() -> {
+                    Bitmap bmp = ConfigCache.decodeUriScaled(appCtx, MediaBridgeProvider.URI_LOGO_BRAND_IMAGE, false);
+                    if (bmp != null) {
+                        if (brandImgTs > 0L) {
+                            ConfigCache.putCachedBitmap("logo_brand_img", brandImgTs, bmp);
+                        }
+                        logoIv.post(() -> logoIv.setBrandLogoBitmap(bmp));
                     }
-                    logoIv.post(() -> logoIv.setLogoBitmap(bmp));
-                }
-            });
+                });
+            }
+        }
+
+        if (hasTextImg) {
+            Bitmap cachedText = ConfigCache.getCachedBitmap("logo_img", textImgTs);
+            if (cachedText != null) {
+                logoIv.setLogoBitmap(cachedText);
+            } else {
+                ConfigCache.executor().execute(() -> {
+                    Bitmap bmp = ConfigCache.decodeUriScaled(appCtx, MediaBridgeProvider.URI_LOGO_IMAGE, false);
+                    if (bmp != null) {
+                        if (textImgTs > 0L) {
+                            ConfigCache.putCachedBitmap("logo_img", textImgTs, bmp);
+                        }
+                        logoIv.post(() -> logoIv.setLogoBitmap(bmp));
+                    }
+                });
+            }
         }
 
         // Hide original title and any sibling brand mark

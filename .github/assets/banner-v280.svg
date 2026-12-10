@@ -69,7 +69,7 @@
     <circle cx="976" cy="88" r="5" fill="#30D158">
       <animate attributeName="opacity" values="1;0.4;1" dur="2.2s" repeatCount="indefinite"/>
     </circle>
-    <text x="1044" y="93" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" text-anchor="middle">v2.7.1 • iOS UI</text>
+    <text x="1044" y="93" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" text-anchor="middle">v2.8.0 • iOS UI</text>
 
     <!-- iOS Feature Pills with Color Dots -->
     <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">

@@ -16,6 +16,7 @@ public final class ConfigStore {
     public static final String FILE_BG_IMAGE = "bg_image.jpg";
     public static final String FILE_BG_POSTER = "bg_poster.jpg";
     public static final String FILE_LOGO_IMAGE = "logo_image.png";
+    public static final String FILE_LOGO_BRAND_IMAGE = "logo_brand_image.png";
 
     public static final String MEDIA_VIDEO = "video";
     public static final String MEDIA_IMAGE = "image";
@@ -122,8 +123,17 @@ public final class ConfigStore {
         return new File(context.getFilesDir(), FILE_LOGO_IMAGE);
     }
 
+    public static File getLogoBrandImageFile(Context context) {
+        return new File(context.getFilesDir(), FILE_LOGO_BRAND_IMAGE);
+    }
+
     public static boolean hasLogoImage(Context context) {
         File f = getLogoImageFile(context);
+        return f.exists() && f.length() > 0;
+    }
+
+    public static boolean hasLogoBrandImage(Context context) {
+        File f = getLogoBrandImageFile(context);
         return f.exists() && f.length() > 0;
     }
 
@@ -265,6 +275,8 @@ public final class ConfigStore {
         b.putInt(KEY_LOGO_OUTLINE_GLOW, sp.getInt(KEY_LOGO_OUTLINE_GLOW, sp.getInt(KEY_LOGO_RGB_GLOW, 70)));
         b.putBoolean("logo_has_image", hasLogoImage(context));
         b.putLong("logo_img_ts", getLogoImageFile(context).lastModified());
+        b.putBoolean("logo_has_brand_image", hasLogoBrandImage(context));
+        b.putLong("logo_brand_img_ts", getLogoBrandImageFile(context).lastModified());
 
         b.putBoolean(KEY_ACC_RGB_ENABLED, sp.getBoolean(KEY_ACC_RGB_ENABLED, false));
         b.putBoolean(KEY_ACC_BG_ENABLED, sp.getBoolean(KEY_ACC_BG_ENABLED, false));
@@ -297,7 +309,8 @@ public final class ConfigStore {
         }
         String mode = cfg.getString(KEY_LOGO_MODE, LOGO_MODE_TEXT);
         if (LOGO_MODE_IMAGE.equals(mode)) {
-            return cfg.getBoolean("logo_has_image", false);
+            return cfg.getBoolean("logo_has_image", false)
+                    || cfg.getBoolean("logo_has_brand_image", false);
         }
         return !isBlank(cfg.getString(KEY_LOGO_TEXT, ""))
                 || cfg.getBoolean(KEY_LOGO_HIDE_BRAND, false);
