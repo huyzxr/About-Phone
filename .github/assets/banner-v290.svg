@@ -62,14 +62,14 @@
 
     <!-- Headline & Subtitle -->
     <text x="248" y="138" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-size="52" font-weight="800" letter-spacing="-1">About Phone</text>
-    <text x="250" y="176" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="18.5" font-weight="400">iOS-Style Customization Studio for OriginOS 5 &amp; 6 — Media, 6/6 Specs, Evo X RGB Logo &amp; Account Card</text>
+    <text x="250" y="176" fill="#98989F" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="18.2" font-weight="400">iOS-Style Studio with Real-Time Live Preview for OriginOS 5 &amp; 6 — Media, 6/6 Specs, Dual-RGB Logo &amp; Account Card</text>
 
     <!-- Top Right iOS Version Pill with Pulsing Active Dot -->
-    <rect x="954" y="70" width="160" height="36" rx="18" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
-    <circle cx="976" cy="88" r="5" fill="#30D158">
+    <rect x="928" y="70" width="186" height="36" rx="18" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="1"/>
+    <circle cx="950" cy="88" r="5" fill="#30D158">
       <animate attributeName="opacity" values="1;0.4;1" dur="2.2s" repeatCount="indefinite"/>
     </circle>
-    <text x="1044" y="93" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="700" text-anchor="middle">v2.8.0 • iOS UI</text>
+    <text x="1032" y="93" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle">v2.9.0 • Live Preview</text>
 
     <!-- iOS Feature Pills with Color Dots -->
     <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="600">
@@ -79,11 +79,11 @@
 
       <rect x="394" y="206" width="128" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
       <circle cx="414" cy="223" r="4.5" fill="#30D158"/>
-      <text x="466" y="227" fill="#F2F2F7" text-anchor="middle">iOS Dark UI</text>
+      <text x="466" y="227" fill="#F2F2F7" text-anchor="middle">Live Preview</text>
 
       <rect x="532" y="206" width="136" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
       <circle cx="552" cy="223" r="4.5" fill="#BF5AF2"/>
-      <text x="608" y="227" fill="#F2F2F7" text-anchor="middle">Video &amp; Photo</text>
+      <text x="608" y="227" fill="#F2F2F7" text-anchor="middle">Dual-PNG RGB</text>
 
       <rect x="678" y="206" width="124" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
       <circle cx="698" cy="223" r="4.5" fill="#FF9F0A"/>

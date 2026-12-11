@@ -1,13 +1,16 @@
 package com.vivo.aboutphonevideo;
 
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.Outline;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.media.MediaMetadataRetriever;
@@ -23,6 +26,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
@@ -61,6 +65,20 @@ public class MainActivity extends Activity {
     private RgbLogoEffect.RgbLogoImageView previewPngLogoView;
     private TextView previewPngPlaceholder;
     private Runnable refreshLogoPreviewRunnable;
+    private AboutPhoneLivePreview liveAboutPreview;
+    private FrameLayout livePreviewBezel;
+    private FrameLayout inlinePreviewHost;
+    private LinearLayout pinnedPreviewDock;
+    private TextView pinToggleBtn;
+    private boolean isPreviewPinned = false;
+    private int lastTopInsetPx = 0;
+    private int lastBottomInsetPx = 0;
+    private LinearLayout mainScrollContent;
+    private TextView stickyNavTitle;
+    private View stickyNavBackdrop;
+    private View stickyNavHairline;
+    private final SharedPreferences.OnSharedPreferenceChangeListener livePrefListener =
+            (prefs, key) -> runOnUiThread(this::syncLiveAboutPreview);
     private AccountCardHook.RgbCardDrawable accPreviewDrawable;
     private EditText etSpecCpu;
     private EditText etSpecRam;
@@ -93,6 +111,7 @@ public class MainActivity extends Activity {
         setupIosWindow();
         setContentView(buildIosSettingsUi());
         refreshMediaStatuses();
+        syncLiveAboutPreview();
         ensurePostersForExistingVideos();
     }
 
@@ -114,20 +133,46 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        ConfigStore.prefs(this).registerOnSharedPreferenceChangeListener(livePrefListener);
         RgbLogoEffect.resumeAll();
         if (accPreviewDrawable != null && ConfigStore.prefs(this).getBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, false)) {
             accPreviewDrawable.resumeOrStart();
         }
+        syncLiveAboutPreview();
     }
 
     @Override
     protected void onPause() {
+        ConfigStore.prefs(this).unregisterOnSharedPreferenceChangeListener(livePrefListener);
         RgbLogoEffect.pauseAll();
         if (accPreviewDrawable != null) {
             accPreviewDrawable.pause();
         }
+        if (liveAboutPreview != null) {
+            liveAboutPreview.releaseAllMedia();
+        }
         saveSpecsToPrefs(false);
         super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (liveAboutPreview != null) {
+            liveAboutPreview.releaseAllMedia();
+        }
+        super.onDestroy();
+    }
+
+    private void syncLiveAboutPreview() {
+        if (liveAboutPreview == null) return;
+        liveAboutPreview.syncFromConfig(
+                getTrimmed(etLogoText),
+                getTrimmed(etSpecCpu),
+                getTrimmed(etSpecRam),
+                getTrimmed(etSpecStorage),
+                getTrimmed(etSpecCompress),
+                getTrimmed(etSpecChip),
+                getTrimmed(etSpecBattery));
     }
 
     private String t(String en, String vi) {
@@ -165,15 +210,31 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(IosWidgets.COLOR_BG_GROUPED);
         RgbLogoEffect.disableVivoNightMode(root);
 
+        LinearLayout mainCol = new LinearLayout(this);
+        mainCol.setOrientation(LinearLayout.VERTICAL);
+
+        final int sidePad = dp(16);
+        final int initTopInset = getStatusBarHeight();
+        final int initBottomInset = dp(24);
+        lastTopInsetPx = initTopInset;
+        lastBottomInsetPx = initBottomInset;
+
+        // Optional Sticky Pinned Dock (shown above ScrollView when user pins the Live Preview!)
+        pinnedPreviewDock = new LinearLayout(this);
+        pinnedPreviewDock.setOrientation(LinearLayout.VERTICAL);
+        pinnedPreviewDock.setBackgroundColor(0xFF0A0A0C);
+        pinnedPreviewDock.setPadding(sidePad, initTopInset + dp(52), sidePad, dp(10));
+        pinnedPreviewDock.setVisibility(View.GONE);
+        mainCol.addView(pinnedPreviewDock, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         ScrollView scroll = new ScrollView(this);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setOverScrollMode(View.OVER_SCROLL_ALWAYS);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        final int sidePad = dp(16);
-        final int initTopInset = getStatusBarHeight();
-        final int initBottomInset = dp(24);
+        mainScrollContent = content;
         // Leave clean space at top for status bar + sticky iOS Navigation Bar
         content.setPadding(sidePad, initTopInset + dp(56), sidePad, initBottomInset + dp(32));
 
@@ -207,6 +268,15 @@ public class MainActivity extends Activity {
 
         // ===== Language Inset Row (iOS Segmented Control) =====
         content.addView(createLanguageCard());
+
+        // ===== REAL-TIME LIVE ABOUT PHONE PREVIEW =====
+        content.addView(IosWidgets.createSectionHeader(this, t(
+                "Live About Phone Preview",
+                "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp (Th\u1eddi gian th\u1ef1c)")));
+        content.addView(createLivePreviewCard());
+        content.addView(IosWidgets.createSectionFooter(this, t(
+                "Updates live on every slider, switch, or keystroke. Tap \"Pin Top\" to keep it visible while scrolling, or tap the preview for fullscreen.",
+                "C\u1eadp nh\u1eadt t\u1ee9c th\u00ec khi k\u00e9o thanh tr\u01b0\u1ee3t, b\u1eadt m\u00e0u ho\u1eb7c g\u00f5 th\u00f4ng s\u1ed1. Nh\u1ea5n \"Ghim \u0111\u1ea7u trang\" \u0111\u1ec3 v\u1eeba cu\u1ed9n ch\u1ec9nh v\u1eeba xem tr\u1ef1c ti\u1ebfp!")));
 
         // ===== SECTION 1: ABOUT PHONE MEDIA =====
         content.addView(IosWidgets.createSectionHeader(this, t(
@@ -254,7 +324,9 @@ public class MainActivity extends Activity {
         content.addView(createGuideAndAboutCard());
 
         scroll.addView(content);
-        root.addView(scroll, new FrameLayout.LayoutParams(
+        mainCol.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(mainCol, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // ===== Sticky Translucent iOS Top Navigation Bar (Collapsing Large Title) =====
@@ -266,6 +338,7 @@ public class MainActivity extends Activity {
         navInner.setPadding(dp(16), dp(8), dp(16), dp(8));
 
         final TextView navTitle = new TextView(this);
+        stickyNavTitle = navTitle;
         navTitle.setText("About Phone");
         navTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
         navTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
@@ -291,10 +364,12 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
         final View navHairline = IosWidgets.createHairline(this, 0);
+        stickyNavHairline = navHairline;
         navHairline.setAlpha(0f);
         stickyNav.addView(navHairline);
 
         final View navBackdrop = new View(this);
+        stickyNavBackdrop = navBackdrop;
         navBackdrop.setBackgroundColor(IosWidgets.COLOR_NAV_BAR);
         navBackdrop.setAlpha(0f);
 
@@ -322,10 +397,13 @@ public class MainActivity extends Activity {
                 top = insets.getSystemWindowInsetTop();
                 bottom = Math.max(dp(16), insets.getSystemWindowInsetBottom());
             }
+            lastTopInsetPx = top;
+            lastBottomInsetPx = bottom;
             stickyNav.setPadding(0, top, 0, 0);
             backdropLp.height = top + dp(49);
             navBackdrop.setLayoutParams(backdropLp);
-            content.setPadding(sidePad, top + dp(56), sidePad, bottom + dp(32));
+            pinnedPreviewDock.setPadding(sidePad, top + dp(52), sidePad, dp(10));
+            content.setPadding(sidePad, isPreviewPinned ? dp(10) : (top + dp(56)), sidePad, bottom + dp(32));
             return insets;
         });
         root.requestApplyInsets();
@@ -333,6 +411,12 @@ public class MainActivity extends Activity {
         final int collapseStart = dp(18);
         final int collapseEnd = dp(58);
         scroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
+            if (isPreviewPinned) {
+                navTitle.setAlpha(1f);
+                navBackdrop.setAlpha(1f);
+                navHairline.setAlpha(1f);
+                return;
+            }
             float frac = Math.max(0f, Math.min(1f,
                     (float) (scrollY - collapseStart) / (float) Math.max(1, collapseEnd - collapseStart)));
             navTitle.setAlpha(frac);
@@ -401,7 +485,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v2.8.0");
+        verPill.setText("v2.9.0");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -474,6 +558,215 @@ public class MainActivity extends Activity {
         row.addView(seg, new LinearLayout.LayoutParams(dp(164), ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(row);
         return card;
+    }
+
+    // ==================== REAL-TIME LIVE ABOUT PHONE PREVIEW CARD ====================
+
+    private LinearLayout createLivePreviewCard() {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        // Header toolbar with LIVE badge + Pin Top + Fullscreen buttons
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(dp(14), dp(10), dp(12), dp(10));
+
+        View liveDot = new View(this);
+        GradientDrawable dotBg = new GradientDrawable();
+        dotBg.setShape(GradientDrawable.OVAL);
+        dotBg.setColor(IosWidgets.COLOR_IOS_GREEN);
+        liveDot.setBackground(dotBg);
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(dp(8), dp(8));
+        dLp.rightMargin = dp(7);
+        bar.addView(liveDot, dLp);
+
+        TextView lbl = new TextView(this);
+        lbl.setText(t("Live Preview", "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp"));
+        lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        bar.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        pinToggleBtn = createMiniChipButton(
+                t("Pin Top", "Ghim \u0111\u1ea7u trang"),
+                0x280A84FF, IosWidgets.COLOR_IOS_BLUE,
+                v -> togglePinLivePreview());
+        bar.addView(pinToggleBtn);
+        bar.addView(hSpacer(6));
+
+        TextView fullBtn = createMiniChipButton(
+                t("Fullscreen", "Ph\u00f3ng to"),
+                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                v -> showFullscreenLivePreview());
+        bar.addView(fullBtn);
+        card.addView(bar);
+        card.addView(IosWidgets.createHairline(this, 0));
+
+        // Phone bezel container holding the live AboutPhoneLivePreview
+        livePreviewBezel = new FrameLayout(this);
+        livePreviewBezel.setClipToOutline(true);
+        final int bezelRadius = dp(20);
+        livePreviewBezel.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), bezelRadius);
+            }
+        });
+        GradientDrawable bezelFrame = new GradientDrawable();
+        bezelFrame.setCornerRadius(bezelRadius);
+        bezelFrame.setColor(0xFF0A0F1A);
+        bezelFrame.setStroke(dp(1), 0x33FFFFFF);
+        livePreviewBezel.setBackground(bezelFrame);
+
+        liveAboutPreview = new AboutPhoneLivePreview(this, isVi, 0.72f);
+        liveAboutPreview.setOnClickListener(v -> showFullscreenLivePreview());
+        livePreviewBezel.addView(liveAboutPreview, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        inlinePreviewHost = new FrameLayout(this);
+        inlinePreviewHost.setPadding(dp(12), dp(12), dp(12), dp(12));
+        inlinePreviewHost.addView(livePreviewBezel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(inlinePreviewHost);
+
+        return card;
+    }
+
+    private TextView createMiniChipButton(String label, int bgColor, int textColor, View.OnClickListener l) {
+        TextView tv = new TextView(this);
+        tv.setText(label);
+        tv.setTextColor(textColor);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tv.setPadding(dp(10), dp(5), dp(10), dp(5));
+        GradientDrawable gd = new GradientDrawable();
+        gd.setCornerRadius(dp(10));
+        gd.setColor(bgColor);
+        tv.setBackground(gd);
+        IosWidgets.attachTouchDim(tv);
+        tv.setOnClickListener(l);
+        return tv;
+    }
+
+    private void togglePinLivePreview() {
+        if (livePreviewBezel == null || inlinePreviewHost == null || pinnedPreviewDock == null) return;
+        isPreviewPinned = !isPreviewPinned;
+
+        ViewGroup curParent = (ViewGroup) livePreviewBezel.getParent();
+        if (curParent != null) {
+            curParent.removeView(livePreviewBezel);
+        }
+
+        if (isPreviewPinned) {
+            pinnedPreviewDock.removeAllViews();
+
+            // Compact pinned header with Unpin + Fullscreen controls
+            LinearLayout dockBar = new LinearLayout(this);
+            dockBar.setOrientation(LinearLayout.HORIZONTAL);
+            dockBar.setGravity(Gravity.CENTER_VERTICAL);
+            dockBar.setPadding(dp(2), 0, dp(2), dp(6));
+
+            TextView dLbl = new TextView(this);
+            dLbl.setText(t("Live Preview (Pinned)", "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp (\u0110ang ghim)"));
+            dLbl.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+            dLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            dLbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            dockBar.addView(dLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            dockBar.addView(createMiniChipButton(
+                    t("Fullscreen", "Ph\u00f3ng to"),
+                    IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                    v -> showFullscreenLivePreview()));
+            dockBar.addView(hSpacer(6));
+            dockBar.addView(createMiniChipButton(
+                    t("Unpin", "B\u1ecf ghim"),
+                    0x28FF453A, IosWidgets.COLOR_IOS_RED,
+                    v -> togglePinLivePreview()));
+            pinnedPreviewDock.addView(dockBar);
+
+            ScrollView miniScroll = new ScrollView(this);
+            miniScroll.setVerticalScrollBarEnabled(false);
+            miniScroll.addView(livePreviewBezel, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            int dockH = Math.min(dp(310), (int) (getResources().getDisplayMetrics().heightPixels * 0.37f));
+            pinnedPreviewDock.addView(miniScroll, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dockH));
+            pinnedPreviewDock.addView(vSpacer(8));
+            pinnedPreviewDock.addView(IosWidgets.createHairline(this, 0));
+            pinnedPreviewDock.setVisibility(View.VISIBLE);
+
+            inlinePreviewHost.setVisibility(View.GONE);
+            if (pinToggleBtn != null) {
+                pinToggleBtn.setText(t("Unpin", "B\u1ecf ghim"));
+            }
+            if (stickyNavTitle != null) stickyNavTitle.setAlpha(1f);
+            if (stickyNavBackdrop != null) stickyNavBackdrop.setAlpha(1f);
+            if (stickyNavHairline != null) stickyNavHairline.setAlpha(1f);
+            if (mainScrollContent != null) {
+                mainScrollContent.setPadding(dp(16), dp(10), dp(16), lastBottomInsetPx + dp(32));
+            }
+        } else {
+            pinnedPreviewDock.removeAllViews();
+            pinnedPreviewDock.setVisibility(View.GONE);
+            inlinePreviewHost.setVisibility(View.VISIBLE);
+            inlinePreviewHost.addView(livePreviewBezel, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            if (pinToggleBtn != null) {
+                pinToggleBtn.setText(t("Pin Top", "Ghim \u0111\u1ea7u trang"));
+            }
+            if (mainScrollContent != null) {
+                mainScrollContent.setPadding(dp(16), lastTopInsetPx + dp(56), dp(16), lastBottomInsetPx + dp(32));
+            }
+        }
+        syncLiveAboutPreview();
+    }
+
+    private void showFullscreenLivePreview() {
+        final Dialog dlg = new Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setBackgroundColor(Color.BLACK);
+        RgbLogoEffect.disableVivoNightMode(wrap);
+
+        final AboutPhoneLivePreview fullPreview = new AboutPhoneLivePreview(this, isVi, 1.0f);
+        fullPreview.setContentInsets(lastTopInsetPx + dp(6), lastBottomInsetPx + dp(12));
+        fullPreview.syncFromConfig(
+                getTrimmed(etLogoText),
+                getTrimmed(etSpecCpu),
+                getTrimmed(etSpecRam),
+                getTrimmed(etSpecStorage),
+                getTrimmed(etSpecCompress),
+                getTrimmed(etSpecChip),
+                getTrimmed(etSpecBattery));
+        wrap.addView(fullPreview, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // Floating iOS Close pill at top-right
+        TextView closePill = createMiniChipButton(
+                t("\u2715  Close", "\u2715  \u0110\u00f3ng"),
+                0xC81C1C1E, Color.WHITE,
+                v -> dlg.dismiss());
+        FrameLayout.LayoutParams closeLp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP | Gravity.END);
+        closeLp.topMargin = lastTopInsetPx + dp(10);
+        closeLp.rightMargin = dp(14);
+        wrap.addView(closePill, closeLp);
+
+        dlg.setOnDismissListener(d -> fullPreview.releaseAllMedia());
+        dlg.setContentView(wrap);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT);
+            w.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+            if (Build.VERSION.SDK_INT >= 30) {
+                w.setDecorFitsSystemWindows(false);
+                w.setStatusBarColor(Color.TRANSPARENT);
+                w.setNavigationBarColor(Color.TRANSPARENT);
+            }
+        }
+        dlg.show();
     }
 
     // ==================== BANNER MEDIA CARD ====================
@@ -1551,7 +1844,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.8.0 (OS5 & OS6)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.9.0 (OS5 & OS6)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
@@ -1677,6 +1970,13 @@ public class MainActivity extends Activity {
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         et.setBackground(null);
         et.setPadding(0, dp(3), 0, dp(2));
+        et.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable s) {
+                syncLiveAboutPreview();
+            }
+        });
         row.addView(et, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -2119,6 +2419,7 @@ public class MainActivity extends Activity {
         updateStatusChip(cardStatusText, true);
         updateStatusChip(bgStatusText, false);
         updateLogoStatusChip();
+        syncLiveAboutPreview();
     }
 
     private void updateLogoStatusChip() {
