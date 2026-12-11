@@ -170,19 +170,26 @@ public final class DeviceSpecsHook {
         Set<String> visibleMatchedSpecs = new HashSet<>();
         Set<TextView> assignedViews = new HashSet<>();
 
+        // Layer 0: Exact OriginOS 6 / OriginOS 7 VivoDeviceInfoLayout container ID match
+        // Each hardware spec row is a VivoDeviceInfoLayout (e.g. R.id.device_info_cpu) whose value TextView is R.id.summary.
+        applyVivoDeviceInfoContainers(root, desired, visibleMatchedSpecs, assignedViews);
+
         // Layer 1: Exact & heuristic resource ID match
         for (TextView tv : allTextViews) {
+            if (assignedViews.contains(tv)) {
+                continue;
+            }
             String idName = getIdNameLower(tv);
             if (idName == null) {
                 continue;
             }
             String spec = matchSpecById(idName);
-            if (spec != null && desired.containsKey(spec)) {
+            if (spec != null && desired.containsKey(spec) && !visibleMatchedSpecs.contains(spec)) {
                 ensureRowVisibleIfNeeded(root, spec);
                 applyOverride(tv, desired.get(spec), spec, "id:" + idName);
                 assignedViews.add(tv);
                 // Only count as resolved if this view is actually visible on screen!
-                // Prevents a hidden/GONE legacy TextView from blocking Layer 2 & 3 on OriginOS 6.
+                // Prevents a hidden/GONE legacy TextView from blocking Layer 2 & 3 on OriginOS 6/7.
                 if (isEffectivelyVisible(tv)) {
                     visibleMatchedSpecs.add(spec);
                 }
@@ -330,7 +337,9 @@ public final class DeviceSpecsHook {
         if ("apv_bg_video_layer".equals(tag)
                 || "apv_card_video_overlay".equals(tag)
                 || "apv_os5_bg_video_layer".equals(tag)
-                || "apv_os5_card_video_overlay".equals(tag)) {
+                || "apv_os5_card_video_overlay".equals(tag)
+                || "apv_os7_bg_video_layer".equals(tag)
+                || "apv_os7_card_video_overlay".equals(tag)) {
             return;
         }
         if (v instanceof TextView) {
@@ -341,6 +350,55 @@ public final class DeviceSpecsHook {
             ViewGroup vg = (ViewGroup) v;
             for (int i = 0; i < vg.getChildCount(); i++) {
                 collectTextViews(vg.getChildAt(i), out);
+            }
+        }
+    }
+
+    private static void applyVivoDeviceInfoContainers(
+            View root, Map<String, String> desired, Set<String> visibleMatchedSpecs, Set<TextView> assignedViews) {
+        Context ctx = root.getContext();
+        if (ctx == null) return;
+        android.content.res.Resources res = ctx.getResources();
+        int summaryId = 0;
+        try {
+            summaryId = res.getIdentifier("summary", "id", "com.android.settings");
+        } catch (Throwable ignored) {
+        }
+        if (summaryId == 0) return;
+
+        String[][] mapping = {
+                {SPEC_CPU, "device_info_cpu"},
+                {SPEC_RAM, "device_info_ram"},
+                {SPEC_STORAGE, "device_info_storage"},
+                {SPEC_COMPRESS, "device_info_storage_compress"},
+                {SPEC_BATTERY, "device_info_battery"},
+                {SPEC_CHIP, "device_info_chip_image_blue", "device_info_chip_image_v2",
+                        "device_info_chip_display", "device_info_chip_v1", "device_info_chip"}
+        };
+        for (String[] row : mapping) {
+            String spec = row[0];
+            if (!desired.containsKey(spec) || visibleMatchedSpecs.contains(spec)) {
+                continue;
+            }
+            for (int i = 1; i < row.length; i++) {
+                String containerName = row[i];
+                try {
+                    int containerId = res.getIdentifier(containerName, "id", "com.android.settings");
+                    if (containerId == 0) continue;
+                    View container = root.findViewById(containerId);
+                    if (container == null) continue;
+                    View sumView = container.findViewById(summaryId);
+                    if (sumView instanceof TextView) {
+                        TextView tv = (TextView) sumView;
+                        if (isEffectivelyVisible(tv)) {
+                            applyOverride(tv, desired.get(spec), spec, "container:" + containerName);
+                            assignedViews.add(tv);
+                            visibleMatchedSpecs.add(spec);
+                            break;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
             }
         }
     }
@@ -728,6 +786,26 @@ public final class DeviceSpecsHook {
     }
 
     private static TextView findDeviceTitleView(View root, List<TextView> allTextViews) {
+        // Priority 0: Exact OriginOS 6 / OriginOS 7 product_model -> summary container
+        Context pCtx = root.getContext();
+        if (pCtx != null) {
+            try {
+                android.content.res.Resources res = pCtx.getResources();
+                int pmId = res.getIdentifier("product_model", "id", "com.android.settings");
+                int sumId = res.getIdentifier("summary", "id", "com.android.settings");
+                if (pmId != 0 && sumId != 0) {
+                    View pm = root.findViewById(pmId);
+                    if (pm != null && isEffectivelyVisible(pm)) {
+                        View sum = pm.findViewById(sumId);
+                        if (sum instanceof TextView && isEffectivelyVisible(sum)) {
+                            return (TextView) sum;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
         // Priority 1: Exact / heuristic resource ID (verified tv_origin_phone_title on OS5 & shared OS6)
         for (TextView tv : allTextViews) {
             String id = getIdNameLower(tv);
@@ -814,6 +892,16 @@ public final class DeviceSpecsHook {
             return null;
         }
         ViewGroup parent = (ViewGroup) titleTv.getParent();
+        try {
+            int imgId = titleTv.getResources().getIdentifier("product_model_img", "id", "com.android.settings");
+            if (imgId != 0) {
+                View exact = parent.findViewById(imgId);
+                if (exact instanceof ImageView && exact.getVisibility() == View.VISIBLE) {
+                    return (ImageView) exact;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         if (parent.getChildCount() > 4) {
             return null;
         }
@@ -852,6 +940,23 @@ public final class DeviceSpecsHook {
                 }
                 if (rightGap > leftGap + 20) {
                     return Gravity.LEFT;
+                }
+                // Check parent inside grandParent (e.g. wrap_content product_model inside right-aligned about_phone_device_info)
+                if (parent.getParent() instanceof View) {
+                    View gp = (View) parent.getParent();
+                    int gpW = gp.getWidth();
+                    if (gpW > pW + 20) {
+                        int[] gpLoc = new int[2];
+                        gp.getLocationOnScreen(gpLoc);
+                        int pLeftGap = pLoc[0] - gpLoc[0];
+                        int pRightGap = (gpLoc[0] + gpW) - (pLoc[0] + pW);
+                        if (pLeftGap > pRightGap + 20) {
+                            return Gravity.RIGHT;
+                        }
+                        if (pRightGap > pLeftGap + 20) {
+                            return Gravity.LEFT;
+                        }
+                    }
                 }
                 // If titleTv fills almost the full parent width, check its text gravity & layout alignment!
                 int hGrav = Gravity.getAbsoluteGravity(

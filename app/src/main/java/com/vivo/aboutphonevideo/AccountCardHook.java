@@ -302,8 +302,17 @@ public final class AccountCardHook {
     }
 
     private static boolean hasDifferentNonEmptyText(View root) {
-        // If android.R.id.summary exists and is currently empty, account may be reloading async -> don't detach!
+        // If android.R.id.summary or summary_ex exists and is currently empty, account may be reloading async -> don't detach!
         View sumById = root.findViewById(android.R.id.summary);
+        if (sumById == null && root.getContext() != null) {
+            try {
+                int exId = root.getResources().getIdentifier("summary_ex", "id", "com.android.settings");
+                if (exId != 0) {
+                    sumById = root.findViewById(exId);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         if (sumById instanceof TextView) {
             CharSequence sc = ((TextView) sumById).getText();
             if (sc == null || sc.toString().trim().isEmpty()) {
@@ -553,6 +562,18 @@ public final class AccountCardHook {
         View byId = card.findViewById(android.R.id.title);
         if (byId instanceof TextView && byId != summaryTv) {
             return (TextView) byId;
+        }
+        if (card.getContext() != null) {
+            try {
+                int accTitleId = card.getResources().getIdentifier("account_title", "id", "com.android.settings");
+                if (accTitleId != 0) {
+                    View accTitle = card.findViewById(accTitleId);
+                    if (accTitle instanceof TextView && accTitle != summaryTv) {
+                        return (TextView) accTitle;
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
         }
         List<TextView> texts = new ArrayList<>();
         collectTextViews(card, texts);

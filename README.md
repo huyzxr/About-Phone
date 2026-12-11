@@ -1,14 +1,14 @@
 <div align="center">
 
-<img src=".github/assets/banner-v290.svg" width="100%" alt="About Phone v2.9.0 — iOS-Style Studio with Real-Time Live Preview for OriginOS 5 & 6" />
+<img src=".github/assets/banner-v300.svg" width="100%" alt="About Phone v3.0.0 — iOS-Style Studio with Real-Time Live Preview for OriginOS 5, 6 & 7" />
 
 <br/>
 
 [![Release](https://img.shields.io/github/v/release/huyzxr/About-Phone?style=for-the-badge&logo=apple&color=0A84FF&label=Latest)](https://github.com/huyzxr/About-Phone/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/huyzxr/About-Phone/total?style=for-the-badge&logo=android&color=30D158&label=Downloads)](https://github.com/huyzxr/About-Phone/releases)
-[![OriginOS](https://img.shields.io/badge/OriginOS-5%20%26%206-5E5CE6?style=for-the-badge)](#compatibility-matrix)
+[![OriginOS](https://img.shields.io/badge/OriginOS-5%20%7C%206%20%7C%207-5E5CE6?style=for-the-badge)](#compatibility-matrix)
 [![LSPosed](https://img.shields.io/badge/LSPosed-API%2082%2B-BF5AF2?style=for-the-badge)](https://github.com/JingMatrix/LSPosed)
-[![Android](https://img.shields.io/badge/Android-9%E2%80%9316-1C1C1E?style=for-the-badge&logo=android&logoColor=30D158)](https://www.android.com/)
+[![Android](https://img.shields.io/badge/Android-9%E2%80%9317-1C1C1E?style=for-the-badge&logo=android&logoColor=30D158)](https://www.android.com/)
 [![License](https://img.shields.io/github/license/huyzxr/About-Phone?style=for-the-badge&color=2C2C2E)](LICENSE)
 
 <p align="center">
@@ -16,12 +16,12 @@
 </p>
 
 <p align="center">
-  An all-in-one, <b>iOS 18 / 26 Dark Mode styled LSPosed module</b> for <b>OriginOS 5 &amp; OriginOS 6</b> (Vivo / iQOO) that transforms your <b>Settings</b> &amp; <b>About Phone</b> experience — featuring <b>0ms Looping Videos &amp; Photos</b> with an <b>iOS Photos Crop &amp; Rotate</b> editor, <b>6/6 Custom Phone Specs</b>, <b>Evolution X RGB Logo LED + Unified White Outline Wave</b>, and a <b>3-Layer RGB Vivo Account Card</b> right on the Settings homepage.
+  An all-in-one, <b>iOS 18 / 26 Dark Mode styled LSPosed module</b> for <b>OriginOS 5, OriginOS 6 &amp; OriginOS 7</b> (Vivo / iQOO) that transforms your <b>Settings</b> &amp; <b>About Phone</b> experience — featuring <b>0ms Looping Videos &amp; Photos</b> with an <b>iOS Photos Crop &amp; Rotate</b> editor, <b>Real-Time In-App Live Preview</b>, <b>6/6 Custom Phone Specs</b>, <b>Evolution X RGB Logo LED + Unified White Outline Wave</b>, and a <b>3-Layer RGB Vivo Account Card</b> right on the Settings homepage.
 </p>
 
 <p align="center">
-  <a href="https://github.com/huyzxr/About-Phone/releases/download/v2.9.0/AboutPhone_v2.9.0_OS5_OS6_huyzxr.apk">
-    <img src="https://img.shields.io/badge/⬇_Download_APK-v2.9.0_(OS5_%26_OS6)-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v2.9.0" />
+  <a href="https://github.com/huyzxr/About-Phone/releases/download/v3.0.0/AboutPhone_v3.0.0_OS5_OS6_OS7_huyzxr.apk">
+    <img src="https://img.shields.io/badge/⬇_Download_APK-v3.0.0_(OS5_•_OS6_•_OS7)-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v3.0.0" />
   </a>
   &nbsp;
   <a href="https://huyzxr.github.io/About-Phone/">
@@ -36,7 +36,7 @@
 <p align="center">
   <a href="#-live-visual-preview">UI Preview</a> •
   <a href="#-feature-highlights">Features</a> •
-  <a href="#-compatibility-matrix">OS5 vs OS6</a> •
+  <a href="#-compatibility-matrix">OS5 / OS6 / OS7</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-installation--usage">Install</a> •
   <a href="#-changelog--faq">Changelog &amp; FAQ</a> •
@@ -48,8 +48,8 @@
 ---
 
 > [!TIP]
-> **What's New in `v2.9.0` — Real-Time Interactive About Phone Live Preview (`Pin Top` &amp; `1:1 Fullscreen`):**
-> Edit everything right inside **About Phone** without jumping back and forth to System Settings! Watch your real Banner &amp; Background videos/photos, Corner Radius, Dark Scrim Dim, Dual-Channel RGB / Dual-PNG Logo, and all **6/6 Phone Specs** update **live on every slider drag &amp; keystroke** — tap **`Pin Top`** to dock it while scrolling or **`Fullscreen`** for a 1:1 preview!
+> **What's New in `v3.0.0` — Full OriginOS 7 (Settings 17.0 / Android 17) Support!**
+> Dedicated **`Os7Hook`** engine built directly from OriginOS 7 Settings (`17.0`): targets `origin_logo_image` (`about_phone_origin_os_img`), cleanly hides the stock `origin_logo_image_bg` ambient halo with zero layout shift, clears `VToolbar` &amp; `VBlurLinearLayout` top blur layers for seamless full-screen backgrounds, adds exact Layer-0 container ID matching for all **6/6 Phone Specs** &amp; `product_model` logo, and supports `account_title` / `summary_ex` on the **Vivo Account Card** — all unified alongside **OriginOS 5 &amp; OriginOS 6**!
 
 ---
 
@@ -58,9 +58,9 @@
 ## 🖼️ Live Visual Preview
 
 <div align="center">
-  <img src=".github/assets/preview-v290.svg" width="100%" alt="About Phone v2.9.0 Animated iOS Dark Mode UI Preview — Real-Time Live About Phone Simulator, Dual-Channel RGB & Dual-PNG Studio, 3-Layer Account Card, 6/6 Specs & iOS Photos Cropper" />
+  <img src=".github/assets/preview-v300.svg" width="100%" alt="About Phone v3.0.0 Animated iOS Dark Mode UI Preview — OriginOS 5, 6 & 7 Live About Phone Simulator, Dual-Channel RGB & Dual-PNG Studio, 3-Layer Account Card, 6/6 Specs & iOS Photos Cropper" />
   <br/>
-  <sub><i>Real-Time <b>Live About Phone Preview</b> (Pin Top &amp; Fullscreen) • <b>Dual-Channel RGB Logo &amp; 3-Layer Account Card</b> • 6/6 Custom Specs &amp; iOS Photos Cropper (VI)</i></sub>
+  <sub><i>Real-Time <b>Live About Phone Preview</b> (OriginOS 5, 6 &amp; 7) • <b>Dual-Channel RGB Logo &amp; 3-Layer Account Card</b> • 6/6 Custom Specs &amp; iOS Photos Cropper (VI)</i></sub>
   <br/>
   <sub>👉 Want to test RGB palettes, wave speed &amp; LED layers live in your browser? Open the <a href="https://huyzxr.github.io/About-Phone/"><b>Interactive Web Showcase</b></a>!</sub>
 </div>
@@ -100,8 +100,8 @@
     <td width="50%" valign="top">
       <h3>📱 Custom Phone Specifications (6/6)</h3>
       <ul>
-        <li>Customize all <b>6 hardware specification rows</b> on OriginOS 5 &amp; OriginOS 6: <b>Processor</b>, <b>RAM</b>, <b>Phone Storage</b>, <b>Storage Compression</b>, <b>Chip</b>, and <b>Battery Capacity</b>.</li>
-        <li>Clean borderless iOS grouped form rows with 4-layer resilient text matching across dynamic &amp; multi-line OriginOS layouts and 1-tap Reset.</li>
+        <li>Customize all <b>6 hardware specification rows</b> on OriginOS 5, 6 &amp; 7: <b>Processor</b>, <b>RAM</b>, <b>Phone Storage</b>, <b>Storage Compression</b>, <b>Chip</b>, and <b>Battery Capacity</b>.</li>
+        <li>Clean borderless iOS grouped form rows with exact Layer-0 <code>VivoDeviceInfoLayout</code> container matching + 4-layer resilient text fallbacks across all languages and 1-tap Reset.</li>
       </ul>
     </td>
   </tr>
@@ -115,11 +115,12 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🔀 Unified OriginOS 5 &amp; 6 Auto-Router</h3>
+      <h3>🔀 Unified OriginOS 5, 6 &amp; 7 Auto-Router</h3>
       <ul>
-        <li>Single lightweight APK (~225 KB) auto-detects your ROM inside <code>com.android.settings</code> and activates the matching isolated hook engine:</li>
+        <li>Single lightweight APK (~281 KB) auto-detects your ROM inside <code>com.android.settings</code> and activates the matching isolated hook engine:</li>
         <li><b>OriginOS 5 (<code>Os5Hook</code>):</b> Targets <code>ThemeDeviceFragmentRom15</code> &amp; <code>vv_origin_ocean_card_view</code>.</li>
         <li><b>OriginOS 6 (<code>Os6Hook</code>):</b> Targets <code>VivoAboutPhoneFragment</code> &amp; <code>about_phone_origin_os_rom16</code>.</li>
+        <li><b>OriginOS 7 (<code>Os7Hook</code>):</b> Targets <code>origin_logo_image</code>, suppresses <code>origin_logo_image_bg</code> ambient glow &amp; clears <code>VToolbar</code> blur.</li>
       </ul>
     </td>
   </tr>
@@ -129,16 +130,16 @@
 
 ## 📊 Compatibility Matrix
 
-| Feature | OriginOS 5 (Android 15) | OriginOS 6 (Android 16) | Notes |
-| :--- | :---: | :---: | :--- |
-| **Real-Time In-App About Phone Live Preview** | ✅ | ✅ | Mirrors live video/photo, logo RGB, 6/6 specs + `Pin Top` &amp; `Fullscreen` |
-| **iOS 18 / 26 Dark Mode Companion App** | ✅ | ✅ | Custom `IosWidgets` + collapsing Large Title + EN/VI |
-| **Looping Video &amp; Photo Banner** | ✅ | ✅ | Dedicated `Os5Hook` / `Os6Hook` engines (0ms poster) |
-| **Full-Screen Video &amp; Photo Background** | ✅ | ✅ | Configurable dim scrim &amp; card translucency |
-| **iOS Photos Crop, Zoom &amp; ±90° Rotate** | ✅ | ✅ | Lossless `TransformMath` shared between editor &amp; Settings |
-| **6/6 Custom Phone Specifications** | ✅ | ✅ | Processor, RAM, Storage, Compression, Chip, Battery |
-| **Evolution X RGB Logo LED + White Outline** | ✅ | ✅ | Text &amp; PNG modes with Vivo Dark Mode bypass |
-| **3-Layer Vivo Account Card RGB** | ✅ | ✅ | Settings homepage (`AccountCardHook`, anti-duplicate lock) |
+| Feature | OriginOS 5 (Android 15) | OriginOS 6 (Android 16) | OriginOS 7 (Android 17) | Notes |
+| :--- | :---: | :---: | :---: | :--- |
+| **Real-Time In-App About Phone Live Preview** | ✅ | ✅ | ✅ | Mirrors live video/photo, logo RGB, 6/6 specs + `Pin Top` &amp; `Fullscreen` |
+| **iOS 18 / 26 Dark Mode App** | ✅ | ✅ | ✅ | Custom `IosWidgets` + collapsing Large Title + EN/VI |
+| **Looping Video &amp; Photo Banner** | ✅ | ✅ | ✅ | Dedicated `Os5Hook` / `Os6Hook` / `Os7Hook` engines (0ms poster) |
+| **Full-Screen Video &amp; Photo Background** | ✅ | ✅ | ✅ | Clears `VToolbar` blur &amp; `origin_logo_image_bg` glow cleanly |
+| **iOS Photos Crop, Zoom &amp; ±90° Rotate** | ✅ | ✅ | ✅ | Lossless `TransformMath` shared between editor &amp; Settings |
+| **6/6 Custom Phone Specifications** | ✅ | ✅ | ✅ | Exact `VivoDeviceInfoLayout` + 4-layer multilingual engine |
+| **Evolution X RGB Logo LED + White Outline** | ✅ | ✅ | ✅ | Dual-Channel RGB Text &amp; Dual-PNG modes + Dark Mode bypass |
+| **3-Layer Vivo Account Card RGB** | ✅ | ✅ | ✅ | Settings homepage (`AccountCardHook`, anti-duplicate lock) |
 
 ---
 
@@ -150,22 +151,25 @@ flowchart LR
     Store -->|Serves via Binder| Bridge["MediaBridgeProvider\n(ContentProvider)"]
 
     subgraph Settings["com.android.settings (LSPosed Hooked Process)"]
-        Entry["HookEntry\n(ROM Auto-Router)"]
+        Entry["HookEntry\n(OS5 / OS6 / OS7 Router)"]
         Cache["ConfigCache\n(0ms RAM Poster & Config)"]
         Acc["AccountCardHook\n(3-Layer Account RGB)"]
         Specs["DeviceSpecsHook +\nRgbLogoEffect"]
         OS5["Os5Hook\n(OriginOS 5)"]
         OS6["Os6Hook\n(OriginOS 6)"]
+        OS7["Os7Hook\n(OriginOS 7)"]
 
         Bridge -.->|Cross-process fetch| Cache
         Entry --> Acc
         Entry --> Specs
         Entry -->|OS 5 detected| OS5
         Entry -->|OS 6 detected| OS6
+        Entry -->|OS 7 detected| OS7
         Cache --> Acc
         Cache --> Specs
         Cache --> OS5
         Cache --> OS6
+        Cache --> OS7
     end
 ```
 
@@ -176,9 +180,9 @@ flowchart LR
 ## 🚀 Installation &amp; Usage
 
 > [!IMPORTANT]
-> **Requirements:** A rooted Vivo / iQOO device running **OriginOS 5** or **OriginOS 6** with **LSPosed** installed.
+> **Requirements:** A rooted Vivo / iQOO device running **OriginOS 5**, **OriginOS 6**, or **OriginOS 7** with **LSPosed** installed.
 
-1. **Download** [`AboutPhone_v2.9.0_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v2.9.0/AboutPhone_v2.9.0_OS5_OS6_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v2.9.0_OS5_OS6_huyzxr.apk)) and install.
+1. **Download** [`AboutPhone_v3.0.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.0.0/AboutPhone_v3.0.0_OS5_OS6_OS7_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v3.0.0_OS5_OS6_OS7_huyzxr.apk)) and install.
 2. Open **LSPosed Manager** → **Modules** → enable **About Phone**.
 3. Check **System Settings** (`com.android.settings`) in the module scope.
 4. Open **About Phone**, confirm the top card shows **`Module Active`**, then customize:
@@ -193,7 +197,7 @@ flowchart LR
 > | Setting | Default | Recommended | Why |
 > | :--- | :---: | :---: | :--- |
 > | **Card Volume** | `60%` | `0%` (Muted) | Clean, distraction-free system screen |
-> | **Corner Radius** | `18 dp` | `18–24 dp` | Matches OriginOS 5 &amp; 6 native card curvature |
+> | **Corner Radius** | `18 dp` | `18–24 dp` | Matches OriginOS 5, 6 &amp; 7 native card curvature |
 > | **Dark Scrim Dim** | `35%` | `30–45%` | Keeps white spec text crisp over bright videos |
 > | **Account Card BG Intensity** | `55%` | `45–65%` | Balances neon glow with avatar &amp; text readability |
 > | **Logo White Outline Glow** | `75%` | `70–90%` | Vivid Evolution X white shimmer wave |
@@ -203,8 +207,9 @@ flowchart LR
 ## 📜 Changelog &amp; FAQ
 
 <details>
-<summary><b>📋 Full Version History (v1.0.0 → v2.9.0)</b></summary>
+<summary><b>📋 Full Version History (v1.0.0 → v3.0.0)</b></summary>
 
+- **v3.0.0** — Added full **OriginOS 7 (`Settings 17.0` / Android 17)** support via a dedicated **`Os7Hook`** engine! Targets `origin_logo_image` (`about_phone_origin_os_img`), cleanly hides the stock `origin_logo_image_bg` ambient glow halo without shifting layout spacing, clears `VToolbar` &amp; `VBlurLinearLayout` top blur layers for seamless full-screen backgrounds, upgrades `DeviceSpecsHook` with exact Layer-0 `VivoDeviceInfoLayout` container IDs + `product_model` logo detection, and adds `account_title` / `summary_ex` support in `AccountCardHook`.
 - **v2.9.0** — Added **Real-Time Live About Phone Preview (`AboutPhoneLivePreview`)** directly inside the app! Mirrors the real OriginOS Settings page (live Banner &amp; Background media, Corner Radius, Dark Scrim Dim, Info Card Opacity, Dual-Channel RGB / Dual-PNG Logo &amp; 6/6 Specs with red bars) updating instantaneously on every slider/switch/keystroke, with **Pin Top** split-screen editing and **1:1 Fullscreen** inspection!
 - **v2.8.0** — Upgraded **PNG Image Mode** to support **2 separate PNG slots** (1. Brand Logo PNG for `iQOO` + 2. Model Text PNG for `Z9 Turbo`) with live in-app preview, independent Brand &amp; Model RGB channels, and **OriginOS 5 full-color logo preservation** (fixes opaque custom theme logos turning white when Brand RGB is OFF).
 - **v2.7.1** — **Separated Brand Logo RGB (`iQOO / vivo`) &amp; Model Text RGB (`Z9 Turbo`)** into two completely independent channels (dedicated switch, 4 palettes, speed &amp; glow for each) + added pixel-exact official **`iQOO`** brand logo &amp; real device model detection inside the live in-app preview.
@@ -219,16 +224,16 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>📁 Project Structure (17 Clean Java Modules)</b></summary>
+<summary><b>📁 Project Structure (18 Clean Java Modules)</b></summary>
 
 ```text
 About-Phone/
 ├── .github/
 │   ├── assets/
-│   │   ├── banner-v290.svg                # Animated iOS Dark OLED banner (v2.9.0)
-│   │   ├── preview-v290.svg               # Animated 3-iPhone Live Preview & iOS UI showcase
-│   │   ├── banner-pro.svg                 # Previous Liquid Glass banner archive
-│   │   └── preview-pro.svg                # Previous showcase archive
+│   │   ├── banner-v300.svg                # Animated iOS Dark OLED banner (v3.0.0)
+│   │   ├── preview-v300.svg               # Animated 3-iPhone Live Preview & iOS UI showcase
+│   │   ├── banner-v290.svg                # v2.9.0 banner archive
+│   │   └── preview-v290.svg               # v2.9.0 showcase archive
 │   └── ISSUE_TEMPLATE/                    # Bug Report & Feature Request forms
 ├── docs/
 │   └── index.html                         # Interactive GitHub Pages showcase (EN/VI)
@@ -244,17 +249,18 @@ About-Phone/
 │       ├── ConfigCache.java               # RAM config + 0ms poster pre-warming pool
 │       ├── ConfigStore.java               # SharedPreferences, media, specs, logo & RGB state
 │       ├── DeviceSpecsHook.java           # 6/6 phone specs + device logo/title engine
-│       ├── HookEntry.java                 # Self-hook, AccountCardHook & OS5/OS6 router
+│       ├── HookEntry.java                 # Self-hook, AccountCardHook & OS5/OS6/OS7 router
 │       ├── ImageSurfaceView.java          # Instant RAM-cached ImageView with Matrix transform
 │       ├── MediaBridgeProvider.java       # Cross-process config, media, poster & logo bridge
 │       ├── MediaHostView.java             # Flicker-free video host with poster cross-fade
 │       ├── Os5Hook.java                   # Dedicated OriginOS 5 hook (ThemeDeviceFragmentRom15)
 │       ├── Os6Hook.java                   # Dedicated OriginOS 6 hook (VivoAboutPhoneFragment)
+│       ├── Os7Hook.java                   # Dedicated OriginOS 7 hook (origin_logo_image & VToolbar blur)
 │       ├── RgbLogoEffect.java             # Evolution X RGB + unified white outline + Dark Mode bypass
 │       ├── TransformMath.java             # Shared crop/rotate/zoom matrix math
 │       └── VideoSurfaceView.java          # Opaque async MediaPlayer TextureView
 ├── release/
-│   └── AboutPhone_v2.9.0_OS5_OS6_huyzxr.apk
+│   └── AboutPhone_v3.0.0_OS5_OS6_OS7_huyzxr.apk
 └── README.md
 ```
 
@@ -278,18 +284,19 @@ About-Phone/
 
 ## 🇻🇳 Tiếng Việt
 
-**About Phone** là mô-đun **LSPosed** tất cả trong một mang giao diện **iOS 18 / 26 Dark Mode** dành cho **OriginOS 5 và OriginOS 6** (Vivo / iQOO), giúp làm mới toàn diện trang **Cài đặt** và **Giới thiệu về điện thoại**: chèn **Video/Ảnh lặp 0ms** có trình **Cắt &amp; Xoay chuẩn Ảnh iOS**, tùy chỉnh **6/6 thông số phần cứng**, chạy **Logo LED RGB kiểu Evolution X + sóng viền LED trắng đồng bộ**, và trang trí **Thẻ Tài khoản vivo 3 lớp LED RGB độc lập** ngay trên trang chủ Cài đặt.
+**About Phone** là mô-đun **LSPosed** tất cả trong một mang giao diện **iOS 18 / 26 Dark Mode** dành cho **OriginOS 5, OriginOS 6 và OriginOS 7** (Vivo / iQOO), giúp làm mới toàn diện trang **Cài đặt** và **Giới thiệu về điện thoại**: chèn **Video/Ảnh lặp 0ms** có trình **Cắt &amp; Xoay chuẩn Ảnh iOS**, **Xem trước trực tiếp theo thời gian thực**, tùy chỉnh **6/6 thông số phần cứng**, chạy **Logo LED RGB kiểu Evolution X + sóng viền LED trắng đồng bộ**, và trang trí **Thẻ Tài khoản vivo 3 lớp LED RGB độc lập** ngay trên trang chủ Cài đặt.
 
-### ✨ Tính năng nổi bật (v2.9.0)
-- **📱 Màn hình xem trước Giới thiệu điện thoại theo thời gian thực (Mới ở v2.9.0):** Mô phỏng chuẩn giao diện Cài đặt OriginOS ngay trong app (hiển thị thật Video/Ảnh thẻ &amp; nền, bo góc, độ tối, Logo RGB / 2 ảnh PNG và đủ 6/6 thông số vạch đỏ), tự cập nhật từng khung hình khi kéo thanh trượt hay gõ chữ; hỗ trợ nút **Ghim đầu trang** để vừa cuộn vừa chỉnh và **Phóng to toàn màn hình 1:1**.
+### ✨ Tính năng nổi bật (v3.0.0)
+- **🆕 Hỗ trợ đầy đủ OriginOS 7 (`Settings 17.0` / Android 17) (Mới ở v3.0.0):** Engine **`Os7Hook`** riêng biệt cho OriginOS 7 — gắn chuẩn lên `origin_logo_image` (`about_phone_origin_os_img`), ẩn sạch lớp nền phát sáng `origin_logo_image_bg` không gây lệch bố cục, tự xử lý trong suốt `VToolbar` &amp; `VBlurLinearLayout`, đồng thời giữ trọn ổn định cho **OriginOS 5 &amp; OriginOS 6** trong cùng 1 APK duy nhất.
+- **📱 Màn hình xem trước Giới thiệu điện thoại theo thời gian thực:** Mô phỏng chuẩn giao diện Cài đặt OriginOS ngay trong app (hiển thị thật Video/Ảnh thẻ &amp; nền, bo góc, độ tối, Logo RGB / 2 ảnh PNG và đủ 6/6 thông số vạch đỏ), tự cập nhật từng khung hình khi kéo thanh trượt hay gõ chữ; hỗ trợ nút **Ghim đầu trang** để vừa cuộn vừa chỉnh và **Phóng to toàn màn hình 1:1**.
 - **🍎 Giao diện iOS Dark Mode (`v2.6+`):** Nền đen OLED `#000000`, nhóm thẻ Inset Grouped `#1C1C1E` có kẻ chỉ mảnh `0.5dp`, thanh tiêu đề lớn **About Phone** tự thu gọn mượt dưới thanh trạng thái kèm nút **Áp dụng** nhanh ở góc phải, toàn bộ **Công tắc xanh iOS**, **Thanh trượt mảnh**, **Thanh chuyển mục Segmented**, **Icon ô vuông bo góc nhiều màu** và trình **Cắt &amp; Xoay chuẩn Ảnh iOS**.
-- **✨ Tách riêng RGB &amp; chọn 2 ảnh PNG cho Logo hãng (`iQOO`) và Chữ kế bên (`Z9 Turbo`) (Mới ở v2.8.0):** Chế độ Chữ (hiển thị đúng vector `iQOO` gốc, giữ nguyên ảnh màu theme trên OS5 khi tắt RGB) và **Chế độ Ảnh PNG 2 ô riêng biệt** (1. Ảnh Logo hãng + 2. Ảnh Chữ kế bên) có khung xem trước trực tiếp, chỉnh độc lập 4 bảng màu, tốc độ &amp; độ sáng cho từng bên kèm **sóng viền LED trắng chạy đồng bộ**.
+- **✨ Tách riêng RGB &amp; chọn 2 ảnh PNG cho Logo hãng (`iQOO`) và Chữ kế bên (`Z9 Turbo`):** Chế độ Chữ (hiển thị đúng vector `iQOO` gốc, giữ nguyên ảnh màu theme trên OS5 khi tắt RGB) và **Chế độ Ảnh PNG 2 ô riêng biệt** (1. Ảnh Logo hãng + 2. Ảnh Chữ kế bên) có khung xem trước trực tiếp, chỉnh độc lập 4 bảng màu, tốc độ &amp; độ sáng cho từng bên kèm **sóng viền LED trắng chạy đồng bộ**.
 - **🌈 Thẻ Tài khoản vivo RGB 3 lớp độc lập (Trang chủ Cài đặt):** Tách riêng **1. LED nền thẻ**, **2. Viền LED xoay 360°** và **3. LED tên tài khoản** — mỗi lớp có công tắc riêng, 4 bảng màu (*Cầu vồng / Neon / Lửa / Trắng*), thanh tốc độ &amp; độ phát sáng cùng khung xem trước trực tiếp. Khôi phục tức thì 0ms không nhấp nháy, giữ nguyên khi lướt, ra đa nhiệm hay vào Tài khoản vivo rồi quay lại.
-- **📱 Tùy chỉnh thông số điện thoại (6/6 mục):** Đổi đầy đủ **Bộ xử lý**, **RAM**, **Bộ nhớ điện thoại**, **Nén lưu trữ**, **Chip** và **Dung lượng pin** trên cả OriginOS 5 &amp; 6, kèm nút khôi phục gốc 1 chạm.
+- **📱 Tùy chỉnh thông số điện thoại (6/6 mục):** Đổi đầy đủ **Bộ xử lý**, **RAM**, **Bộ nhớ điện thoại**, **Nén lưu trữ**, **Chip** và **Dung lượng pin** trên cả OriginOS 5, 6 &amp; 7, kèm nút khôi phục gốc 1 chạm.
 - **🎬 Video / Ảnh Thẻ &amp; Hình nền toàn màn hình + Cắt &amp; Xoay:** Chọn Video hoặc Ảnh từ thư viện, kéo/thu phóng (`1.00x–4.00x`) và xoay `±90°` theo lưới 3×3 trực tiếp, nạp poster khung hình đầu 0ms từ RAM không chớp đen.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhone_v2.9.0_OS5_OS6_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v2.9.0/AboutPhone_v2.9.0_OS5_OS6_huyzxr.apk) (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
+1. Tải và cài đặt [`AboutPhone_v3.0.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.0.0/AboutPhone_v3.0.0_OS5_OS6_OS7_huyzxr.apk) (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
 2. Mở **LSPosed** → bật mô-đun **About Phone** → tích chọn **Cài đặt hệ thống** (`com.android.settings`).
 3. Mở **About Phone**, tùy chỉnh Video/Ảnh, 6/6 thông số, Logo LED RGB hoặc Thẻ Tài khoản vivo RGB theo sở thích.
 4. Nhấn **Buộc dừng Cài đặt** (hoặc nút **Áp dụng** ở góc trên phải) rồi mở lại **Cài đặt** để trải nghiệm ngay!

@@ -255,8 +255,8 @@ public class MainActivity extends Activity {
 
         TextView subtitle = new TextView(this);
         subtitle.setText(t(
-                "OriginOS 5 & 6 \u2022 Media, Specs & RGB Studio",
-                "OriginOS 5 & 6 \u2022 T\u00f9y bi\u1ebfn Media, Th\u00f4ng s\u1ed1 & RGB"));
+                "OriginOS 5, 6 & 7 \u2022 Media, Specs & RGB Studio",
+                "OriginOS 5, 6 & 7 \u2022 T\u00f9y bi\u1ebfn Media, Th\u00f4ng s\u1ed1 & RGB"));
         subtitle.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
         subtitle.setPadding(0, dp(3), 0, 0);
@@ -464,10 +464,12 @@ public class MainActivity extends Activity {
 
         String subMsg;
         if (active) {
-            if ("os5".equals(lastOs)) {
-                subMsg = t("LSPosed hooked \u2022 OriginOS 5", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 5");
+            if ("os7".equals(lastOs)) {
+                subMsg = t("LSPosed hooked \u2022 OriginOS 7", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 7");
             } else if ("os6".equals(lastOs)) {
                 subMsg = t("LSPosed hooked \u2022 OriginOS 6", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 6");
+            } else if ("os5".equals(lastOs)) {
+                subMsg = t("LSPosed hooked \u2022 OriginOS 5", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 5");
             } else {
                 subMsg = t("LSPosed hooked \u2022 Scope: Settings", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
             }
@@ -485,7 +487,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v2.9.0");
+        verPill.setText("v3.0.0");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -779,7 +781,7 @@ public class MainActivity extends Activity {
                 IosWidgets.ICON_MEDIA,
                 IosWidgets.COLOR_IOS_BLUE,
                 t("About Phone Banner", "\u1ea2nh / Video th\u1ebb Gi\u1edbi thi\u1ec7u"),
-                t("Top header banner (OriginOS 5 & 6)", "Bi\u1ec3u ng\u1eef \u0111\u1ea7u trang (OriginOS 5 & 6)")));
+                t("Top header banner (OriginOS 5, 6 & 7)", "Bi\u1ec3u ng\u1eef \u0111\u1ea7u trang (OriginOS 5, 6 & 7)")));
 
         card.addView(IosWidgets.createHairline(this, 58));
 
@@ -1462,7 +1464,7 @@ public class MainActivity extends Activity {
                 IosWidgets.ICON_CPU,
                 IosWidgets.COLOR_IOS_ORANGE,
                 t("Custom Phone Specs", "T\u00f9y ch\u1ec9nh th\u00f4ng s\u1ed1 \u0111i\u1ec7n tho\u1ea1i"),
-                t("All 6 hardware fields on OriginOS 5 & 6", "H\u1ed7 tr\u1ee3 \u0111\u1ea7y \u0111\u1ee7 6/6 m\u1ee5c th\u00f4ng s\u1ed1")));
+                t("All 6 hardware fields on OriginOS 5, 6 & 7", "H\u1ed7 tr\u1ee3 \u0111\u1ea7y \u0111\u1ee7 6/6 m\u1ee5c th\u00f4ng s\u1ed1")));
 
         card.addView(IosWidgets.createHairline(this, 58));
 
@@ -1844,7 +1846,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v2.9.0 (OS5 & OS6)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.0.0 (OS5, OS6 & OS7)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));

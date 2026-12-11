@@ -36,7 +36,7 @@ public class MediaBridgeProvider extends ContentProvider {
         if (ctx == null || !METHOD_GET_CONFIG.equals(method)) {
             return null;
         }
-        if ("os5".equals(arg) || "os6".equals(arg)) {
+        if ("os5".equals(arg) || "os6".equals(arg) || "os7".equals(arg)) {
             try {
                 ConfigStore.prefs(ctx).edit().putString(KEY_LAST_HOOK_OS, arg).apply();
             } catch (Throwable ignored) {

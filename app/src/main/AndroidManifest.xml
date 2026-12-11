@@ -14,7 +14,7 @@
             android:value="true" />
         <meta-data
             android:name="xposeddescription"
-            android:value="Customize OriginOS 5 &amp; 6 About Phone media, specs, RGB logo &amp; Settings Account Card RGB." />
+            android:value="Customize About Phone media, specs, LED logo &amp; Vivo Account RGB on OriginOS 5, 6 &amp; 7" />
         <meta-data
             android:name="xposedminversion"
             android:value="82" />
