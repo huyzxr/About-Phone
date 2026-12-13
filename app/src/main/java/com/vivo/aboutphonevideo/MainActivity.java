@@ -547,7 +547,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v3.2.1");
+        verPill.setText("v3.3.0");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -1906,6 +1906,7 @@ public class MainActivity extends Activity {
         final int[] rgbStyleState = {sp.getInt(ConfigStore.KEY_BBK_BG_RGB_STYLE, VivoAccountPageHook.STYLE_CYBER)};
         final int[] rgbSpeedState = {sp.getInt(ConfigStore.KEY_BBK_BG_RGB_SPEED, 4)};
         final int[] rgbAlphaState = {sp.getInt(ConfigStore.KEY_BBK_BG_RGB_ALPHA, 55)};
+        final boolean[] cardBlurEnabledState = {sp.getBoolean(ConfigStore.KEY_BBK_BG_CARD_BLUR_ENABLED, true)};
         final int[] cardAlphaState = {sp.getInt(ConfigStore.KEY_BBK_BG_CARD_ALPHA, 55)};
         final int[] cardBlurState = {sp.getInt(ConfigStore.KEY_BBK_BG_CARD_BLUR, 65)};
 
@@ -1969,30 +1970,56 @@ public class MainActivity extends Activity {
         profileCol.addView(miniPhone);
         miniScreen.addView(profileCol);
 
-        // Two frosted glass menu cards matching real Vivo Account page
-        final VivoAccountPageHook.FrostedGlassCardDrawable miniCardGlass1 =
-                new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, cardAlphaState[0], cardBlurState[0], 12f);
+        // Seamless grouped frosted glass menu cards matching real Vivo Account page
+        final VivoAccountPageHook.FrostedGlassCardDrawable miniCardGlass1a =
+                new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, null, cardAlphaState[0], cardBlurState[0], 12f);
+        miniCardGlass1a.setForcedPosition(VivoAccountPageHook.POS_TOP);
+        final VivoAccountPageHook.FrostedGlassCardDrawable miniCardGlass1b =
+                new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, null, cardAlphaState[0], cardBlurState[0], 12f);
+        miniCardGlass1b.setForcedPosition(VivoAccountPageHook.POS_BOTTOM);
         final VivoAccountPageHook.FrostedGlassCardDrawable miniCardGlass2 =
-                new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, cardAlphaState[0], cardBlurState[0], 12f);
+                new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, null, cardAlphaState[0], cardBlurState[0], 12f);
+        miniCardGlass2.setForcedPosition(VivoAccountPageHook.POS_SINGLE);
 
-        LinearLayout miniCard1 = new LinearLayout(this);
-        miniCard1.setOrientation(LinearLayout.VERTICAL);
-        miniCard1.setPadding(dp(12), dp(8), dp(12), dp(8));
-        miniCard1.setBackground(miniCardGlass1);
-        RgbLogoEffect.disableVivoNightMode(miniCard1);
-        TextView mc1 = new TextView(this);
-        mc1.setText(t("Profile  \u2022  Security & Password  \u2022  Avatar",
-                "H\u1ed3 s\u01a1  \u2022  B\u1ea3o m\u1eadt v\u00e0 m\u1eadt kh\u1ea9u  \u2022  H\u00ecnh \u0111\u1ea1i di\u1ec7n"));
-        mc1.setTextColor(0xE6FFFFFF);
-        mc1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
-        miniCard1.addView(mc1);
-        miniScreen.addView(miniCard1, new LinearLayout.LayoutParams(
+        final float miniR = dp(12);
+        final GradientDrawable miniSolid1a = new GradientDrawable();
+        miniSolid1a.setColor(0xFF1C1C1E);
+        miniSolid1a.setCornerRadii(new float[]{miniR, miniR, miniR, miniR, 0f, 0f, 0f, 0f});
+        final GradientDrawable miniSolid1b = new GradientDrawable();
+        miniSolid1b.setColor(0xFF1C1C1E);
+        miniSolid1b.setCornerRadii(new float[]{0f, 0f, 0f, 0f, miniR, miniR, miniR, miniR});
+        final GradientDrawable miniSolid2 = new GradientDrawable();
+        miniSolid2.setColor(0xFF1C1C1E);
+        miniSolid2.setCornerRadius(miniR);
+
+        final LinearLayout miniCard1a = new LinearLayout(this);
+        miniCard1a.setOrientation(LinearLayout.VERTICAL);
+        miniCard1a.setPadding(dp(12), dp(7), dp(12), dp(7));
+        RgbLogoEffect.disableVivoNightMode(miniCard1a);
+        TextView mc1a = new TextView(this);
+        mc1a.setText(t("Profile", "H\u1ed3 s\u01a1"));
+        mc1a.setTextColor(0xE6FFFFFF);
+        mc1a.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        miniCard1a.addView(mc1a);
+        miniScreen.addView(miniCard1a, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        LinearLayout miniCard2 = new LinearLayout(this);
+        final LinearLayout miniCard1b = new LinearLayout(this);
+        miniCard1b.setOrientation(LinearLayout.VERTICAL);
+        miniCard1b.setPadding(dp(12), dp(7), dp(12), dp(7));
+        RgbLogoEffect.disableVivoNightMode(miniCard1b);
+        TextView mc1b = new TextView(this);
+        mc1b.setText(t("Security & Password  \u2022  Avatar",
+                "B\u1ea3o m\u1eadt v\u00e0 m\u1eadt kh\u1ea9u  \u2022  H\u00ecnh \u0111\u1ea1i di\u1ec7n"));
+        mc1b.setTextColor(0xE6FFFFFF);
+        mc1b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        miniCard1b.addView(mc1b);
+        miniScreen.addView(miniCard1b, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final LinearLayout miniCard2 = new LinearLayout(this);
         miniCard2.setOrientation(LinearLayout.VERTICAL);
         miniCard2.setPadding(dp(12), dp(8), dp(12), dp(8));
-        miniCard2.setBackground(miniCardGlass2);
         RgbLogoEffect.disableVivoNightMode(miniCard2);
         TextView mc2 = new TextView(this);
         mc2.setText(t("vivo Cloud  \u2022  Find  \u2022  Family Sharing",
@@ -2002,7 +2029,7 @@ public class MainActivity extends Activity {
         miniCard2.addView(mc2);
         LinearLayout.LayoutParams mc2Lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mc2Lp.topMargin = dp(7);
+        mc2Lp.topMargin = dp(8);
         miniScreen.addView(miniCard2, mc2Lp);
 
         previewWrap.addView(miniScreen, new LinearLayout.LayoutParams(
@@ -2018,10 +2045,24 @@ public class MainActivity extends Activity {
                         modeState[0], colorState[0], rgbStyleState[0], rgbSpeedState[0], rgbAlphaState[0]);
             }
             miniScreen.setBackground(bbkPreviewDrawable);
-            bbkPreviewDrawable.attachGlassFollower(miniCardGlass1);
-            bbkPreviewDrawable.attachGlassFollower(miniCardGlass2);
-            miniCardGlass1.updateConfig(bbkPreviewDrawable, cardAlphaState[0], cardBlurState[0]);
-            miniCardGlass2.updateConfig(bbkPreviewDrawable, cardAlphaState[0], cardBlurState[0]);
+            if (cardBlurEnabledState[0]) {
+                bbkPreviewDrawable.attachGlassFollower(miniCardGlass1a);
+                bbkPreviewDrawable.attachGlassFollower(miniCardGlass1b);
+                bbkPreviewDrawable.attachGlassFollower(miniCardGlass2);
+                miniCardGlass1a.updateConfig(bbkPreviewDrawable, cardAlphaState[0], cardBlurState[0]);
+                miniCardGlass1b.updateConfig(bbkPreviewDrawable, cardAlphaState[0], cardBlurState[0]);
+                miniCardGlass2.updateConfig(bbkPreviewDrawable, cardAlphaState[0], cardBlurState[0]);
+                miniCard1a.setBackground(miniCardGlass1a);
+                miniCard1b.setBackground(miniCardGlass1b);
+                miniCard2.setBackground(miniCardGlass2);
+            } else {
+                miniCard1a.setBackground(miniSolid1a);
+                miniCard1b.setBackground(miniSolid1b);
+                miniCard2.setBackground(miniSolid2);
+            }
+            miniCard1a.setPadding(dp(12), dp(7), dp(12), dp(7));
+            miniCard1b.setPadding(dp(12), dp(7), dp(12), dp(7));
+            miniCard2.setPadding(dp(12), dp(8), dp(12), dp(8));
             if (sp.getBoolean(ConfigStore.KEY_BBK_BG_ENABLED, false)) {
                 bbkPreviewDrawable.resumeOrStart();
             } else {
@@ -2243,17 +2284,30 @@ public class MainActivity extends Activity {
         controls.addView(solidPanel);
         controls.addView(rgbPanel);
 
-        // Shared Menu Card Glass Blur + Opacity sliders
+        // Independent toggle + sliders for Menu Card Glass Blur
         controls.addView(IosWidgets.createHairline(this, 16));
-        controls.addView(createIosSliderRow(
-                t("Menu Card Glass Blur", "L\u00e0m m\u1edd k\u00ednh b\u1ea3ng menu (Blur)"), "%",
+        final LinearLayout blurSlidersBox = new LinearLayout(this);
+        blurSlidersBox.setOrientation(LinearLayout.VERTICAL);
+
+        controls.addView(createIosSwitchRow(
+                t("Enable Menu Card Blur", "B\u1eadt hi\u1ec7u \u1ee9ng m\u1edd b\u1ea3ng menu (Blur)"),
+                cardBlurEnabledState[0],
+                checked -> {
+                    cardBlurEnabledState[0] = checked;
+                    sp.edit().putBoolean(ConfigStore.KEY_BBK_BG_CARD_BLUR_ENABLED, checked).apply();
+                    blurSlidersBox.setVisibility(checked ? View.VISIBLE : View.GONE);
+                    refreshBbkPreview.run();
+                }));
+
+        blurSlidersBox.addView(createIosSliderRow(
+                t("Menu Card Glass Blur", "\u0110\u1ed9 m\u1edd k\u00ednh b\u1ea3ng menu (Blur)"), "%",
                 cardBlurState[0], 0, 100, IosWidgets.COLOR_IOS_TEAL,
                 val -> {
                     cardBlurState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_BG_CARD_BLUR, val).apply();
                     refreshBbkPreview.run();
                 }));
-        controls.addView(createIosSliderRow(
+        blurSlidersBox.addView(createIosSliderRow(
                 t("Menu Card Opacity", "\u0110\u1ed9 \u0111\u1eadm n\u1ec1n b\u1ea3ng menu"), "%",
                 cardAlphaState[0], 15, 100, IosWidgets.COLOR_IOS_BLUE,
                 val -> {
@@ -2261,6 +2315,8 @@ public class MainActivity extends Activity {
                     sp.edit().putInt(ConfigStore.KEY_BBK_BG_CARD_ALPHA, val).apply();
                     refreshBbkPreview.run();
                 }));
+        blurSlidersBox.setVisibility(cardBlurEnabledState[0] ? View.VISIBLE : View.GONE);
+        controls.addView(blurSlidersBox);
 
         // Quick Force Stop Vivo Account button
         LinearLayout bbkBtnRow = new LinearLayout(this);
@@ -2311,7 +2367,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.2.1 (OS5, OS6 & OS7)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.3.0 (OS5, OS6 & OS7)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));

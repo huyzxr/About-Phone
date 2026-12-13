@@ -96,6 +96,7 @@ public final class ConfigStore {
     public static final String KEY_BBK_BG_RGB_SPEED = "bbk_bg_rgb_speed";
     public static final String KEY_BBK_BG_RGB_ALPHA = "bbk_bg_rgb_alpha";
     public static final String KEY_BBK_BG_CARD_ALPHA = "bbk_bg_card_alpha";
+    public static final String KEY_BBK_BG_CARD_BLUR_ENABLED = "bbk_bg_card_blur_enabled";
     public static final String KEY_BBK_BG_CARD_BLUR = "bbk_bg_card_blur";
 
     public static final int BBK_BG_MODE_SOLID = 0;
@@ -314,6 +315,7 @@ public final class ConfigStore {
         b.putInt(KEY_BBK_BG_RGB_SPEED, sp.getInt(KEY_BBK_BG_RGB_SPEED, 4));
         b.putInt(KEY_BBK_BG_RGB_ALPHA, sp.getInt(KEY_BBK_BG_RGB_ALPHA, 55));
         b.putInt(KEY_BBK_BG_CARD_ALPHA, sp.getInt(KEY_BBK_BG_CARD_ALPHA, 55));
+        b.putBoolean(KEY_BBK_BG_CARD_BLUR_ENABLED, sp.getBoolean(KEY_BBK_BG_CARD_BLUR_ENABLED, true));
         b.putInt(KEY_BBK_BG_CARD_BLUR, sp.getInt(KEY_BBK_BG_CARD_BLUR, 65));
 
         return b;
