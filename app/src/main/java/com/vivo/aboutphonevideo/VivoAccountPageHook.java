@@ -54,6 +54,7 @@ public final class VivoAccountPageHook {
     private static final int TAG_LOCKED_CLEAR_BG = 0x5A705343;
     private static final int TAG_HIERARCHY_WATCHED = 0x5A705344;
     private static final int TAG_ORIG_CARD_BG = 0x5A705345;
+    private static final int TAG_BBK_NAME_RGB = 0x5A705346;
 
     public static final int POS_SINGLE = 0;
     public static final int POS_TOP = 1;
@@ -65,7 +66,12 @@ public final class VivoAccountPageHook {
     private static volatile int activeCardAlphaPct = 55;
     private static volatile int activeCardBlurPct = 65;
     private static volatile boolean activeCardBlurEnabled = true;
+    private static volatile boolean activeCardBorderEnabled = false;
+    private static volatile int activeCardBorderStyle = 0;
+    private static volatile int activeCardBorderSpeed = 5;
+    private static volatile int activeCardBorderGlow = 80;
     private static volatile boolean activeEnabled = false;
+    private static final SharedBorderClock activeBorderClock = new SharedBorderClock();
 
     public static final int STYLE_RAINBOW = 0;
     public static final int STYLE_CYBER = 1;
@@ -83,6 +89,9 @@ public final class VivoAccountPageHook {
     };
     private static final int[] PALETTE_AURORA = {
             0xFF00F5A0, 0xFF00D9F5, 0xFF6366F1, 0xFFA855F7, 0xFF14B8A6, 0xFF00F5A0
+    };
+    private static final int[] PALETTE_WHITE_BORDER = {
+            0xFF64748B, 0xFFFFFFFF, 0xFFBAE6FD, 0xFFFFFFFF, 0xFF94A3B8, 0xFF64748B
     };
 
     private static Method methodSetBgBlurRadius;
@@ -148,6 +157,8 @@ public final class VivoAccountPageHook {
                     if (layer != null && layer.getBackground() instanceof BbkPageBgDrawable) {
                         ((BbkPageBgDrawable) layer.getBackground()).pause();
                     }
+                    activeBorderClock.pause();
+                    RgbLogoEffect.pauseAll();
                 }
             });
 
@@ -177,7 +188,7 @@ public final class VivoAccountPageHook {
                     new XC_MethodHook() {
                         @Override
                         protected void beforeHookedMethod(MethodHookParam param) {
-                            if (!activeEnabled || !activeCardBlurEnabled) return;
+                            if (!activeEnabled || (!activeCardBlurEnabled && !activeCardBorderEnabled)) return;
                             View v = (View) param.thisObject;
                             Object lockedGlass = v.getTag(TAG_LOCKED_GLASS_BG);
                             if (lockedGlass instanceof FrostedGlassCardDrawable && param.args[0] != lockedGlass) {
@@ -198,7 +209,7 @@ public final class VivoAccountPageHook {
 
                         @Override
                         protected void afterHookedMethod(MethodHookParam param) {
-                            if (!activeEnabled || !activeCardBlurEnabled) return;
+                            if (!activeEnabled || (!activeCardBlurEnabled && !activeCardBorderEnabled)) return;
                             Drawable d = (Drawable) param.args[0];
                             if (d == null || d instanceof FrostedGlassCardDrawable) return;
                             if ((d instanceof ColorDrawable) && ((ColorDrawable) d).getColor() == Color.TRANSPARENT) return;
@@ -220,7 +231,10 @@ public final class VivoAccountPageHook {
                                     clearBgKeepingPadding(v);
                                 } else {
                                     int[] stats = {0, 0};
-                                    styleFrostedCard(v.getContext(), v, bg, activeCardAlphaPct, activeCardBlurPct, stats);
+                                    styleFrostedCard(v.getContext(), v, bg,
+                                            activeCardBlurEnabled, activeCardAlphaPct, activeCardBlurPct,
+                                            activeCardBorderEnabled, activeCardBorderStyle, activeCardBorderGlow,
+                                            activeBorderClock, stats);
                                     lockChildrenTransparent(v, screenW);
                                 }
                             }
@@ -346,10 +360,32 @@ public final class VivoAccountPageHook {
         int cardAlphaPct = Math.max(15, Math.min(100, cfg.getInt(ConfigStore.KEY_BBK_BG_CARD_ALPHA, 55)));
         int cardBlurPct = Math.max(0, Math.min(100, cfg.getInt(ConfigStore.KEY_BBK_BG_CARD_BLUR, 65)));
 
+        boolean nameRgbEnabled = cfg.getBoolean(ConfigStore.KEY_BBK_NAME_RGB_ENABLED, false);
+        int nameRgbStyle = cfg.getInt(ConfigStore.KEY_BBK_NAME_RGB_STYLE, 0);
+        int nameRgbSpeed = Math.max(1, Math.min(10, cfg.getInt(ConfigStore.KEY_BBK_NAME_RGB_SPEED, 5)));
+        int nameRgbGlow = Math.max(0, Math.min(100, cfg.getInt(ConfigStore.KEY_BBK_NAME_RGB_GLOW, 75)));
+
+        boolean cardBorderEnabled = cfg.getBoolean(ConfigStore.KEY_BBK_CARD_BORDER_ENABLED, false);
+        int cardBorderStyle = cfg.getInt(ConfigStore.KEY_BBK_CARD_BORDER_STYLE, 0);
+        int cardBorderSpeed = Math.max(1, Math.min(10, cfg.getInt(ConfigStore.KEY_BBK_CARD_BORDER_SPEED, 5)));
+        int cardBorderGlow = Math.max(15, Math.min(100, cfg.getInt(ConfigStore.KEY_BBK_CARD_BORDER_GLOW, 80)));
+
         activeCardBlurEnabled = cardBlurEnabled;
         activeCardAlphaPct = cardAlphaPct;
         activeCardBlurPct = cardBlurPct;
+        activeCardBorderEnabled = cardBorderEnabled;
+        activeCardBorderStyle = cardBorderStyle;
+        activeCardBorderSpeed = cardBorderSpeed;
+        activeCardBorderGlow = cardBorderGlow;
         activeActivityRef = new WeakReference<>(act);
+
+        if (cardBorderEnabled) {
+            activeBorderClock.updateSpeed(cardBorderSpeed);
+            activeBorderClock.resumeOrStart();
+        } else {
+            activeBorderClock.stop();
+        }
+        RgbLogoEffect.resumeAll();
 
         Window window = act.getWindow();
         if (window == null) return;
@@ -388,15 +424,22 @@ public final class VivoAccountPageHook {
         int screenW = act.getResources().getDisplayMetrics().widthPixels;
         int screenH = act.getResources().getDisplayMetrics().heightPixels;
         int[] stats = {0, 0};
-        makePageTransparent(act, decorGroup, bgDrawable, cardBlurEnabled, cardAlphaPct, cardBlurPct,
+        makePageTransparent(act, decorGroup, bgDrawable,
+                cardBlurEnabled, cardAlphaPct, cardBlurPct,
+                cardBorderEnabled, cardBorderStyle, cardBorderGlow, activeBorderClock,
                 screenW, screenH, true, false, stats);
+
+        applyAccountNameRgb(act, decorGroup, nameRgbEnabled, nameRgbStyle, nameRgbSpeed, nameRgbGlow, screenW, screenH);
+
         if (firstAttach) {
             XposedBridge.log("[AboutPhoneVideo-BBK] Attached bg on " + act.getClass().getSimpleName()
-                    + " (mode=" + mode + ", blur=" + cardBlurEnabled + ", cleared=" + stats[0] + ", cards=" + stats[1] + ")");
+                    + " (mode=" + mode + ", blur=" + cardBlurEnabled + ", borderRgb=" + cardBorderEnabled
+                    + ", nameRgb=" + nameRgbEnabled + ", cleared=" + stats[0] + ", cards=" + stats[1] + ")");
         }
     }
 
     private static void cleanupActivity(Activity act) {
+        activeBorderClock.stop();
         View layer = findBgLayer(act);
         if (layer != null) {
             if (layer.getBackground() instanceof BbkPageBgDrawable) {
@@ -409,6 +452,125 @@ public final class VivoAccountPageHook {
         View decor = getDecorViewSafe(act);
         if (decor != null) {
             restoreAllFrostedCards(decor);
+            detachAllAccountNameRgb(decor);
+        }
+    }
+
+    private static void detachAllAccountNameRgb(View view) {
+        if (view == null) return;
+        if (view instanceof TextView && Boolean.TRUE.equals(view.getTag(TAG_BBK_NAME_RGB))) {
+            TextView tv = (TextView) view;
+            RgbLogoEffect.detachFromText(tv);
+            tv.setTextColor(Color.WHITE);
+            tv.setTag(TAG_BBK_NAME_RGB, null);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                detachAllAccountNameRgb(vg.getChildAt(i));
+            }
+        }
+    }
+
+    private static void applyAccountNameRgb(
+            Context ctx, View decor,
+            boolean enabled, int style, int speed, int glow,
+            int screenW, int screenH) {
+        if (!enabled) {
+            detachAllAccountNameRgb(decor);
+            return;
+        }
+        TextView[] bestHolder = new TextView[1];
+        float[] bestScore = {-1f};
+        int[] loc = new int[2];
+        int minY = dpToPx(ctx, 54);
+        int maxY = (screenH > 0) ? (int) (screenH * 0.50f) : dpToPx(ctx, 420);
+        float minSpPx = TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP, 15.0f, ctx.getResources().getDisplayMetrics());
+        scanAccountNameCandidate(decor, screenW, minY, maxY, minSpPx, loc, bestHolder, bestScore);
+
+        TextView target = bestHolder[0];
+        if (target != null) {
+            RgbLogoEffect.disableVivoNightMode(target);
+            target.setTag(TAG_BBK_NAME_RGB, Boolean.TRUE);
+            RgbLogoEffect.attachToText(target, null, style, speed, glow);
+        }
+    }
+
+    private static void scanAccountNameCandidate(
+            View view, int screenW, int minY, int maxY, float minSpPx,
+            int[] loc, TextView[] bestHolder, float[] bestScore) {
+        if (view == null || view.getVisibility() != View.VISIBLE || TAG_BBK_BG_LAYER.equals(view.getTag())) {
+            return;
+        }
+        String cls = view.getClass().getName().toLowerCase(Locale.ROOT);
+        if (cls.contains("toolbar") || cls.contains("actionbar") || cls.contains("vblurlinearlayout")) {
+            return;
+        }
+        if (Boolean.TRUE.equals(view.getTag(TAG_FROSTED_CARD))
+                || view.getTag(TAG_LOCKED_GLASS_BG) instanceof FrostedGlassCardDrawable) {
+            return;
+        }
+        if (view instanceof TextView) {
+            TextView tv = (TextView) view;
+            CharSequence cs = tv.getText();
+            if (cs == null) return;
+            String text = cs.toString().trim();
+            if (text.isEmpty() || text.length() > 42) return;
+            String low = text.toLowerCase(Locale.ROOT);
+            if (low.contains("****") || low.equals("tài khoản vivo") || low.equals("vivo account")
+                    || low.equals("vivo账号") || low.equals("vivo 账号") || low.equals("account")) {
+                return;
+            }
+            if (text.matches("^[+0-9*\\-\\s()]{5,}$")) {
+                return;
+            }
+            int w = tv.getWidth();
+            int h = tv.getHeight();
+            if (w <= 0 || h <= 0) return;
+            tv.getLocationOnScreen(loc);
+            int topY = loc[1];
+            if (topY < minY || topY > maxY) return;
+
+            String idName = "";
+            if (tv.getId() != View.NO_ID) {
+                try {
+                    idName = tv.getResources().getResourceEntryName(tv.getId()).toLowerCase(Locale.ROOT);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (idName.contains("phone") || idName.contains("mobile") || idName.contains("num")
+                    || idName.contains("sub") || idName.contains("summary") || idName.contains("desc")
+                    || idName.contains("toolbar") || idName.contains("action_bar")) {
+                return;
+            }
+
+            float centerX = loc[0] + w * 0.5f;
+            boolean isCentered = (screenW > 0) && (Math.abs(centerX - screenW * 0.5f) < screenW * 0.16f);
+            boolean idMatches = idName.contains("nick") || idName.contains("user_name")
+                    || idName.contains("username") || idName.contains("account_name")
+                    || idName.contains("member_name") || idName.contains("tv_name")
+                    || idName.contains("profile_name");
+
+            if (!idMatches && (!isCentered || tv.getTextSize() < minSpPx)) {
+                return;
+            }
+
+            float score = tv.getTextSize() * 4f;
+            if (idMatches) score += 1000f;
+            if (isCentered) score += 260f;
+            if (tv.getTypeface() != null && tv.getTypeface().isBold()) score += 80f;
+            if (score > bestScore[0]) {
+                bestScore[0] = score;
+                bestHolder[0] = tv;
+            }
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                scanAccountNameCandidate(vg.getChildAt(i), screenW, minY, maxY, minSpPx, loc, bestHolder, bestScore);
+            }
         }
     }
 
@@ -554,7 +716,9 @@ public final class VivoAccountPageHook {
 
     private static void styleFrostedCard(
             Context ctx, View cardView, BbkPageBgDrawable bgSource,
-            int cardAlphaPct, int cardBlurPct, int[] stats) {
+            boolean blurEnabled, int cardAlphaPct, int cardBlurPct,
+            boolean borderRgbEnabled, int borderRgbStyle, int borderRgbGlow,
+            SharedBorderClock borderClock, int[] stats) {
         if (cardView.getClass().getName().toLowerCase(Locale.ROOT).contains("cardview")) {
             try {
                 XposedHelpers.callMethod(cardView, "setCardBackgroundColor", Color.TRANSPARENT);
@@ -573,7 +737,8 @@ public final class VivoAccountPageHook {
         FrostedGlassCardDrawable glass;
         if (cur instanceof FrostedGlassCardDrawable) {
             glass = (FrostedGlassCardDrawable) cur;
-            glass.updateConfig(bgSource, cardAlphaPct, cardBlurPct);
+            glass.updateConfig(bgSource, blurEnabled, cardAlphaPct, cardBlurPct,
+                    borderRgbEnabled, borderRgbStyle, borderRgbGlow);
         } else {
             int pl = cardView.getPaddingLeft();
             int pt = cardView.getPaddingTop();
@@ -582,9 +747,12 @@ public final class VivoAccountPageHook {
             Object prevLocked = cardView.getTag(TAG_LOCKED_GLASS_BG);
             if (prevLocked instanceof FrostedGlassCardDrawable) {
                 glass = (FrostedGlassCardDrawable) prevLocked;
-                glass.updateConfig(bgSource, cardAlphaPct, cardBlurPct);
+                glass.updateConfig(bgSource, blurEnabled, cardAlphaPct, cardBlurPct,
+                        borderRgbEnabled, borderRgbStyle, borderRgbGlow);
             } else {
-                glass = new FrostedGlassCardDrawable(ctx, cardView, bgSource, cardAlphaPct, cardBlurPct, 20f);
+                glass = new FrostedGlassCardDrawable(ctx, cardView, bgSource,
+                        blurEnabled, cardAlphaPct, cardBlurPct,
+                        borderRgbEnabled, borderRgbStyle, borderRgbGlow, 20f);
             }
             cardView.setTag(TAG_LOCKED_GLASS_BG, glass);
             cardView.setBackground(glass);
@@ -596,7 +764,14 @@ public final class VivoAccountPageHook {
         if (bgSource != null) {
             bgSource.attachGlassFollower(glass);
         }
-        tryNativeViewBlur(cardView, cardBlurPct);
+        if (borderClock != null) {
+            if (borderRgbEnabled) {
+                borderClock.attach(glass);
+            } else {
+                borderClock.detach(glass);
+            }
+        }
+        tryNativeViewBlur(cardView, blurEnabled ? cardBlurPct : 0);
         stats[1]++;
     }
 
@@ -626,6 +801,8 @@ public final class VivoAccountPageHook {
     private static void makePageTransparent(
             Context ctx, View view, BbkPageBgDrawable bgSource,
             boolean cardBlurEnabled, int cardAlphaPct, int cardBlurPct,
+            boolean cardBorderEnabled, int cardBorderStyle, int cardBorderGlow,
+            SharedBorderClock borderClock,
             int screenW, int screenH, boolean isRootDecor, boolean insideFrostedCard, int[] stats) {
         if (view == null || TAG_BBK_BG_LAYER.equals(view.getTag())) {
             return;
@@ -665,8 +842,10 @@ public final class VivoAccountPageHook {
                 }
                 ViewGroup vg = (ViewGroup) view;
                 for (int i = 0; i < vg.getChildCount(); i++) {
-                    makePageTransparent(ctx, vg.getChildAt(i), bgSource, cardBlurEnabled,
-                            cardAlphaPct, cardBlurPct, screenW, screenH, false, true, stats);
+                    makePageTransparent(ctx, vg.getChildAt(i), bgSource,
+                            cardBlurEnabled, cardAlphaPct, cardBlurPct,
+                            cardBorderEnabled, cardBorderStyle, cardBorderGlow, borderClock,
+                            screenW, screenH, false, true, stats);
                 }
             }
             return;
@@ -749,19 +928,24 @@ public final class VivoAccountPageHook {
                     || (isCardView && h >= dp40 && w >= screenW * 0.60f);
 
             if (isMenuCard) {
-                if (cardBlurEnabled) {
-                    styleFrostedCard(ctx, view, bgSource, cardAlphaPct, cardBlurPct, stats);
+                if (cardBlurEnabled || cardBorderEnabled) {
+                    styleFrostedCard(ctx, view, bgSource,
+                            cardBlurEnabled, cardAlphaPct, cardBlurPct,
+                            cardBorderEnabled, cardBorderStyle, cardBorderGlow,
+                            borderClock, stats);
                     if (view.getParent() instanceof ViewGroup) {
                         watchListHierarchy((ViewGroup) view.getParent());
                     }
                     ViewGroup vg = (ViewGroup) view;
                     for (int i = 0; i < vg.getChildCount(); i++) {
-                        makePageTransparent(ctx, vg.getChildAt(i), bgSource, true,
-                                cardAlphaPct, cardBlurPct, screenW, screenH, false, true, stats);
+                        makePageTransparent(ctx, vg.getChildAt(i), bgSource,
+                                cardBlurEnabled, cardAlphaPct, cardBlurPct,
+                                cardBorderEnabled, cardBorderStyle, cardBorderGlow, borderClock,
+                                screenW, screenH, false, true, stats);
                     }
                 } else if (Boolean.TRUE.equals(view.getTag(TAG_FROSTED_CARD))
                         || view.getTag(TAG_LOCKED_GLASS_BG) != null) {
-                    // Blur switch turned OFF -> restore stock Vivo Account card cleanly!
+                    // Both Blur and RGB Border turned OFF -> restore stock Vivo Account card cleanly!
                     restoreSingleFrostedCard(view);
                 }
                 return;
@@ -782,8 +966,10 @@ public final class VivoAccountPageHook {
 
             ViewGroup vg = (ViewGroup) view;
             for (int i = 0; i < vg.getChildCount(); i++) {
-                makePageTransparent(ctx, vg.getChildAt(i), bgSource, cardBlurEnabled,
-                        cardAlphaPct, cardBlurPct, screenW, screenH, false, false, stats);
+                makePageTransparent(ctx, vg.getChildAt(i), bgSource,
+                        cardBlurEnabled, cardAlphaPct, cardBlurPct,
+                        cardBorderEnabled, cardBorderStyle, cardBorderGlow, borderClock,
+                        screenW, screenH, false, false, stats);
             }
         } else if (view instanceof ImageView) {
             if (screenW > 0 && w >= screenW * 0.90f && h >= dp6) {
@@ -810,21 +996,127 @@ public final class VivoAccountPageHook {
     }
 
     /**
-     * Seamless Group-Aware Liquid / Frosted Glass Card Drawable.
+     * Single shared 60fps clock driving synchronized RGB card borders across all grouped menu cards.
+     */
+    public static final class SharedBorderClock {
+        private final List<WeakReference<FrostedGlassCardDrawable>> followers = new LinkedList<>();
+        private ValueAnimator animator;
+        private int speed = 5;
+        private float animFrac = 0f;
+
+        private static long durationForSpeed(int speed) {
+            int s = Math.max(1, Math.min(10, speed));
+            return Math.round(6200L - s * 520L);
+        }
+
+        public float getAnimFrac() {
+            return animFrac;
+        }
+
+        public void attach(FrostedGlassCardDrawable card) {
+            if (card == null) return;
+            Iterator<WeakReference<FrostedGlassCardDrawable>> it = followers.iterator();
+            while (it.hasNext()) {
+                FrostedGlassCardDrawable existing = it.next().get();
+                if (existing == null) {
+                    it.remove();
+                } else if (existing == card) {
+                    card.setBorderAnimFrac(animFrac);
+                    return;
+                }
+            }
+            followers.add(new WeakReference<>(card));
+            card.setBorderAnimFrac(animFrac);
+        }
+
+        public void detach(FrostedGlassCardDrawable card) {
+            Iterator<WeakReference<FrostedGlassCardDrawable>> it = followers.iterator();
+            while (it.hasNext()) {
+                FrostedGlassCardDrawable existing = it.next().get();
+                if (existing == null || existing == card) {
+                    it.remove();
+                }
+            }
+        }
+
+        public void updateSpeed(int newSpeed) {
+            int clamped = Math.max(1, Math.min(10, newSpeed));
+            if (this.speed != clamped) {
+                this.speed = clamped;
+                if (animator != null) {
+                    animator.setDuration(durationForSpeed(clamped));
+                }
+            }
+        }
+
+        public void resumeOrStart() {
+            if (animator != null) {
+                if (animator.isPaused()) {
+                    animator.resume();
+                } else if (!animator.isStarted()) {
+                    animator.start();
+                }
+                return;
+            }
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(durationForSpeed(speed));
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setRepeatMode(ValueAnimator.RESTART);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(va -> {
+                animFrac = (Float) va.getAnimatedValue();
+                Iterator<WeakReference<FrostedGlassCardDrawable>> it = followers.iterator();
+                while (it.hasNext()) {
+                    FrostedGlassCardDrawable card = it.next().get();
+                    if (card == null) {
+                        it.remove();
+                    } else {
+                        card.setBorderAnimFrac(animFrac);
+                    }
+                }
+            });
+            animator.start();
+        }
+
+        public void pause() {
+            if (animator != null && animator.isRunning()) {
+                animator.pause();
+            }
+        }
+
+        public void stop() {
+            if (animator != null) {
+                animator.cancel();
+                animator = null;
+            }
+            followers.clear();
+        }
+    }
+
+    /**
+     * Seamless Group-Aware Liquid / Frosted Glass & RGB Border Card Drawable.
      *
      * Auto-detects POS_TOP / POS_MIDDLE / POS_BOTTOM / POS_SINGLE from sibling vertical spacing
      * so stacked rows (Hồ sơ + Bảo mật + Tài sản + Hình đại diện) merge into ONE unbroken
-     * frosted glass panel with 20dp outer corners, flush interior joins, and subtle 0.5dp hairlines!
+     * glass panel with 20dp outer corners, flush interior joins, optional continuous RGB neon
+     * outer border, and subtle 0.5dp hairlines!
      */
     public static final class FrostedGlassCardDrawable extends Drawable {
         private final float cornerPx;
         private final float strokePx;
+        private final float rgbStrokePx;
+        private final float rgbGlowStrokePx;
         private final float dividerInsetPx;
 
         private WeakReference<View> hostViewRef;
         private BbkPageBgDrawable bgSource;
+        private boolean blurEnabled;
         private int cardAlphaPct;
         private int cardBlurPct;
+        private boolean borderRgbEnabled;
+        private int borderRgbStyle;
+        private int borderRgbGlow;
+        private float borderAnimFrac = 0f;
         private int forcedPosition = -1; // -1 = auto-detect from live hostView
 
         private final RectF cardRect = new RectF();
@@ -835,26 +1127,40 @@ public final class VivoAccountPageHook {
         private final Paint bloomPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint frostHazePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint borderGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix bloomMatrix = new Matrix();
+        private final Matrix borderMatrix = new Matrix();
 
         private LinearGradient bloomShader;
         private LinearGradient hazeShader;
+        private LinearGradient rgbBorderShader;
         private int lastShaderSig = 0;
+        private int lastBorderSig = 0;
         private float lastW = -1f;
         private float lastH = -1f;
 
         public FrostedGlassCardDrawable(
                 Context ctx, View hostView, BbkPageBgDrawable bgSource,
-                int cardAlphaPct, int cardBlurPct, float cornerDp) {
+                boolean blurEnabled, int cardAlphaPct, int cardBlurPct,
+                boolean borderRgbEnabled, int borderRgbStyle, int borderRgbGlow,
+                float cornerDp) {
             this.hostViewRef = new WeakReference<>(hostView);
             this.bgSource = bgSource;
+            this.blurEnabled = blurEnabled;
             this.cardAlphaPct = cardAlphaPct;
             this.cardBlurPct = cardBlurPct;
+            this.borderRgbEnabled = borderRgbEnabled;
+            this.borderRgbStyle = borderRgbStyle;
+            this.borderRgbGlow = borderRgbGlow;
             this.cornerPx = TypedValue.applyDimension(
                     TypedValue.COMPLEX_UNIT_DIP, cornerDp, ctx.getResources().getDisplayMetrics());
             this.strokePx = TypedValue.applyDimension(
                     TypedValue.COMPLEX_UNIT_DIP, 0.9f, ctx.getResources().getDisplayMetrics());
+            this.rgbStrokePx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, 1.65f, ctx.getResources().getDisplayMetrics());
+            this.rgbGlowStrokePx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, 4.0f, ctx.getResources().getDisplayMetrics());
             this.dividerInsetPx = TypedValue.applyDimension(
                     TypedValue.COMPLEX_UNIT_DIP, 18f, ctx.getResources().getDisplayMetrics());
 
@@ -863,6 +1169,8 @@ public final class VivoAccountPageHook {
             frostHazePaint.setStyle(Paint.Style.FILL);
             borderPaint.setStyle(Paint.Style.STROKE);
             borderPaint.setStrokeWidth(strokePx);
+            borderGlowPaint.setStyle(Paint.Style.STROKE);
+            borderGlowPaint.setStrokeWidth(rgbGlowStrokePx);
             dividerPaint.setStyle(Paint.Style.STROKE);
             dividerPaint.setStrokeWidth(Math.max(1f, strokePx * 0.6f));
         }
@@ -876,12 +1184,34 @@ public final class VivoAccountPageHook {
             invalidateSelf();
         }
 
-        public void updateConfig(BbkPageBgDrawable bgSource, int cardAlphaPct, int cardBlurPct) {
+        public void setBorderAnimFrac(float frac) {
+            this.borderAnimFrac = frac;
+            if (borderRgbEnabled) {
+                invalidateSelf();
+            }
+        }
+
+        public void updateConfig(
+                BbkPageBgDrawable bgSource,
+                boolean blurEnabled, int cardAlphaPct, int cardBlurPct,
+                boolean borderRgbEnabled, int borderRgbStyle, int borderRgbGlow) {
             this.bgSource = bgSource;
+            this.blurEnabled = blurEnabled;
             this.cardAlphaPct = cardAlphaPct;
             this.cardBlurPct = cardBlurPct;
+            this.borderRgbEnabled = borderRgbEnabled;
+            this.borderRgbStyle = borderRgbStyle;
+            this.borderRgbGlow = borderRgbGlow;
             this.lastShaderSig = 0;
+            this.lastBorderSig = 0;
             invalidateSelf();
+        }
+
+        private static int[] borderPaletteFor(int style) {
+            if (style == 1) return PALETTE_CYBER;
+            if (style == 2) return PALETTE_FIRE;
+            if (style == 3) return PALETTE_WHITE_BORDER;
+            return PALETTE_RAINBOW;
         }
 
         private float[] radiiForPosition(int pos) {
@@ -890,6 +1220,37 @@ public final class VivoAccountPageHook {
             if (pos == POS_MIDDLE) return new float[]{0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f};
             if (pos == POS_BOTTOM) return new float[]{0f, 0f, 0f, 0f, r, r, r, r};
             return new float[]{r, r, r, r, r, r, r, r};
+        }
+
+        private void drawOuterBorder(Canvas canvas, Rect b, int pos, float inset, Paint paint) {
+            if (pos == POS_SINGLE) {
+                borderRect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+                borderPath.reset();
+                borderPath.addRoundRect(borderRect, Math.max(0f, cornerPx - inset * 0.5f),
+                        Math.max(0f, cornerPx - inset * 0.5f), Path.Direction.CW);
+                canvas.drawPath(borderPath, paint);
+            } else if (pos == POS_TOP) {
+                canvas.save();
+                canvas.clipRect(b.left, b.top, b.right, b.bottom);
+                borderRect.set(b.left + inset, b.top + inset, b.right - inset, b.bottom + cornerPx);
+                borderPath.reset();
+                borderPath.addRoundRect(borderRect, Math.max(0f, cornerPx - inset * 0.5f),
+                        Math.max(0f, cornerPx - inset * 0.5f), Path.Direction.CW);
+                canvas.drawPath(borderPath, paint);
+                canvas.restore();
+            } else if (pos == POS_BOTTOM) {
+                canvas.save();
+                canvas.clipRect(b.left, b.top, b.right, b.bottom);
+                borderRect.set(b.left + inset, b.top - cornerPx, b.right - inset, b.bottom - inset);
+                borderPath.reset();
+                borderPath.addRoundRect(borderRect, Math.max(0f, cornerPx - inset * 0.5f),
+                        Math.max(0f, cornerPx - inset * 0.5f), Path.Direction.CW);
+                canvas.drawPath(borderPath, paint);
+                canvas.restore();
+            } else {
+                canvas.drawLine(b.left + inset, b.top, b.left + inset, b.bottom, paint);
+                canvas.drawLine(b.right - inset, b.top, b.right - inset, b.bottom, paint);
+            }
         }
 
         @Override
@@ -907,111 +1268,117 @@ public final class VivoAccountPageHook {
             clipPath.reset();
             clipPath.addRoundRect(cardRect, radii, Path.Direction.CW);
 
+            View hv = hostViewRef.get();
+            float yOff = (hv != null) ? -hv.getTop() : 0f;
+
             float opacityFrac = Math.max(0.10f, Math.min(1.0f, cardAlphaPct / 100f));
-            float blurFrac = Math.max(0f, Math.min(1.0f, cardBlurPct / 100f));
+            float blurFrac = blurEnabled ? Math.max(0f, Math.min(1.0f, cardBlurPct / 100f)) : 0f;
 
             int mode = (bgSource != null) ? bgSource.getMode() : ConfigStore.BBK_BG_MODE_SOLID;
             int solidColor = (bgSource != null) ? bgSource.getSolidColor() : ConfigStore.DEFAULT_BBK_BG_COLOR;
             int rgbStyle = (bgSource != null) ? bgSource.getRgbStyle() : STYLE_CYBER;
             float animFrac = (bgSource != null) ? bgSource.getAnimFrac() : 0f;
 
-            int sig = ((mode * 31 + rgbStyle) * 31 + (solidColor & 0x00FFFFFF)) * 31 + cardBlurPct * 7 + pos;
-            if (hazeShader == null || sig != lastShaderSig
-                    || Math.abs(w - lastW) > 6f || Math.abs(h - lastH) > 6f) {
-                lastW = w;
-                lastH = h;
-                lastShaderSig = sig;
+            if (blurEnabled) {
+                int sig = ((mode * 31 + rgbStyle) * 31 + (solidColor & 0x00FFFFFF)) * 31 + cardBlurPct * 7 + pos;
+                if (hazeShader == null || sig != lastShaderSig
+                        || Math.abs(w - lastW) > 6f || Math.abs(h - lastH) > 6f) {
+                    lastW = w;
+                    lastH = h;
+                    lastShaderSig = sig;
 
-                if (mode == ConfigStore.BBK_BG_MODE_RGB) {
-                    int[] pal = BbkPageBgDrawable.paletteFor(rgbStyle);
-                    float span = Math.max(w, h) * 2.4f;
-                    bloomShader = new LinearGradient(0f, 0f, span, span * 0.45f,
-                            pal, null, Shader.TileMode.REPEAT);
-                } else {
-                    int r = Math.min(255, Color.red(solidColor) + 52);
-                    int g = Math.min(255, Color.green(solidColor) + 52);
-                    int bl = Math.min(255, Color.blue(solidColor) + 52);
-                    int softCol = Color.argb(115, r, g, bl);
-                    bloomShader = new LinearGradient(0f, 0f, w, 0f,
-                            new int[]{softCol, softCol}, null, Shader.TileMode.CLAMP);
+                    if (mode == ConfigStore.BBK_BG_MODE_RGB) {
+                        int[] pal = BbkPageBgDrawable.paletteFor(rgbStyle);
+                        float span = Math.max(w, h) * 2.4f;
+                        bloomShader = new LinearGradient(0f, 0f, span, span * 0.45f,
+                                pal, null, Shader.TileMode.REPEAT);
+                    } else {
+                        int r = Math.min(255, Color.red(solidColor) + 52);
+                        int g = Math.min(255, Color.green(solidColor) + 52);
+                        int bl = Math.min(255, Color.blue(solidColor) + 52);
+                        int softCol = Color.argb(115, r, g, bl);
+                        bloomShader = new LinearGradient(0f, 0f, w, 0f,
+                                new int[]{softCol, softCol}, null, Shader.TileMode.CLAMP);
+                    }
+
+                    int topAlpha = (pos == POS_SINGLE || pos == POS_TOP)
+                            ? Math.round(36f * blurFrac) : Math.round(24f * blurFrac);
+                    int botAlpha = (pos == POS_SINGLE || pos == POS_BOTTOM)
+                            ? Math.round(20f * blurFrac) : Math.round(24f * blurFrac);
+                    hazeShader = new LinearGradient(0f, 0f, 0f, h,
+                            new int[]{Color.argb(topAlpha, 255, 255, 255), Color.argb(botAlpha, 232, 242, 255)},
+                            null, Shader.TileMode.CLAMP);
                 }
 
-                // Seamless frosted haze: TOP ends at 24, MIDDLE is flat 24->24, BOTTOM starts at 24!
-                int topAlpha = (pos == POS_SINGLE || pos == POS_TOP)
-                        ? Math.round(36f * blurFrac) : Math.round(24f * blurFrac);
-                int botAlpha = (pos == POS_SINGLE || pos == POS_BOTTOM)
-                        ? Math.round(20f * blurFrac) : Math.round(24f * blurFrac);
-                hazeShader = new LinearGradient(0f, 0f, 0f, h,
-                        new int[]{Color.argb(topAlpha, 255, 255, 255), Color.argb(botAlpha, 232, 242, 255)},
-                        null, Shader.TileMode.CLAMP);
-            }
+                // 1. Translucent smoked dark glass base
+                int darkAlpha = Math.round(255f * opacityFrac * (1f - 0.36f * blurFrac));
+                darkGlassPaint.setColor(Color.argb(Math.max(16, Math.min(248, darkAlpha)), 18, 21, 28));
+                canvas.drawPath(clipPath, darkGlassPaint);
 
-            // 1. Translucent smoked dark glass base
-            int darkAlpha = Math.round(255f * opacityFrac * (1f - 0.36f * blurFrac));
-            darkGlassPaint.setColor(Color.argb(Math.max(16, Math.min(248, darkAlpha)), 18, 21, 28));
-            canvas.drawPath(clipPath, darkGlassPaint);
-
-            // 2. Diffused frosted backdrop light bloom (aligned seamlessly across stacked rows)
-            if (blurFrac > 0.03f && bloomShader != null) {
-                if (mode == ConfigStore.BBK_BG_MODE_RGB) {
-                    float span = Math.max(w, h) * 2.4f;
-                    View hv = hostViewRef.get();
-                    float yOff = (hv != null) ? -hv.getTop() : 0f;
-                    bloomMatrix.setTranslate(animFrac * span * 0.65f, animFrac * span * 0.30f + yOff);
-                    bloomShader.setLocalMatrix(bloomMatrix);
+                // 2. Diffused frosted backdrop light bloom
+                if (blurFrac > 0.03f && bloomShader != null) {
+                    if (mode == ConfigStore.BBK_BG_MODE_RGB) {
+                        float span = Math.max(w, h) * 2.4f;
+                        bloomMatrix.setTranslate(animFrac * span * 0.65f, animFrac * span * 0.30f + yOff);
+                        bloomShader.setLocalMatrix(bloomMatrix);
+                    }
+                    bloomPaint.setShader(bloomShader);
+                    bloomPaint.setAlpha(Math.round(80f * blurFrac));
+                    canvas.drawPath(clipPath, bloomPaint);
                 }
-                bloomPaint.setShader(bloomShader);
-                bloomPaint.setAlpha(Math.round(80f * blurFrac));
-                canvas.drawPath(clipPath, bloomPaint);
+
+                // 3. Uniform milky frosted glass diffusion mist
+                if (blurFrac > 0.03f && hazeShader != null) {
+                    frostHazePaint.setShader(hazeShader);
+                    canvas.drawPath(clipPath, frostHazePaint);
+                }
+            } else {
+                // Blur OFF + RGB Border ON -> clean stock OLED dark grouped card base
+                darkGlassPaint.setColor(0xFF1A1A1D);
+                canvas.drawPath(clipPath, darkGlassPaint);
             }
 
-            // 3. Uniform milky frosted glass diffusion mist
-            if (blurFrac > 0.03f && hazeShader != null) {
-                frostHazePaint.setShader(hazeShader);
-                canvas.drawPath(clipPath, frostHazePaint);
-            }
+            // 4. Outer Rim: Animated Seamless RGB Neon Border OR subtle Liquid Glass Rim
+            if (borderRgbEnabled) {
+                float span = Math.max(w, cornerPx * 10f) * 1.9f;
+                int bSig = borderRgbStyle * 31 + Math.round(w);
+                if (rgbBorderShader == null || bSig != lastBorderSig) {
+                    lastBorderSig = bSig;
+                    rgbBorderShader = new LinearGradient(
+                            0f, 0f, span, span * 0.65f,
+                            borderPaletteFor(borderRgbStyle), null, Shader.TileMode.REPEAT);
+                }
+                borderMatrix.setTranslate(borderAnimFrac * span, borderAnimFrac * span * 0.65f + yOff);
+                rgbBorderShader.setLocalMatrix(borderMatrix);
 
-            // 4. Clean outer Liquid Glass rim ONLY on exposed outer edges (no pinched borders between rows!)
-            if (blurFrac > 0.03f) {
-                float half = strokePx * 0.5f;
+                float glowFrac = Math.max(0.15f, Math.min(1.0f, borderRgbGlow / 100f));
+
+                // Soft neon inner/outer glow clipped cleanly to card shape
+                canvas.save();
+                canvas.clipPath(clipPath);
+                borderGlowPaint.setShader(rgbBorderShader);
+                borderGlowPaint.setAlpha(Math.round(35f + 95f * glowFrac));
+                drawOuterBorder(canvas, b, pos, rgbGlowStrokePx * 0.42f, borderGlowPaint);
+                canvas.restore();
+
+                // Crisp vivid flowing RGB rim
+                borderPaint.setShader(rgbBorderShader);
+                borderPaint.setStrokeWidth(rgbStrokePx);
+                borderPaint.setAlpha(Math.round(175f + 80f * glowFrac));
+                drawOuterBorder(canvas, b, pos, rgbStrokePx * 0.5f, borderPaint);
+            } else if (blurFrac > 0.03f) {
                 borderPaint.setShader(null);
+                borderPaint.setStrokeWidth(strokePx);
                 borderPaint.setColor(Color.argb(Math.round(18f + 46f * blurFrac), 255, 255, 255));
+                drawOuterBorder(canvas, b, pos, strokePx * 0.5f, borderPaint);
+            }
 
-                if (pos == POS_SINGLE) {
-                    borderRect.set(b.left + half, b.top + half, b.right - half, b.bottom - half);
-                    borderPath.reset();
-                    borderPath.addRoundRect(borderRect, cornerPx, cornerPx, Path.Direction.CW);
-                    canvas.drawPath(borderPath, borderPaint);
-                } else if (pos == POS_TOP) {
-                    // Top rounded arc + left & right vertical edges (open bottom!)
-                    canvas.save();
-                    canvas.clipRect(b.left, b.top, b.right, b.bottom);
-                    borderRect.set(b.left + half, b.top + half, b.right - half, b.bottom + cornerPx);
-                    borderPath.reset();
-                    borderPath.addRoundRect(borderRect, cornerPx, cornerPx, Path.Direction.CW);
-                    canvas.drawPath(borderPath, borderPaint);
-                    canvas.restore();
-                } else if (pos == POS_BOTTOM) {
-                    // Bottom rounded arc + left & right vertical edges (open top!)
-                    canvas.save();
-                    canvas.clipRect(b.left, b.top, b.right, b.bottom);
-                    borderRect.set(b.left + half, b.top - cornerPx, b.right - half, b.bottom - half);
-                    borderPath.reset();
-                    borderPath.addRoundRect(borderRect, cornerPx, cornerPx, Path.Direction.CW);
-                    canvas.drawPath(borderPath, borderPaint);
-                    canvas.restore();
-                } else {
-                    // POS_MIDDLE: ONLY left & right vertical rim lines!
-                    canvas.drawLine(b.left + half, b.top, b.left + half, b.bottom, borderPaint);
-                    canvas.drawLine(b.right - half, b.top, b.right - half, b.bottom, borderPaint);
-                }
-
-                // Subtle 0.5dp inset hairline divider between connected rows
-                if (pos == POS_TOP || pos == POS_MIDDLE) {
-                    dividerPaint.setColor(Color.argb(Math.round(16f + 22f * blurFrac), 255, 255, 255));
-                    float y = b.bottom - half;
-                    canvas.drawLine(b.left + dividerInsetPx, y, b.right - dividerInsetPx, y, dividerPaint);
-                }
+            // 5. Subtle 0.5dp inset hairline divider between connected rows
+            if (pos == POS_TOP || pos == POS_MIDDLE) {
+                int divAlpha = blurEnabled ? Math.round(16f + 22f * blurFrac) : 26;
+                dividerPaint.setColor(Color.argb(divAlpha, 255, 255, 255));
+                float y = b.bottom - strokePx * 0.5f;
+                canvas.drawLine(b.left + dividerInsetPx, y, b.right - dividerInsetPx, y, dividerPaint);
             }
         }
 
