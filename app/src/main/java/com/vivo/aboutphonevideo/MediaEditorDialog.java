@@ -39,7 +39,7 @@ public final class MediaEditorDialog {
         void onSaved();
     }
 
-    public static void show(Activity activity, boolean isCard, boolean isVi, OnSavedListener onSaved) {
+    public static void show(Activity activity, boolean isCard, String appLang, OnSavedListener onSaved) {
         SharedPreferences sp = ConfigStore.prefs(activity);
         String mediaType = ConfigStore.getMediaType(activity, isCard);
         File mediaFile = ConfigStore.getActiveMediaFile(activity, isCard);
@@ -69,7 +69,7 @@ public final class MediaEditorDialog {
         navBar.setPadding(dp(activity, 14), initTop + dp(activity, 10), dp(activity, 14), dp(activity, 12));
 
         TextView cancelBtn = new TextView(activity);
-        cancelBtn.setText(isVi ? "Hủy" : "Cancel");
+        cancelBtn.setText(AppStrings.tr(appLang, "Cancel", "H\u1ee7y"));
         cancelBtn.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
         cancelBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
         cancelBtn.setPadding(dp(activity, 6), dp(activity, 6), dp(activity, 6), dp(activity, 6));
@@ -78,9 +78,9 @@ public final class MediaEditorDialog {
         navBar.addView(cancelBtn);
 
         TextView title = new TextView(activity);
-        title.setText(isVi
-                ? (isCard ? "Cắt & Xoay (Thẻ)" : "Cắt & Xoay (Nền)")
-                : (isCard ? "Crop Card Media" : "Crop Background"));
+        title.setText(isCard
+                ? AppStrings.tr(appLang, "Crop Card Media", "C\u1eaft & Xoay (Th\u1ebb)")
+                : AppStrings.tr(appLang, "Crop Background", "C\u1eaft & Xoay (N\u1ec1n)"));
         title.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16.5f);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -88,7 +88,7 @@ public final class MediaEditorDialog {
         navBar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView doneBtn = new TextView(activity);
-        doneBtn.setText(isVi ? "Xong" : "Done");
+        doneBtn.setText(AppStrings.tr(appLang, "Done", "Xong"));
         doneBtn.setTextColor(IosWidgets.COLOR_IOS_YELLOW);
         doneBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
         doneBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -187,9 +187,9 @@ public final class MediaEditorDialog {
         metaRow.setPadding(0, 0, 0, dp(activity, 10));
 
         TextView hint = new TextView(activity);
-        hint.setText(isVi
-                ? "Kéo để căn chỉnh • Chụm 2 ngón để phóng to"
-                : "Drag to pan • Pinch or slide to zoom");
+        hint.setText(AppStrings.tr(appLang,
+                "Drag to pan \u2022 Pinch or slide to zoom",
+                "K\u00e9o \u0111\u1ec3 c\u0103n ch\u1ec9nh \u2022 Ch\u1ee5m 2 ng\u00f3n \u0111\u1ec3 ph\u00f3ng to"));
         hint.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         metaRow.addView(hint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -213,7 +213,7 @@ public final class MediaEditorDialog {
         zoomRow.setPadding(0, 0, 0, dp(activity, 12));
 
         TextView zoomLbl = new TextView(activity);
-        zoomLbl.setText(isVi ? "Thu phóng" : "Zoom");
+        zoomLbl.setText(AppStrings.tr(appLang, "Zoom", "Thu ph\u00f3ng"));
         zoomLbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
         zoomLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         zoomRow.addView(zoomLbl);
@@ -309,19 +309,19 @@ public final class MediaEditorDialog {
         toolRow.setOrientation(LinearLayout.HORIZONTAL);
         toolRow.setGravity(Gravity.CENTER);
 
-        toolRow.addView(IosWidgets.createIosButton(activity, isVi ? "⟲ Xoay trái" : "⟲ -90°",
+        toolRow.addView(IosWidgets.createIosButton(activity, AppStrings.tr(appLang, "\u27F2 -90\u00B0", "\u27F2 Xoay tr\u00e1i"),
                 IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY, v -> {
                     rotation[0] = TransformMath.normalizeRotation(rotation[0] - 90);
                     applyToPreview.run();
                 }), weightedLp(activity));
 
-        toolRow.addView(IosWidgets.createIosButton(activity, isVi ? "⟳ Xoay phải" : "⟳ +90°",
+        toolRow.addView(IosWidgets.createIosButton(activity, AppStrings.tr(appLang, "\u27F3 +90\u00B0", "\u27F3 Xoay ph\u1ea3i"),
                 IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY, v -> {
                     rotation[0] = TransformMath.normalizeRotation(rotation[0] + 90);
                     applyToPreview.run();
                 }), weightedLp(activity));
 
-        toolRow.addView(IosWidgets.createIosButton(activity, isVi ? "Đặt lại" : "Reset",
+        toolRow.addView(IosWidgets.createIosButton(activity, AppStrings.tr(appLang, "Reset", "\u0110\u1eb7t l\u1ea1i"),
                 0x28FF453A, IosWidgets.COLOR_IOS_RED, v -> {
                     rotation[0] = 0;
                     zoom[0] = 1.0f;

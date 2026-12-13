@@ -51,8 +51,6 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_LOGO_BRAND_IMAGE = 1006;
 
     private static final String KEY_APP_LANG = "app_lang";
-    private static final String LANG_EN = "en";
-    private static final String LANG_VI = "vi";
     private static final String GITHUB_URL = "https://github.com/huyzxr";
     private static final String SETTINGS_PKG = "com.android.settings";
     private static final String BBK_ACCOUNT_PKG = "com.bbk.account";
@@ -92,7 +90,7 @@ public class MainActivity extends Activity {
     private EditText etSpecCompress;
     private EditText etSpecChip;
     private EditText etSpecBattery;
-    private boolean isVi;
+    private String appLang = AppStrings.LANG_EN;
 
     private interface BoolCallback {
         void onChanged(boolean value);
@@ -113,7 +111,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         SharedPreferences sp = ConfigStore.prefs(this);
-        this.isVi = LANG_VI.equals(sp.getString(KEY_APP_LANG, LANG_EN));
+        this.appLang = AppStrings.normalize(sp.getString(KEY_APP_LANG, AppStrings.LANG_EN));
         setupIosWindow();
         setContentView(buildIosSettingsUi());
         refreshMediaStatuses();
@@ -194,17 +192,18 @@ public class MainActivity extends Activity {
     }
 
     private String t(String en, String vi) {
-        return isVi ? vi : en;
+        return AppStrings.tr(appLang, en, vi);
     }
 
     private void setLanguage(String lang) {
+        String normalized = AppStrings.normalize(lang);
         SharedPreferences sp = ConfigStore.prefs(this);
-        String current = sp.getString(KEY_APP_LANG, LANG_EN);
-        if (current.equals(lang)) {
+        String current = AppStrings.normalize(sp.getString(KEY_APP_LANG, AppStrings.LANG_EN));
+        if (current.equals(normalized)) {
             return;
         }
         saveSpecsToPrefs(false);
-        sp.edit().putString(KEY_APP_LANG, lang).apply();
+        sp.edit().putString(KEY_APP_LANG, normalized).apply();
         recreate();
     }
 
@@ -553,7 +552,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v3.4.0");
+        verPill.setText("v3.5.0");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -605,7 +604,7 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(11), dp(12), dp(11));
+        row.setPadding(dp(16), dp(11), dp(16), dp(8));
 
         IosWidgets.IosIconBadge globe = new IosWidgets.IosIconBadge(this, IosWidgets.ICON_GLOBE, IosWidgets.COLOR_IOS_BLUE);
         LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(dp(28), dp(28));
@@ -617,14 +616,18 @@ public class MainActivity extends Activity {
         lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
         lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
         row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(row);
 
+        LinearLayout segWrap = new LinearLayout(this);
+        segWrap.setPadding(dp(16), dp(2), dp(16), dp(12));
         IosWidgets.IosSegmentedControl seg = new IosWidgets.IosSegmentedControl(
                 this,
-                new String[]{"English", "Ti\u1ebfng Vi\u1ec7t"},
-                isVi ? 1 : 0,
-                idx -> setLanguage(idx == 1 ? LANG_VI : LANG_EN));
-        row.addView(seg, new LinearLayout.LayoutParams(dp(164), ViewGroup.LayoutParams.WRAP_CONTENT));
-        card.addView(row);
+                new String[]{"English", "Ti\u1ebfng Vi\u1ec7t", "\u4e2d\u6587", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439"},
+                AppStrings.langToIndex(appLang),
+                idx -> setLanguage(AppStrings.indexToLang(idx)));
+        segWrap.addView(seg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(segWrap);
         return card;
     }
 
@@ -686,7 +689,7 @@ public class MainActivity extends Activity {
         bezelFrame.setStroke(dp(1), 0x33FFFFFF);
         livePreviewBezel.setBackground(bezelFrame);
 
-        liveAboutPreview = new AboutPhoneLivePreview(this, isVi, 0.72f);
+        liveAboutPreview = new AboutPhoneLivePreview(this, appLang, 0.72f);
         liveAboutPreview.setOnClickListener(v -> showFullscreenLivePreview());
         livePreviewBezel.addView(liveAboutPreview, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -797,7 +800,7 @@ public class MainActivity extends Activity {
         wrap.setBackgroundColor(Color.BLACK);
         RgbLogoEffect.disableVivoNightMode(wrap);
 
-        final AboutPhoneLivePreview fullPreview = new AboutPhoneLivePreview(this, isVi, 1.0f);
+        final AboutPhoneLivePreview fullPreview = new AboutPhoneLivePreview(this, appLang, 1.0f);
         fullPreview.setContentInsets(lastTopInsetPx + dp(6), lastBottomInsetPx + dp(12));
         fullPreview.syncFromConfig(
                 getTrimmed(etLogoText),
@@ -1059,7 +1062,7 @@ public class MainActivity extends Activity {
 
         etLogoText = addIosGroupedInput(textPanel,
                 t("Model text (next to logo)", "Ch\u1eef t\u00ean m\u00e1y (k\u1ebf b\u00ean logo)"),
-                t("e.g. " + defaultModelSuffix + "  or  13 Ultra", "VD: " + defaultModelSuffix + "  ho\u1eb7c  13 Ultra"),
+                t("e.g. ", "VD: ") + defaultModelSuffix + t("  or  13 Ultra", "  ho\u1eb7c  13 Ultra"),
                 sp.getString(ConfigStore.KEY_LOGO_TEXT, ""));
         textPanel.addView(IosWidgets.createHairline(this, 16));
 
@@ -1111,8 +1114,7 @@ public class MainActivity extends Activity {
         textImgBox.setPadding(dp(16), dp(10), dp(16), dp(12));
 
         TextView textSlotLbl = new TextView(this);
-        textSlotLbl.setText(t("2. Model Text PNG (" + defaultModelSuffix + " slot)",
-                "2. \u1ea2nh Ch\u1eef k\u1ebf b\u00ean PNG (v\u1ecb tr\u00ed " + defaultModelSuffix + ")"));
+        textSlotLbl.setText(t("2. Model Text PNG", "2. \u1ea2nh Ch\u1eef k\u1ebf b\u00ean PNG") + " (" + defaultModelSuffix + ")");
         textSlotLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         textSlotLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         textSlotLbl.setPadding(0, 0, 0, dp(6));
@@ -1324,7 +1326,7 @@ public class MainActivity extends Activity {
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createLogoChannelSection(
                 IosWidgets.ICON_LAYER_TEXT, IosWidgets.COLOR_IOS_BLUE,
-                t("Model Text RGB (" + defaultModelSuffix + ")", "M\u00e0u RGB Ch\u1eef k\u1ebf b\u00ean (" + defaultModelSuffix + ")"),
+                t("Model Text RGB", "M\u00e0u RGB Ch\u1eef k\u1ebf b\u00ean") + " (" + defaultModelSuffix + ")",
                 textRgbOn[0], textRgbSwHolder,
                 isChecked -> {
                     textRgbOn[0] = isChecked;
@@ -2531,7 +2533,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.4.0 (OS5, OS6 & OS7)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.5.0 (OS5, OS6 & OS7)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
@@ -2849,7 +2851,7 @@ public class MainActivity extends Activity {
                     Toast.LENGTH_SHORT).show();
             return;
         }
-        MediaEditorDialog.show(this, isCard, isVi, () -> {
+        MediaEditorDialog.show(this, isCard, appLang, () -> {
             refreshMediaStatuses();
             Toast.makeText(
                     this,

@@ -28,7 +28,7 @@ import java.io.File;
  * signature red accent bars) and updates instantaneously on every slider, switch, or keystroke.
  */
 public final class AboutPhoneLivePreview extends FrameLayout {
-    private final boolean isVi;
+    private final String appLang;
     private final float scaleFactor;
 
     private final LinearLayout fgContent;
@@ -63,9 +63,9 @@ public final class AboutPhoneLivePreview extends FrameLayout {
     private boolean lastHideBrand = false;
     private int currentCornerPx;
 
-    public AboutPhoneLivePreview(Context ctx, boolean isVi, float scaleFactor) {
+    public AboutPhoneLivePreview(Context ctx, String appLang, float scaleFactor) {
         super(ctx);
-        this.isVi = isVi;
+        this.appLang = AppStrings.normalize(appLang);
         this.scaleFactor = Math.max(0.45f, Math.min(1.0f, scaleFactor));
         RgbLogoEffect.disableVivoNightMode(this);
 
@@ -107,7 +107,7 @@ public final class AboutPhoneLivePreview extends FrameLayout {
         topBar.addView(backIcon);
 
         TextView headerTitle = new TextView(ctx);
-        headerTitle.setText(isVi ? "Gi\u1edbi thi\u1ec7u v\u1ec1 \u0111i\u1ec7n tho\u1ea1i" : "About phone");
+        headerTitle.setText(AppStrings.tr(this.appLang, "About phone", "Gi\u1edbi thi\u1ec7u v\u1ec1 \u0111i\u1ec7n tho\u1ea1i"));
         headerTitle.setTextColor(Color.WHITE);
         headerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f * this.scaleFactor);
         headerTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -142,7 +142,7 @@ public final class AboutPhoneLivePreview extends FrameLayout {
         bannerPlaceholder.addView(phTitle);
 
         TextView phSub = new TextView(ctx);
-        phSub.setText(isVi ? "Ch\u01b0a ch\u1ecdn video / \u1ea3nh th\u1ebb" : "No card video / photo");
+        phSub.setText(AppStrings.tr(this.appLang, "No card video / photo", "Ch\u01b0a ch\u1ecdn video / \u1ea3nh th\u1ebb"));
         phSub.setTextColor(0xB8E2EEFF);
         phSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f * this.scaleFactor);
         phSub.setGravity(Gravity.CENTER);
@@ -209,7 +209,7 @@ public final class AboutPhoneLivePreview extends FrameLayout {
         nameRow.addView(devTag);
 
         TextView devLbl = new TextView(ctx);
-        devLbl.setText(isVi ? "T\u00ean thi\u1ebft b\u1ecb  \u203A" : "Device name  \u203A");
+        devLbl.setText(AppStrings.tr(this.appLang, "Device name  \u203A", "T\u00ean thi\u1ebft b\u1ecb  \u203A"));
         devLbl.setTextColor(0xB8DCE6F8);
         devLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f * this.scaleFactor);
         nameRow.addView(devLbl);
@@ -222,7 +222,7 @@ public final class AboutPhoneLivePreview extends FrameLayout {
 
         // Row 1: Processor
         tvCpuVal = addSpecRow(specsContainer,
-                isVi ? "B\u1ed9 x\u1eed l\u00fd" : "Processor",
+                AppStrings.tr(this.appLang, "Processor", "B\u1ed9 x\u1eed l\u00fd"),
                 "Snapdragon\u00AE 8s Gen 3", false, true);
 
         // Row 2: RAM | Phone storage (same horizontal row like real OriginOS 6!)
@@ -239,24 +239,24 @@ public final class AboutPhoneLivePreview extends FrameLayout {
         ramStorageRow.addView(midGap, new LinearLayout.LayoutParams(sdp(8), 1));
         tvStorageVal = createSpecValueTv("256 GB", false);
         ramStorageRow.addView(tvStorageVal);
-        ramStorageRow.addView(createSpecLabelTv(isVi ? "  B\u1ed9 nh\u1edb \u0111i\u1ec7n tho\u1ea1i" : "  Phone storage"));
+        ramStorageRow.addView(createSpecLabelTv(AppStrings.tr(this.appLang, "  Phone storage", "  B\u1ed9 nh\u1edb \u0111i\u1ec7n tho\u1ea1i")));
         ramStorageRow.addView(createRedBar());
         specsContainer.addView(ramStorageRow);
 
         // Row 3: Storage compression
         tvCompressVal = addSpecRow(specsContainer,
-                isVi ? "N\u00e9n l\u01b0u tr\u1eef" : "Storage compression",
+                AppStrings.tr(this.appLang, "Storage compression", "N\u00e9n l\u01b0u tr\u1eef"),
                 "16 GB", true, false);
 
         // Row 4: Chip
         tvChipVal = addSpecRow(specsContainer,
                 "Chip",
-                isVi ? "Chip th\u1ec3 thao \u0111i\u1ec7n t\u1eed Q1" : "Supercomputing Chip Q1",
+                AppStrings.tr(this.appLang, "Supercomputing Chip Q1", "Chip th\u1ec3 thao \u0111i\u1ec7n t\u1eed Q1"),
                 false, false);
 
         // Row 5: Battery capacity
         tvBatteryVal = addSpecRow(specsContainer,
-                isVi ? "Dung l\u01b0\u1ee3ng pin" : "Battery capacity",
+                AppStrings.tr(this.appLang, "Battery capacity", "Dung l\u01b0\u1ee3ng pin"),
                 "6000 mAh", false, false);
 
         fg.addView(specsContainer);
@@ -448,7 +448,7 @@ public final class AboutPhoneLivePreview extends FrameLayout {
         tvStorageVal.setText(pickSpec(specsOn, liveStorage, sp.getString(ConfigStore.KEY_SPECS_STORAGE, ""), "256 GB"));
         tvCompressVal.setText(pickSpec(specsOn, liveCompress, sp.getString(ConfigStore.KEY_SPECS_COMPRESS, ""), "16 GB"));
         tvChipVal.setText(pickSpec(specsOn, liveChip, sp.getString(ConfigStore.KEY_SPECS_CHIP, ""),
-                isVi ? "Chip th\u1ec3 thao \u0111i\u1ec7n t\u1eed Q1" : "Supercomputing Chip Q1"));
+                AppStrings.tr(this.appLang, "Supercomputing Chip Q1", "Chip th\u1ec3 thao \u0111i\u1ec7n t\u1eed Q1")));
         tvBatteryVal.setText(pickSpec(specsOn, liveBattery, sp.getString(ConfigStore.KEY_SPECS_BATTERY, ""), "6000 mAh"));
     }
 
