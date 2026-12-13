@@ -18,6 +18,7 @@ public class HookEntry implements IXposedHookLoadPackage {
     private static final String SETTINGS_PKG = "com.android.settings";
     private static final String BBK_ACCOUNT_PKG = "com.bbk.account";
     private static final String VIVO_ACCOUNT_PKG = "com.vivo.account";
+    private static final String POWERSAVING_PKG = "com.iqoo.powersaving";
     private static final String OS6_OS7_FRAGMENT = "com.vivo.settings.aboutphone.deviceinfo.VivoAboutPhoneFragment";
     private static final String OS5_FRAGMENT_15 = "com.vivo.settings.deviceinfo.devicetheme.rom14.ThemeDeviceFragmentRom15";
     private static final String OS5_FRAGMENT_13 = "com.vivo.settings.deviceinfo.devicetheme.rom13.ThemeDeviceFragmentRom13";
@@ -30,6 +31,10 @@ public class HookEntry implements IXposedHookLoadPackage {
         }
         if (BBK_ACCOUNT_PKG.equals(lpparam.packageName) || VIVO_ACCOUNT_PKG.equals(lpparam.packageName)) {
             VivoAccountPageHook.init(lpparam.classLoader);
+            return;
+        }
+        if (POWERSAVING_PKG.equals(lpparam.packageName)) {
+            BatteryHealthHook.init(lpparam.classLoader);
             return;
         }
         if (!SETTINGS_PKG.equals(lpparam.packageName)) {

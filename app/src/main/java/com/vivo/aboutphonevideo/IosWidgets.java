@@ -61,6 +61,7 @@ public final class IosWidgets {
     public static final int ICON_LAYER_BG = 12;
     public static final int ICON_LAYER_BORDER = 13;
     public static final int ICON_LAYER_TEXT = 14;
+    public static final int ICON_BATTERY = 15;
 
     private IosWidgets() {}
 
@@ -711,6 +712,15 @@ public final class IosWidgets {
                 case ICON_LAYER_TEXT: {
                     c.drawLine(w * 0.28f, h * 0.31f, w * 0.72f, h * 0.31f, strokePaint);
                     c.drawLine(cx, h * 0.31f, cx, h * 0.72f, strokePaint);
+                    break;
+                }
+                case ICON_BATTERY: {
+                    rect.set(w * 0.19f, h * 0.33f, w * 0.75f, h * 0.67f);
+                    c.drawRoundRect(rect, w * 0.08f, w * 0.08f, strokePaint);
+                    rect.set(w * 0.25f, h * 0.39f, w * 0.69f, h * 0.61f);
+                    c.drawRoundRect(rect, w * 0.04f, w * 0.04f, fillPaint);
+                    rect.set(w * 0.78f, h * 0.43f, w * 0.84f, h * 0.57f);
+                    c.drawRoundRect(rect, w * 0.03f, w * 0.03f, fillPaint);
                     break;
                 }
                 default: {

@@ -40,6 +40,8 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -54,6 +56,7 @@ public class MainActivity extends Activity {
     private static final String GITHUB_URL = "https://github.com/huyzxr";
     private static final String SETTINGS_PKG = "com.android.settings";
     private static final String BBK_ACCOUNT_PKG = "com.bbk.account";
+    private static final String POWERSAVING_PKG = "com.iqoo.powersaving";
 
     private TextView cardStatusText;
     private TextView bgStatusText;
@@ -78,12 +81,17 @@ public class MainActivity extends Activity {
     private View stickyNavBackdrop;
     private View stickyNavHairline;
     private final SharedPreferences.OnSharedPreferenceChangeListener livePrefListener =
-            (prefs, key) -> runOnUiThread(this::syncLiveAboutPreview);
+            (prefs, key) -> runOnUiThread(() -> {
+                syncLiveAboutPreview();
+                refreshDrawerBadges();
+            });
+    private final List<DrawerEntry> drawerEntries = new ArrayList<>();
     private AccountCardHook.RgbCardDrawable accPreviewDrawable;
     private VivoAccountPageHook.BbkPageBgDrawable bbkPreviewDrawable;
     private final VivoAccountPageHook.SharedBorderClock bbkPreviewBorderClock =
             new VivoAccountPageHook.SharedBorderClock();
     private TextView bbkHookStatusView;
+    private TextView pwrHookStatusView;
     private EditText etSpecCpu;
     private EditText etSpecRam;
     private EditText etSpecStorage;
@@ -98,6 +106,36 @@ public class MainActivity extends Activity {
 
     private interface IntCallback {
         void onChanged(int value);
+    }
+
+    private interface BadgeSupplier {
+        String getBadgeText();
+    }
+
+    private static final class DrawerEntry {
+        LinearLayout outerCard;
+        LinearLayout bodyWrap;
+        TextView chevron;
+        TextView badge;
+        BadgeSupplier badgeSupplier;
+        boolean expanded;
+    }
+
+    private void refreshDrawerBadges() {
+        for (DrawerEntry entry : drawerEntries) {
+            updateDrawerBadge(entry);
+        }
+    }
+
+    private void updateDrawerBadge(DrawerEntry entry) {
+        if (entry == null || entry.badge == null || entry.badgeSupplier == null) return;
+        String text = entry.badgeSupplier.getBadgeText();
+        if (text == null || text.isEmpty()) {
+            entry.badge.setVisibility(View.GONE);
+        } else {
+            entry.badge.setText(text);
+            entry.badge.setVisibility(View.VISIBLE);
+        }
     }
 
     /**
@@ -150,6 +188,8 @@ public class MainActivity extends Activity {
         }
         refreshModuleStatusDesc();
         refreshBbkHookStatus();
+        refreshPwrHookStatus();
+        refreshDrawerBadges();
         syncLiveAboutPreview();
     }
 
@@ -286,68 +326,113 @@ public class MainActivity extends Activity {
         // ===== Language Inset Row (iOS Segmented Control) =====
         content.addView(createLanguageCard());
 
-        // ===== REAL-TIME LIVE ABOUT PHONE PREVIEW =====
+        // ===== ORGANIZED iOS ACCORDION DRAWERS (Tap any section to expand, zero long scrolling!) =====
+        drawerEntries.clear();
         content.addView(IosWidgets.createSectionHeader(this, t(
-                "Live About Phone Preview",
-                "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp (Th\u1eddi gian th\u1ef1c)")));
-        content.addView(createLivePreviewCard());
-        content.addView(IosWidgets.createSectionFooter(this, t(
-                "Updates live on every slider, switch, or keystroke. Tap \"Pin Top\" to keep it visible while scrolling, or tap the preview for fullscreen.",
-                "C\u1eadp nh\u1eadt t\u1ee9c th\u00ec khi k\u00e9o thanh tr\u01b0\u1ee3t, b\u1eadt m\u00e0u ho\u1eb7c g\u00f5 th\u00f4ng s\u1ed1. Nh\u1ea5n \"Ghim \u0111\u1ea7u trang\" \u0111\u1ec3 v\u1eeba cu\u1ed9n ch\u1ec9nh v\u1eeba xem tr\u1ef1c ti\u1ebfp!")));
+                "Customization Sections (Tap to Open)",
+                "Các ngăn tùy chỉnh (Chạm để mở)")));
 
-        // ===== SECTION 1: ABOUT PHONE MEDIA =====
-        content.addView(IosWidgets.createSectionHeader(this, t(
-                "About Phone Media",
-                "Ph\u01b0\u01a1ng ti\u1ec7n Gi\u1edbi thi\u1ec7u \u0111i\u1ec7n tho\u1ea1i")));
+        // Drawer 1: Real-Time Live About Phone Preview
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_CHECK, IosWidgets.COLOR_IOS_GREEN,
+                t("Live About Phone Preview", "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp"),
+                t("Real-time simulator • Pin Top & Fullscreen",
+                        "Mô phỏng thời gian thực • Ghim đầu trang & Phóng to"),
+                createLivePreviewCard(),
+                t("Updates live on every slider, switch, or keystroke. Tap \"Pin Top\" to keep it visible while editing other sections!",
+                        "C\u1eadp nh\u1eadt t\u1ee9c th\u00ec khi ch\u1ec9nh b\u1ea5t k\u1ef3 m\u1ee5c n\u00e0o. B\u1ea5m \"Ghim \u0111\u1ea7u trang\" \u0111\u1ec3 v\u1eeba m\u1edf ng\u0103n kh\u00e1c v\u1eeba xem tr\u1ef1c ti\u1ebfp!"),
+                () -> t("LIVE", "TR\u1ef0C TI\u1ebeP"));
 
-        content.addView(createBannerMediaCard(sp));
-        content.addView(vSpacer(14));
-        content.addView(createBackgroundMediaCard(sp));
-        content.addView(IosWidgets.createSectionFooter(this, t(
-                "Supports looping videos or custom images with lossless Crop & Rotate and 0ms poster pre-warming.",
-                "H\u1ed7 tr\u1ee3 video l\u1eb7p l\u1ea1i ho\u1eb7c \u1ea3nh t\u00f9y ch\u1ec9nh k\u00e8m tr\u00ecnh C\u1eaft & Xoay v\u00e0 n\u1ea1p poster 0ms kh\u00f4ng nh\u1ea5p nh\u00e1y.")));
+        // Drawer 2: About Phone Media (Banner + Full-Screen Background)
+        LinearLayout mediaDrawerBody = new LinearLayout(this);
+        mediaDrawerBody.setOrientation(LinearLayout.VERTICAL);
+        mediaDrawerBody.addView(createBannerMediaCard(sp));
+        mediaDrawerBody.addView(vSpacer(12));
+        mediaDrawerBody.addView(createBackgroundMediaCard(sp));
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_MEDIA, IosWidgets.COLOR_IOS_BLUE,
+                t("About Phone Media", "\u1ea2nh / Video Gi\u1edbi thi\u1ec7u"),
+                t("Banner & Background videos/photos • Crop & Rotate",
+                        "Video/Ảnh thẻ & nền toàn màn hình • Cắt & Xoay"),
+                mediaDrawerBody,
+                t("Supports looping videos or custom images with lossless Crop & Rotate and 0ms poster pre-warming.",
+                        "H\u1ed7 tr\u1ee3 video l\u1eb7p l\u1ea1i ho\u1eb7c \u1ea3nh t\u00f9y ch\u1ec9nh k\u00e8m tr\u00ecnh C\u1eaft & Xoay v\u00e0 n\u1ea1p poster 0ms kh\u00f4ng nh\u1ea5p nh\u00e1y."),
+                () -> (sp.getBoolean(ConfigStore.KEY_CARD_ENABLED, false) || sp.getBoolean(ConfigStore.KEY_BG_ENABLED, false))
+                        ? t("ON", "B\u1eacT") : "");
 
-        // ===== SECTION 2: DEVICE LOGO & EVOLUTION X LED =====
-        content.addView(IosWidgets.createSectionHeader(this, t(
-                "Device Logo & LED Effects",
-                "Logo m\u00e1y & Hi\u1ec7u \u1ee9ng LED")));
-        content.addView(createDeviceLogoCard(sp));
-        content.addView(IosWidgets.createSectionFooter(this, t(
-                "Keep \"Hide stock brand icon\" off to preserve the original iQOO/vivo badge and edit only the model name.",
-                "T\u1eaft \"\u1ea8n logo h\u00e3ng g\u1ed1c\" \u0111\u1ec3 gi\u1eef nguy\u00ean ch\u1eef iQOO/vivo v\u00e0 ch\u1ec9 \u0111\u1ed5i ph\u1ea7n t\u00ean m\u00e1y (VD: iQOO 15 Ultra).")));
+        // Drawer 3: Device Logo & Evolution X RGB LED
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_SPARKLES, IosWidgets.COLOR_IOS_PINK,
+                t("Device Logo & LED Effects", "Logo m\u00e1y & Hi\u1ec7u \u1ee9ng LED"),
+                t("Text / Dual-PNG • Dual RGB & White Outline Wave",
+                        "Chữ / 2 ảnh PNG • Tách riêng RGB & Sóng viền trắng"),
+                createDeviceLogoCard(sp),
+                t("Keep \"Hide stock brand icon\" off to preserve the original iQOO/vivo badge and edit only the model name.",
+                        "T\u1eaft \"\u1ea8n logo h\u00e3ng g\u1ed1c\" \u0111\u1ec3 gi\u1eef nguy\u00ean ch\u1eef iQOO/vivo v\u00e0 ch\u1ec9 \u0111\u1ed5i ph\u1ea7n t\u00ean m\u00e1y (VD: iQOO 15 Ultra)."),
+                () -> sp.getBoolean(ConfigStore.KEY_LOGO_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // ===== SECTION 3: CUSTOM PHONE SPECIFICATIONS =====
-        content.addView(IosWidgets.createSectionHeader(this, t(
-                "Hardware Specifications",
-                "Th\u00f4ng s\u1ed1 ph\u1ea7n c\u1ee9ng")));
-        content.addView(createPhoneSpecsCard(sp));
-        content.addView(IosWidgets.createSectionFooter(this, t(
-                "Leave any field empty to keep your phone's original specification value.",
-                "\u0110\u1ec3 tr\u1ed1ng \u00f4 n\u00e0o s\u1ebd gi\u1eef nguy\u00ean th\u00f4ng s\u1ed1 g\u1ed1c c\u1ee7a m\u00e1y.")));
+        // Drawer 4: Hardware Specifications (6/6)
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_CPU, IosWidgets.COLOR_IOS_ORANGE,
+                t("Hardware Specifications", "Th\u00f4ng s\u1ed1 ph\u1ea7n c\u1ee9ng (6/6)"),
+                t("Processor, RAM, Storage, Compression, Chip & Battery",
+                        "Bộ xử lý, RAM, Bộ nhớ, Nén lưu trữ, Chip & Pin"),
+                createPhoneSpecsCard(sp),
+                t("Leave any field empty to keep your phone's original specification value.",
+                        "\u0110\u1ec3 tr\u1ed1ng \u00f4 n\u00e0o s\u1ebd gi\u1eef nguy\u00ean th\u00f4ng s\u1ed1 g\u1ed1c c\u1ee7a m\u00e1y."),
+                () -> sp.getBoolean(ConfigStore.KEY_SPECS_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // ===== SECTION 4: SETTINGS HOMEPAGE (VIVO ACCOUNT CARD RGB) =====
-        content.addView(IosWidgets.createSectionHeader(this, t(
-                "Settings Homepage",
-                "Trang ch\u1ee7 C\u00e0i \u0111\u1eb7t")));
-        content.addView(createAccountCardRgbCard(sp));
-        content.addView(IosWidgets.createSectionFooter(this, t(
-                "Each LED layer (Background, Border, Name) runs independently with zero flicker during scroll or multitasking.",
-                "M\u1ed7i l\u1edbp LED (N\u1ec1n, Vi\u1ec1n, T\u00ean) ch\u1ea1y \u0111\u1ed9c l\u1eadp, gi\u1eef nguy\u00ean khi l\u01b0\u1edbt, ra \u0111a nhi\u1ec7m ho\u1eb7c quay l\u1ea1i t\u1eeb T\u00e0i kho\u1ea3n vivo.")));
+        // Drawer 5: Settings Homepage (3-Layer Vivo Account Card RGB)
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_PERSON, IosWidgets.COLOR_IOS_INDIGO,
+                t("Settings Account Card RGB", "Th\u1ebb T\u00e0i kho\u1ea3n C\u00e0i \u0111\u1eb7t RGB"),
+                t("3-Layer LED: Background, 360° Border & Name",
+                        "3 lớp LED độc lập: Nền, Viền xoay 360° & Tên"),
+                createAccountCardRgbCard(sp),
+                t("Each LED layer (Background, Border, Name) runs independently with zero flicker during scroll or multitasking.",
+                        "M\u1ed7i l\u1edbp LED (N\u1ec1n, Vi\u1ec1n, T\u00ean) ch\u1ea1y \u0111\u1ed9c l\u1eadp, gi\u1eef nguy\u00ean khi l\u01b0\u1edbt, ra \u0111a nhi\u1ec7m ho\u1eb7c quay l\u1ea1i t\u1eeb T\u00e0i kho\u1ea3n vivo."),
+                () -> sp.getBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // ===== SECTION 4B: VIVO ACCOUNT PAGE BACKGROUND (com.bbk.account) =====
-        content.addView(IosWidgets.createSectionHeader(this, t(
-                "Vivo Account Page",
-                "Trang T\u00e0i kho\u1ea3n vivo")));
-        content.addView(createVivoAccountPageBgCard(sp));
-        content.addView(IosWidgets.createSectionFooter(this, t(
-                "Requires checking \"vivo Account\" (com.bbk.account) in LSPosed Module Scope alongside System Settings.",
-                "L\u01b0u \u00fd: H\u00e3y t\u00edch ch\u1ecdn th\u00eam \"T\u00e0i kho\u1ea3n vivo\" (com.bbk.account) trong ph\u1ea1m vi LSPosed c\u00f9ng v\u1edbi C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng.")));
+        // Drawer 6: Vivo Account Page (com.bbk.account)
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_WALLPAPER, IosWidgets.COLOR_IOS_TEAL,
+                t("Vivo Account Page", "Trang T\u00e0i kho\u1ea3n vivo"),
+                t("Solid/RGB BG • Glass Blur • Name & Card Borders RGB",
+                        "Màu nền/RGB • Kính mờ Blur • Tên & Viền bảng RGB"),
+                createVivoAccountPageBgCard(sp),
+                t("Requires checking \"vivo Account\" (com.bbk.account) in LSPosed Module Scope alongside System Settings.",
+                        "L\u01b0u \u00fd: H\u00e3y t\u00edch ch\u1ecdn th\u00eam \"T\u00e0i kho\u1ea3n vivo\" (com.bbk.account) trong ph\u1ea1m vi LSPosed c\u00f9ng v\u1edbi C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng."),
+                () -> sp.getBoolean(ConfigStore.KEY_BBK_BG_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // ===== SECTION 5: GUIDE & ABOUT =====
-        content.addView(IosWidgets.createSectionHeader(this, t(
-                "Guide & About",
-                "H\u01b0\u1edbng d\u1eabn & Gi\u1edbi thi\u1ec7u")));
-        content.addView(createGuideAndAboutCard());
+        // Drawer 7: Battery Health & Charging (com.iqoo.powersaving)
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_BATTERY, IosWidgets.COLOR_IOS_GREEN,
+                t("Battery Health & Charging", "S\u1ee9c kh\u1ecfe pin v\u00e0 s\u1ea1c"),
+                t("Fake Maximum Battery Capacity (50%–100%)",
+                        "Giả lập dung lượng pin tối đa (50%–100%)"),
+                createBatteryHealthCard(sp),
+                t("Requires checking \"Battery / Power Saving\" (com.iqoo.powersaving) in LSPosed Module Scope. Values >= 80% automatically clear the low-battery service warning.",
+                        "L\u01b0u \u00fd: H\u00e3y t\u00edch ch\u1ecdn th\u00eam \"Pin / Ti\u1ebft ki\u1ec7m pin\" (com.iqoo.powersaving) trong LSPosed. M\u1ee9c >= 80% s\u1ebd t\u1ef1 x\u00f3a c\u1ea3nh b\u00e1o thay pin v\u00e0 hi\u1ec7n tr\u1ea1ng th\u00e1i pin t\u1ed1t."),
+                () -> sp.getBoolean(ConfigStore.KEY_BAT_HEALTH_ENABLED, false)
+                        ? (sp.getInt(ConfigStore.KEY_BAT_HEALTH_PERCENT, 100) + "%") : "");
+
+        // Drawer 8: Guide & About
+        addAccordionDrawer(
+                content, scroll,
+                IosWidgets.ICON_BOOK, 0xFF636366,
+                t("Guide & About", "H\u01b0\u1edbng d\u1eabn & Gi\u1edbi thi\u1ec7u"),
+                t("Setup steps • v3.7.0 • @huyzxr",
+                        "Hướng dẫn cài đặt • v3.7.0 • @huyzxr"),
+                createGuideAndAboutCard(),
+                null,
+                null);
 
         scroll.addView(content);
         mainCol.addView(scroll, new LinearLayout.LayoutParams(
@@ -552,7 +637,7 @@ public class MainActivity extends Activity {
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v3.5.0");
+        verPill.setText("v3.7.0");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -2505,6 +2590,189 @@ public class MainActivity extends Activity {
         return card;
     }
 
+    // ==================== BATTERY HEALTH & CHARGING CARD (com.iqoo.powersaving) ====================
+
+    private LinearLayout createBatteryHealthCard(SharedPreferences sp) {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        card.addView(IosWidgets.createCardHeaderRow(
+                this,
+                IosWidgets.ICON_BATTERY,
+                IosWidgets.COLOR_IOS_GREEN,
+                t("Fake Maximum Battery Capacity", "Gi\u1ea3 l\u1eadp dung l\u01b0\u1ee3ng pin t\u1ed1i \u0111a"),
+                t("Spoof Battery Health percentage in com.iqoo.powersaving",
+                        "\u0110\u1ed5i % pin t\u1ed1i \u0111a & x\u00f3a c\u1ea3nh b\u00e1o pin th\u1ea5p trong S\u1ee9c kh\u1ecfe pin")));
+
+        TextView pwrStatus = new TextView(this);
+        pwrStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        pwrStatus.setPadding(dp(16), 0, dp(16), dp(10));
+        this.pwrHookStatusView = pwrStatus;
+        refreshPwrHookStatus();
+        card.addView(pwrStatus);
+
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        final boolean initEnabled = sp.getBoolean(ConfigStore.KEY_BAT_HEALTH_ENABLED, false);
+        final int[] pctState = {Math.max(50, Math.min(100, sp.getInt(ConfigStore.KEY_BAT_HEALTH_PERCENT, 100)))};
+
+        final LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+
+        // Live OriginOS Battery Health Preview Card
+        LinearLayout prevWrap = new LinearLayout(this);
+        prevWrap.setPadding(dp(16), dp(12), dp(16), dp(10));
+
+        LinearLayout miniBatCard = new LinearLayout(this);
+        miniBatCard.setOrientation(LinearLayout.HORIZONTAL);
+        miniBatCard.setGravity(Gravity.CENTER_VERTICAL);
+        miniBatCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+        GradientDrawable mbBg = new GradientDrawable();
+        mbBg.setCornerRadius(dp(16));
+        mbBg.setColor(0xFF141416);
+        mbBg.setStroke(dp(1), 0x1AFFFFFF);
+        miniBatCard.setBackground(mbBg);
+        RgbLogoEffect.disableVivoNightMode(miniBatCard);
+
+        LinearLayout leftCol = new LinearLayout(this);
+        leftCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView pvTitle = new TextView(this);
+        pvTitle.setText(t("Maximum battery capacity", "Dung l\u01b0\u1ee3ng pin t\u1ed1i \u0111a"));
+        pvTitle.setTextColor(Color.WHITE);
+        pvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        pvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        leftCol.addView(pvTitle);
+
+        final TextView pvSub = new TextView(this);
+        pvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        pvSub.setPadding(0, dp(4), dp(10), 0);
+        leftCol.addView(pvSub);
+
+        miniBatCard.addView(leftCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView pvVal = new TextView(this);
+        pvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        pvVal.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        miniBatCard.addView(pvVal);
+
+        prevWrap.addView(miniBatCard, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        controls.addView(prevWrap);
+
+        final TextView[] sliderValRef = new TextView[1];
+        final IosWidgets.IosSlider[] sliderRef = new IosWidgets.IosSlider[1];
+
+        final Runnable refreshBatPreview = () -> {
+            int p = pctState[0];
+            pvVal.setText(p + "%");
+            if (p >= 80) {
+                pvVal.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+                pvSub.setText(t(
+                        "Battery capacity is normal. No service warning shown.",
+                        "Dung l\u01b0\u1ee3ng pin hi\u1ec7n t\u1ea1i b\u00ecnh th\u01b0\u1eddng (kh\u00f4ng hi\u1ec7n c\u1ea3nh b\u00e1o thay pin)."));
+                pvSub.setTextColor(0xFF98989F);
+            } else {
+                pvVal.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+                pvSub.setText(t(
+                        "Low battery capacity (< 80%). Service center notice will be shown.",
+                        "Dung l\u01b0\u1ee3ng pin th\u1ea5p (< 80%). S\u1ebd hi\u1ec7n th\u00f4ng b\u00e1o thay pin."));
+                pvSub.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+            }
+        };
+
+        card.addView(createIosSwitchRow(
+                t("Enable fake maximum capacity", "B\u1eadt gi\u1ea3 l\u1eadp dung l\u01b0\u1ee3ng pin t\u1ed1i \u0111a"),
+                initEnabled,
+                checked -> {
+                    sp.edit().putBoolean(ConfigStore.KEY_BAT_HEALTH_ENABLED, checked).apply();
+                    controls.setVisibility(checked ? View.VISIBLE : View.GONE);
+                }));
+
+        controls.addView(IosWidgets.createHairline(this, 16));
+
+        // Percentage Slider (50% .. 100%)
+        LinearLayout sWrap = new LinearLayout(this);
+        sWrap.setOrientation(LinearLayout.VERTICAL);
+        sWrap.setPadding(dp(16), dp(8), dp(16), dp(6));
+
+        LinearLayout sTop = new LinearLayout(this);
+        sTop.setOrientation(LinearLayout.HORIZONTAL);
+        TextView sLbl = new TextView(this);
+        sLbl.setText(t("Target capacity percentage", "Ph\u1ea7n tr\u0103m pin t\u1ed1i \u0111a mong mu\u1ed1n"));
+        sLbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        sLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        sTop.addView(sLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView sVal = new TextView(this);
+        sVal.setText(pctState[0] + "%");
+        sVal.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+        sVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        sVal.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        sliderValRef[0] = sVal;
+        sTop.addView(sVal);
+        sWrap.addView(sTop);
+
+        IosWidgets.IosSlider slider = new IosWidgets.IosSlider(this);
+        slider.setAccentColor(IosWidgets.COLOR_IOS_GREEN);
+        slider.setRange(50, 100);
+        slider.setValue(pctState[0]);
+        slider.setOnValueChangeListener((v, fromUser) -> {
+            if (!fromUser) return;
+            pctState[0] = v;
+            sVal.setText(v + "%");
+            sp.edit().putInt(ConfigStore.KEY_BAT_HEALTH_PERCENT, v).apply();
+            refreshBatPreview.run();
+        });
+        sliderRef[0] = slider;
+        sWrap.addView(slider, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        controls.addView(sWrap);
+
+        // Quick Preset Chips: 100% | 99% | 95% | 90% | 85%
+        int[] quickPcts = {100, 99, 95, 90, 85};
+        LinearLayout chipRow = new LinearLayout(this);
+        chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setPadding(dp(16), dp(2), dp(16), dp(8));
+        for (int i = 0; i < quickPcts.length; i++) {
+            final int qp = quickPcts[i];
+            if (i > 0) chipRow.addView(hSpacer(6));
+            TextView chip = IosWidgets.createIosButton(
+                    this,
+                    qp + "%",
+                    qp == 100 ? 0x2E30D158 : IosWidgets.COLOR_CARD_ELEVATED,
+                    qp == 100 ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_LABEL_PRIMARY,
+                    v -> {
+                        pctState[0] = qp;
+                        sp.edit().putInt(ConfigStore.KEY_BAT_HEALTH_PERCENT, qp).apply();
+                        if (sliderRef[0] != null) sliderRef[0].setValue(qp);
+                        if (sliderValRef[0] != null) sliderValRef[0].setText(qp + "%");
+                        refreshBatPreview.run();
+                    });
+            chipRow.addView(chip, weightLp());
+        }
+        controls.addView(chipRow);
+
+        // Quick Force Stop Power Saving button
+        LinearLayout pwrBtnRow = new LinearLayout(this);
+        pwrBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        pwrBtnRow.setPadding(dp(16), dp(4), dp(16), dp(14));
+        TextView stopPwrBtn = IosWidgets.createIosButton(
+                this,
+                t("Force Stop Battery App", "Bu\u1ed9c d\u1eebng \u1ee9ng d\u1ee5ng Pin"),
+                IosWidgets.COLOR_IOS_GREEN,
+                Color.WHITE,
+                v -> forceStopPowerSaving());
+        pwrBtnRow.addView(stopPwrBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        controls.addView(pwrBtnRow);
+
+        refreshBatPreview.run();
+        controls.setVisibility(initEnabled ? View.VISIBLE : View.GONE);
+        card.addView(controls);
+
+        return card;
+    }
+
     // ==================== GUIDE & ABOUT CARD ====================
 
     private LinearLayout createGuideAndAboutCard() {
@@ -2533,7 +2801,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.5.0 (OS5, OS6 & OS7)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.7.0 (OS5, OS6 & OS7)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
@@ -2547,6 +2815,131 @@ public class MainActivity extends Activity {
                 v -> openUrl(GITHUB_URL)));
 
         return card;
+    }
+
+    // ==================== REUSABLE iOS ACCORDION DRAWER BUILDER ====================
+
+    private void addAccordionDrawer(
+            LinearLayout parent,
+            final ScrollView scroll,
+            int iconType,
+            int iconColor,
+            String title,
+            String subtitle,
+            View bodyContent,
+            String footerText,
+            BadgeSupplier badgeSupplier) {
+        final DrawerEntry entry = new DrawerEntry();
+        entry.badgeSupplier = badgeSupplier;
+        entry.expanded = false;
+
+        LinearLayout wrapper = new LinearLayout(this);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        wLp.bottomMargin = dp(10);
+        entry.outerCard = wrapper;
+
+        // Tappable iOS Drawer Header Row Card
+        LinearLayout headerCard = IosWidgets.createGroupedCard(this);
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        headerRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        IosWidgets.IosIconBadge icon = new IosWidgets.IosIconBadge(this, iconType, iconColor);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(32), dp(32));
+        iconLp.rightMargin = dp(12);
+        headerRow.addView(icon, iconLp);
+
+        LinearLayout txtCol = new LinearLayout(this);
+        txtCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText(title);
+        tvTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tvTitle.setMaxLines(1);
+        tvTitle.setEllipsize(TextUtils.TruncateAt.END);
+        txtCol.addView(tvTitle);
+
+        if (subtitle != null && !subtitle.isEmpty()) {
+            TextView tvSub = new TextView(this);
+            tvSub.setText(subtitle);
+            tvSub.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f);
+            tvSub.setMaxLines(1);
+            tvSub.setEllipsize(TextUtils.TruncateAt.END);
+            tvSub.setPadding(0, dp(2), dp(6), 0);
+            txtCol.addView(tvSub);
+        }
+        headerRow.addView(txtCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView badge = new TextView(this);
+        badge.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        badge.setPadding(dp(8), dp(3), dp(8), dp(3));
+        GradientDrawable bBg = new GradientDrawable();
+        bBg.setCornerRadius(dp(9));
+        bBg.setColor(0x2830D158);
+        badge.setBackground(bBg);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bLp.rightMargin = dp(8);
+        headerRow.addView(badge, bLp);
+        entry.badge = badge;
+        updateDrawerBadge(entry);
+
+        TextView chevron = new TextView(this);
+        chevron.setText("\u203A");
+        chevron.setTextColor(IosWidgets.COLOR_LABEL_TERTIARY);
+        chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f);
+        chevron.setGravity(Gravity.CENTER);
+        chevron.setIncludeFontPadding(false);
+        headerRow.addView(chevron, new LinearLayout.LayoutParams(dp(20), dp(22)));
+        entry.chevron = chevron;
+
+        IosWidgets.attachTouchDim(headerRow);
+        headerCard.addView(headerRow);
+        wrapper.addView(headerCard);
+
+        // Collapsible Drawer Body Container
+        LinearLayout bodyWrap = new LinearLayout(this);
+        bodyWrap.setOrientation(LinearLayout.VERTICAL);
+        bodyWrap.setPadding(0, dp(8), 0, dp(2));
+        bodyWrap.addView(bodyContent);
+        if (footerText != null && !footerText.isEmpty()) {
+            bodyWrap.addView(IosWidgets.createSectionFooter(this, footerText));
+        }
+        bodyWrap.setVisibility(View.GONE);
+        entry.bodyWrap = bodyWrap;
+        wrapper.addView(bodyWrap);
+
+        headerRow.setOnClickListener(v -> {
+            boolean willOpen = !entry.expanded;
+            // Accordion focus: smoothly collapse any previously open drawer
+            for (DrawerEntry other : drawerEntries) {
+                if (other != entry && other.expanded) {
+                    other.expanded = false;
+                    other.bodyWrap.setVisibility(View.GONE);
+                    other.chevron.animate().rotation(0f).setDuration(180L).start();
+                }
+            }
+            entry.expanded = willOpen;
+            entry.bodyWrap.setVisibility(willOpen ? View.VISIBLE : View.GONE);
+            entry.chevron.animate().rotation(willOpen ? 90f : 0f).setDuration(200L).start();
+            if (willOpen && scroll != null) {
+                scroll.post(() -> {
+                    int targetY = Math.max(0, entry.outerCard.getTop() - dp(68));
+                    scroll.smoothScrollTo(0, targetY);
+                });
+            }
+        });
+
+        drawerEntries.add(entry);
+        parent.addView(wrapper, wLp);
     }
 
     // ==================== REUSABLE iOS ROW BUILDERS ====================
@@ -2866,7 +3259,8 @@ public class MainActivity extends Activity {
             boolean success = false;
             try {
                 Process p = Runtime.getRuntime().exec(new String[]{
-                        "su", "-c", "am force-stop " + SETTINGS_PKG + "; am force-stop " + BBK_ACCOUNT_PKG
+                        "su", "-c",
+                        "am force-stop " + SETTINGS_PKG + "; am force-stop " + BBK_ACCOUNT_PKG + "; am force-stop " + POWERSAVING_PKG
                 });
                 int code = p.waitFor();
                 success = (code == 0);
@@ -2932,6 +3326,52 @@ public class MainActivity extends Activity {
                         startActivity(intent);
                     } catch (Throwable e) {
                         Toast.makeText(this, t("Cannot open vivo Account info", "Kh\u00f4ng th\u1ec3 m\u1edf th\u00f4ng tin T\u00e0i kho\u1ea3n vivo"), Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+        }).start();
+    }
+
+    private void refreshPwrHookStatus() {
+        if (this.pwrHookStatusView == null) return;
+        long ts = ConfigStore.prefs(this).getLong(MediaBridgeProvider.KEY_LAST_PWR_HOOK_TS, 0L);
+        if (ts > 0L) {
+            this.pwrHookStatusView.setText(t(
+                    "\u2713 Connected to Battery App (com.iqoo.powersaving)",
+                    "\u2713 \u0110\u00e3 k\u1ebft n\u1ed1i \u1ee9ng d\u1ee5ng Pin (com.iqoo.powersaving)"));
+            this.pwrHookStatusView.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+        } else {
+            this.pwrHookStatusView.setText(t(
+                    "\u26A0 Not hooked yet \u2014 enable \"Battery\" (com.iqoo.powersaving) in LSPosed",
+                    "\u26A0 Ch\u01b0a nh\u1eadn hook \u2014 h\u00e3y t\u00edch \"Pin / Ti\u1ebft ki\u1ec7m pin\" trong LSPosed"));
+            this.pwrHookStatusView.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+        }
+    }
+
+    private void forceStopPowerSaving() {
+        new Thread(() -> {
+            boolean success = false;
+            try {
+                Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "am force-stop " + POWERSAVING_PKG});
+                int code = p.waitFor();
+                success = (code == 0);
+            } catch (Throwable ignored) {
+            }
+            final boolean ok = success;
+            runOnUiThread(() -> {
+                if (ok) {
+                    Toast.makeText(
+                            this,
+                            t("Battery app force stopped! Open Settings \u2192 Battery \u2192 Battery health.",
+                                    "\u0110\u00e3 bu\u1ed9c d\u1eebng \u1ee9ng d\u1ee5ng Pin! H\u00e3y m\u1edf C\u00e0i \u0111\u1eb7t \u2192 Pin \u2192 S\u1ee9c kh\u1ecfe pin v\u00e0 s\u1ea1c."),
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    try {
+                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.parse("package:" + POWERSAVING_PKG));
+                        startActivity(intent);
+                    } catch (Throwable e) {
+                        Toast.makeText(this, t("Cannot open Battery app info", "Kh\u00f4ng th\u1ec3 m\u1edf th\u00f4ng tin \u1ee9ng d\u1ee5ng Pin"), Toast.LENGTH_SHORT).show();
                     }
                 }
             });

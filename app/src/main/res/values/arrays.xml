@@ -3,5 +3,6 @@
     <string-array name="xposed_scope">
         <item>com.android.settings</item>
         <item>com.bbk.account</item>
+        <item>com.iqoo.powersaving</item>
     </string-array>
 </resources>

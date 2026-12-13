@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src=".github/assets/banner-v350.svg" width="100%" alt="About Phone v3.5.0 — iOS-Style Studio (EN/VI/中文/Русский) with Live Preview & Vivo Account Glass Blur, RGB Name & RGB Card Borders for OriginOS 5, 6 & 7" />
+<img src=".github/assets/banner-v370.svg" width="100%" alt="About Phone v3.7.0 — 8 iOS Collapsible Drawers, Battery Health 100%, Vivo Account Glass Blur + RGB & 4 Languages (EN/VI/中文/RU) for OriginOS 5, 6 & 7" />
 
 <br/>
 
@@ -16,12 +16,12 @@
 </p>
 
 <p align="center">
-  An all-in-one, <b>iOS 18 / 26 Dark Mode styled LSPosed module</b> for <b>OriginOS 5, OriginOS 6 &amp; OriginOS 7</b> (Vivo / iQOO) that transforms your <b>Settings</b>, <b>About Phone</b> &amp; <b>Vivo Account</b> experience — featuring <b>0ms Looping Videos &amp; Photos</b> with an <b>iOS Photos Crop &amp; Rotate</b> editor, <b>Real-Time In-App Live Preview</b>, <b>6/6 Custom Phone Specs</b>, <b>Evolution X RGB Logo LED + Unified White Outline Wave</b>, a <b>3-Layer RGB Vivo Account Card</b>, and a <b>Custom Solid / Animated RGB Vivo Account Page with Liquid Frosted Glass Menu Cards</b>.
+  An all-in-one, <b>iOS 18 / 26 Dark Mode LSPosed Studio</b> for <b>OriginOS 5, OriginOS 6 &amp; OriginOS 7</b> (Vivo / iQOO) — organized into <b>8 clean collapsible iOS Drawers</b> in <b>4 Languages (English • Tiếng Việt • 中文 • Русский)</b>. Transform your <b>Settings</b>, <b>About Phone</b>, <b>Vivo Account</b> &amp; <b>Battery Health</b>: <b>0ms Looping Videos &amp; Photos</b> with <b>iOS Photos Crop &amp; Rotate</b>, <b>Real-Time Live Preview</b>, <b>6/6 Custom Phone Specs</b>, <b>Dual-Channel RGB / Dual-PNG Logo LED</b>, <b>3-Layer Account Card RGB</b>, <b>Vivo Account Frosted Glass + RGB Name &amp; Borders</b>, and <b>Fake Maximum Battery Capacity (50%–100%)</b>!
 </p>
 
 <p align="center">
-  <a href="https://github.com/huyzxr/About-Phone/releases/download/v3.5.0/AboutPhone_v3.5.0_OS5_OS6_OS7_huyzxr.apk">
-    <img src="https://img.shields.io/badge/⬇_Download_APK-v3.5.0_(OS5_•_OS6_•_OS7)-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v3.5.0" />
+  <a href="https://github.com/huyzxr/About-Phone/releases/download/v3.7.0/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk">
+    <img src="https://img.shields.io/badge/⬇_Download_APK-v3.7.0_(OS5_•_OS6_•_OS7)-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v3.7.0" />
   </a>
   &nbsp;
   <a href="https://huyzxr.github.io/About-Phone/">
@@ -48,8 +48,10 @@
 ---
 
 > [!TIP]
-> **What's New in `v3.5.0` — Full 4-Language Support (`English` • `Tiếng Việt` • `中文` • `Русский`):**
-> Added 100% localized **Simplified Chinese (`中文`)** and **Russian (`Русский`)** translations across the entire app — every iOS Settings card, real-time **Live About Phone Preview**, **Crop &amp; Rotate** editor, **Vivo Account RGB Name &amp; Card Borders**, toasts, and status indicators (`AppStrings.java`) with an instant 4-way iOS Language Switcher!
+> **What's New in `v3.7.0` — Collapsible iOS Drawers UI + Fake Maximum Battery Capacity (`com.iqoo.powersaving`) + 4 Languages:**
+> - **📂 8 Organized Collapsible iOS Drawers:** Zero endless scrolling! Every feature now lives inside a crisp tappable drawer with colorful iOS squircle icon, live **`ON` / `100%`** status pill, rotating chevron, and smart auto-collapse so only the section you're editing stays open.
+> - **🔋 Fake Maximum Battery Capacity (`50%–100%`):** Spoof *Battery Health &amp; Charging* (`com.iqoo.powersaving`) via a 3-layer obfuscation-proof hook (`BatteryCapacityCalculator` + dynamic Fragment hook + sysfs SOH interception). Values **`>= 80%`** automatically clear the *"Low battery capacity — visit service center"* warning!
+> - **🌐 4 Full Languages:** Instant switching between **English**, **Tiếng Việt**, **中文 (简体)**, and **Русский** (208/208 UI strings).
 
 ---
 
@@ -58,9 +60,9 @@
 ## 🖼️ Live Visual Preview
 
 <div align="center">
-  <img src=".github/assets/preview-v350.svg" width="100%" alt="About Phone v3.5.0 Animated iOS Dark Mode UI Preview — 4 Languages (EN/VI/中文/RU), OriginOS 5, 6 & 7 Live About Phone Simulator, Dual-Channel RGB & Dual-PNG Studio, 3-Layer Account Card, Vivo Account Glass Blur + RGB Borders & 6/6 Specs" />
+  <img src=".github/assets/preview-v370.svg" width="100%" alt="About Phone v3.7.0 Animated 3-Phone Showcase — 8 Collapsible iOS Drawers (EN/VI/中文/RU), Vivo Account Frosted Glass + RGB Name & Card Borders, Battery Health 100% Spoofer & Real-Time Live About Phone Preview" />
   <br/>
-  <sub><i>Real-Time <b>Live About Phone Preview</b> (OriginOS 5, 6 &amp; 7) • <b>Dual-Channel RGB Logo &amp; 3-Layer Account Card</b> • 6/6 Custom Specs &amp; iOS Photos Cropper (VI)</i></sub>
+  <sub><i>Left: <b>8 Collapsible iOS Drawers + 4 Languages</b> • Center: <b>Vivo Account Frosted Glass + RGB Name &amp; Card Borders</b> • Right: <b>Battery Health 100% Spoofer + Live About Phone Preview</b></i></sub>
   <br/>
   <sub>👉 Want to test RGB palettes, wave speed &amp; LED layers live in your browser? Open the <a href="https://huyzxr.github.io/About-Phone/"><b>Interactive Web Showcase</b></a>!</sub>
 </div>
@@ -72,11 +74,11 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🍎 iOS 18 / 26 Dark UI + Real-Time Live Preview</h3>
+      <h3>🍎 Collapsible iOS Drawers + Real-Time Live Preview</h3>
       <ul>
-        <li><b>Real-Time About Phone Simulator (<code>AboutPhoneLivePreview</code>):</b> Mirrors the exact OriginOS About Phone screen inside the app — Banner/BG videos &amp; photos, Corner Radius, Dark Scrim, Dual-RGB/PNG Logo &amp; 6/6 Specs update live on every drag &amp; keystroke!</li>
-        <li><b>Pin Top &amp; 1:1 Fullscreen:</b> Dock the live preview at the top while scrolling through settings, or tap for a true edge-to-edge fullscreen check before applying.</li>
-        <li><b>Authentic Native-Drawn iOS Controls:</b> OLED `#000000` canvas, `#1C1C1E` inset cards, collapsing Large Title with 1-tap <b>Apply</b>, green <code>IosSwitch</code>, slim <code>IosSlider</code> &amp; squircle icons.</li>
+        <li><b>8 Organized iOS Drawers (<code>v3.7.0</code>):</b> Tap any section to smoothly expand it while auto-collapsing the previous one — with live <code>ON</code> / <code>100%</code> status pills and <b>4 Languages</b> (<i>English • Tiếng Việt • 中文 • Русский</i>).</li>
+        <li><b>Real-Time About Phone Simulator (<code>AboutPhoneLivePreview</code>):</b> Mirrors the exact OriginOS About Phone screen inside the app — Banner/BG media, Corner Radius, Dark Scrim, Dual-RGB/PNG Logo &amp; 6/6 Specs update live!</li>
+        <li><b>Pin Top &amp; 1:1 Fullscreen:</b> Dock the live preview at the top while tapping between drawers, or open edge-to-edge fullscreen before applying.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -115,12 +117,11 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🔀 Unified OriginOS 5, 6 &amp; 7 Auto-Router</h3>
+      <h3>🔋 Fake Maximum Battery Capacity + Unified OS5/6/7 Router</h3>
       <ul>
-        <li>Single lightweight APK (~161 KB) auto-detects your ROM inside <code>com.android.settings</code> and activates the matching isolated hook engine:</li>
-        <li><b>OriginOS 5 (<code>Os5Hook</code>):</b> Targets <code>ThemeDeviceFragmentRom15</code> &amp; <code>vv_origin_ocean_card_view</code>.</li>
-        <li><b>OriginOS 6 (<code>Os6Hook</code>):</b> Targets <code>VivoAboutPhoneFragment</code> &amp; <code>about_phone_origin_os_rom16</code>.</li>
-        <li><b>OriginOS 7 (<code>Os7Hook</code>):</b> Targets <code>origin_logo_image</code>, suppresses <code>origin_logo_image_bg</code> ambient glow &amp; clears <code>VToolbar</code> blur.</li>
+        <li><b>Battery Health Spoofer (<code>com.iqoo.powersaving</code>):</b> Customize Maximum Battery Capacity (<code>50%–100%</code> with quick chips <code>100% / 99% / 95% / 90% / 85%</code>). Setting <code>&gt;= 80%</code> automatically clears the low-battery service warning!</li>
+        <li><b>3-Layer Obfuscation-Proof Engine (<code>BatteryHealthHook</code>):</b> Hooks <code>BatteryCapacityCalculator</code>, dynamic <code>BatteryHealthSettingsActivity</code> Fragment &amp; sysfs SOH readers.</li>
+        <li><b>Single Lightweight APK (~173 KB):</b> Auto-routes <b>OriginOS 5</b> (<code>Os5Hook</code>), <b>OriginOS 6</b> (<code>Os6Hook</code>) &amp; <b>OriginOS 7</b> (<code>Os7Hook</code>) cleanly.</li>
       </ul>
     </td>
   </tr>
@@ -133,14 +134,15 @@
 | Feature | OriginOS 5 (Android 15) | OriginOS 6 (Android 16) | OriginOS 7 (Android 17) | Notes |
 | :--- | :---: | :---: | :---: | :--- |
 | **Real-Time In-App About Phone Live Preview** | ✅ | ✅ | ✅ | Mirrors live video/photo, logo RGB, 6/6 specs + `Pin Top` &amp; `Fullscreen` |
-| **iOS 18 / 26 Dark Mode App** | ✅ | ✅ | ✅ | Custom `IosWidgets` + collapsing Large Title + **EN / VI / 中文 / RU** |
+| **iOS 18 / 26 Collapsible Drawer UI** | ✅ | ✅ | ✅ | 8 auto-collapse drawers + live badges + **EN / VI / 中文 / RU** |
 | **Looping Video &amp; Photo Banner** | ✅ | ✅ | ✅ | Dedicated `Os5Hook` / `Os6Hook` / `Os7Hook` engines (0ms poster) |
 | **Full-Screen Video &amp; Photo Background** | ✅ | ✅ | ✅ | Clears `VToolbar` blur &amp; `origin_logo_image_bg` glow cleanly |
 | **iOS Photos Crop, Zoom &amp; ±90° Rotate** | ✅ | ✅ | ✅ | Lossless `TransformMath` shared between editor &amp; Settings |
 | **6/6 Custom Phone Specifications** | ✅ | ✅ | ✅ | Exact `VivoDeviceInfoLayout` + 4-layer multilingual engine |
 | **Evolution X RGB Logo LED + White Outline** | ✅ | ✅ | ✅ | Dual-Channel RGB Text &amp; Dual-PNG modes + Dark Mode bypass |
 | **3-Layer Vivo Account Card RGB** | ✅ | ✅ | ✅ | Settings homepage (`AccountCardHook`, anti-duplicate lock) |
-| **Vivo Account Page BG &amp; Frosted Glass Blur** | ✅ | ✅ | ✅ | `com.bbk.account` (`VivoAccountPageHook`, Solid/RGB + Glass Blur) |
+| **Vivo Account Page BG, Glass Blur &amp; RGB** | ✅ | ✅ | ✅ | `com.bbk.account` (Solid/RGB + Grouped Glass Blur + Name &amp; Border RGB) |
+| **Fake Maximum Battery Capacity (50–100%)** | ✅ | ✅ | ✅ | `com.iqoo.powersaving` (`BatteryHealthHook`, clears low-battery warning) |
 
 ---
 
@@ -174,8 +176,13 @@ flowchart LR
     end
 
     subgraph Account["com.bbk.account (LSPosed Hooked Process)"]
-        Bbk["VivoAccountPageHook\n(Solid/RGB BG + Frosted Glass Blur)"]
+        Bbk["VivoAccountPageHook\n(Solid/RGB BG + Glass Blur + RGB Name &amp; Borders)"]
         Bridge -.->|Cross-process fetch| Bbk
+    end
+
+    subgraph PowerSaving["com.iqoo.powersaving (LSPosed Hooked Process)"]
+        Bat["BatteryHealthHook\n(3-Layer Battery Capacity Spoofer 50%–100%)"]
+        Bridge -.->|Cross-process fetch| Bat
     end
 ```
 
@@ -188,16 +195,18 @@ flowchart LR
 > [!IMPORTANT]
 > **Requirements:** A rooted Vivo / iQOO device running **OriginOS 5**, **OriginOS 6**, or **OriginOS 7** with **LSPosed** installed.
 
-1. **Download** [`AboutPhone_v3.5.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.5.0/AboutPhone_v3.5.0_OS5_OS6_OS7_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v3.5.0_OS5_OS6_OS7_huyzxr.apk)) and install.
+1. **Download** [`AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.7.0/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk)) and install.
 2. Open **LSPosed Manager** → **Modules** → enable **About Phone**.
-3. Check **System Settings** (`com.android.settings`) and **vivo Account** (`com.bbk.account`) in the module scope (both are automatically recommended!).
-4. Open **About Phone**, confirm the top card shows **`Module Active`**, then customize:
-   - **Banner &amp; Background:** Pick Video or Photo, frame inside the iOS Photos **Crop &amp; Rotate** editor, and tap **Done**.
-   - **Device Logo &amp; RGB LED:** Customize text/PNG logo, pick an Evolution X RGB style, and tune White LED Outline Wave.
-   - **Hardware Specs:** Edit any of the 6 hardware rows and tap **Save Specs**.
-   - **Vivo Account Card RGB:** Independently tune Background LED, 360° Border Ring, and Account Name LED on the Settings homepage.
-   - **Vivo Account Page Background &amp; Glass Blur:** Pick a Solid Color or Animated RGB background + tune **Menu Card Glass Blur (`0–100%`)** &amp; **Opacity (`15–100%`)** for `com.bbk.account`.
-5. Tap **Force Stop Settings** / **Force Stop vivo Account** (or **Apply** at top-right to restart both at once), then open **Settings** to enjoy!
+3. Check **System Settings** (`com.android.settings`), **vivo Account** (`com.bbk.account`), and **Battery / Power Saving** (`com.iqoo.powersaving`) in the module scope (all 3 are automatically recommended!).
+4. Open **About Phone**, pick your language (`English | Tiếng Việt | 中文 | Русский`), confirm **`Module Active`**, and tap any of the **8 collapsible drawers**:
+   - **Live About Phone Preview:** Real-time simulator with `Pin Top` &amp; `Fullscreen`.
+   - **About Phone Media:** Pick Banner/Background Video or Photo &amp; frame inside iOS Photos **Crop &amp; Rotate**.
+   - **Device Logo &amp; LED Effects:** Customize Text/Dual-PNG logo, independent Brand &amp; Model RGB + White Outline Wave.
+   - **Hardware Specifications:** Edit all 6 hardware rows and tap **Save Specs**.
+   - **Settings Account Card RGB:** Independently tune Background LED, 360° Border Ring &amp; Account Name LED.
+   - **Vivo Account Page:** Pick Solid/Animated RGB background, grouped **Frosted Glass Blur** (with toggle), **Account Name RGB LED**, and **Menu Card RGB Borders**.
+   - **Battery Health &amp; Charging:** Toggle **Fake Maximum Battery Capacity** (`50%–100%` or 1-tap `100%`) to clear low-battery warnings.
+5. Tap **Apply** at top-right (restarts Settings, vivo Account &amp; Battery at once!), then enjoy!
 
 > [!TIP]
 > **Recommended Visual Tuning**
@@ -214,9 +223,10 @@ flowchart LR
 ## 📜 Changelog &amp; FAQ
 
 <details>
-<summary><b>📋 Full Version History (v1.0.0 → v3.5.0)</b></summary>
+<summary><b>📋 Full Version History (v1.0.0 → v3.7.0)</b></summary>
 
-- **v3.5.0** — Added full **Simplified Chinese (`中文`)** and **Russian (`Русский`)** localization (`AppStrings.java`, 183/183 UI strings = 100% coverage) alongside **English** and **Tiếng Việt**, covering `MainActivity`, `AboutPhoneLivePreview`, and `MediaEditorDialog`, with a redesigned full-width 4-language iOS Segmented Switcher (**`English | Tiếng Việt | 中文 | Русский`**).
+- **v3.7.0** — Reorganized the entire app into **8 clean Collapsible iOS Accordion Drawers** (zero endless scrolling! Tap any section to smoothly expand with live `ON` / `100%` badges, rotating chevrons, auto-collapse focus, and auto-scroll) + integrated **Fake Maximum Battery Capacity (`50%–100%`)** for `com.iqoo.powersaving` via a 3-layer obfuscation-proof **`BatteryHealthHook`** (automatically clears *"Low battery capacity — visit service center"* when `>= 80%`, adds `com.iqoo.powersaving` to `xposed_scope`, and includes a live Battery Health preview + 1-tap `100%` preset &amp; Force Stop button).
+- **v3.5.0** — Added full **Simplified Chinese (`中文`)** and **Russian (`Русский`)** localization (`AppStrings.java`, 100% coverage) alongside **English** and **Tiếng Việt**, covering `MainActivity`, `AboutPhoneLivePreview`, and `MediaEditorDialog`, with a redesigned full-width 4-language iOS Segmented Switcher (**`English | Tiếng Việt | 中文 | Русский`**).
 - **v3.4.0** — Added **Independent Account Name RGB LED** and **Seamless Grouped Menu Card RGB Borders** for the **Vivo Account Page (`com.bbk.account`)**! Customize your display name under the avatar with 4 palettes (*Rainbow / Cyber / Fire / White*), speed (`1x–10x`), and glow (`0–100%`), plus wrap every grouped menu card in a glowing 60fps flowing RGB neon border synchronized across stacked rows via a single `SharedBorderClock` (works with Glass Blur both ON and OFF) with live 60fps in-app miniature preview!
 - **v3.3.0** — Upgraded **Vivo Account Frosted Glass Menu Cards (`com.bbk.account`)** with **Seamless Group-Aware Merging (`detectGroupPosition`)** and an **Independent `Enable Menu Card Blur` Switch**! Adjacent rows inside each section (*Profile + Security + Assets + Avatar*, *vivo Cloud + Find + Family Sharing*, *Device Management…*) automatically merge into ONE clean 20dp-rounded Frosted Glass card (`POS_TOP / POS_MIDDLE / POS_BOTTOM / POS_SINGLE`) with outer-only rim, aligned continuous RGB bloom, and whisper-thin `0.5dp` interior hairlines. Turning Blur OFF restores stock dark Vivo Account cards cleanly over your custom background.
 - **v3.2.1** — Added **Vivo Account Page Background (`com.bbk.account`) &amp; Liquid / Frosted Glass Menu Card Blur (`VivoAccountPageHook`)**! Customize the full Vivo Account screen with **Solid Colors** (10 presets + custom R/G/B &amp; HEX) or **60fps Animated RGB Gradients** (*Rainbow / Neon / Fire / Aurora*), apply real-time **Frosted Glass Blur (`0–100%`)** + **Card Opacity (`15–100%`)** to all menu cards with `setBackgroundDrawable` lock &amp; `OnHierarchyChangeListener` so cards never flicker back to black during async `vivo Cloud` / `Find` updates or scrolling. Also fixed **OriginOS 6 vs OriginOS 7** detection (`targetSdkVersion >= 37` + live `com.android.settings` version readout) and added `com.bbk.account` to `xposed_scope`.
@@ -235,26 +245,27 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>📁 Project Structure (20 Clean Java Modules)</b></summary>
+<summary><b>📁 Project Structure (21 Clean Java Modules)</b></summary>
 
 ```text
 About-Phone/
 ├── .github/
 │   ├── assets/
-│   │   ├── banner-v350.svg                # Animated iOS Dark OLED banner (v3.5.0)
-│   │   ├── preview-v350.svg               # Animated 3-iPhone Live Preview & iOS UI showcase
-│   │   ├── banner-v340.svg                # v3.4.0 banner archive
-│   │   └── preview-v340.svg               # v3.4.0 showcase archive
+│   │   ├── banner-v370.svg                # Animated iOS Dark OLED banner (v3.7.0)
+│   │   ├── preview-v370.svg               # Animated 3-iPhone Drawers, Glass & Battery showcase
+│   │   ├── banner-v350.svg                # v3.5.0 banner archive
+│   │   └── preview-v350.svg               # v3.5.0 showcase archive
 │   └── ISSUE_TEMPLATE/                    # Bug Report & Feature Request forms
 ├── docs/
 │   └── index.html                         # Interactive GitHub Pages showcase (EN/VI)
 ├── app/src/main/
 │   ├── AndroidManifest.xml                # Xposed metadata, MainActivity & MediaBridgeProvider
 │   ├── assets/xposed_init                 # HookEntry entry point
-│   ├── res/values/arrays.xml              # Recommended xposed_scope (settings + bbk.account)
+│   ├── res/values/arrays.xml              # Recommended xposed_scope (settings + bbk.account + powersaving)
 │   └── java/com/vivo/aboutphonevideo/
 │       ├── AboutPhoneLivePreview.java     # Real-time in-app OriginOS About Phone live simulator
 │       ├── AppStrings.java                # 4-language localization dictionary (EN / VI / 中文 / RU)
+│       ├── BatteryHealthHook.java         # 3-layer Maximum Battery Capacity spoofer (com.iqoo.powersaving)
 │       ├── IosWidgets.java                # Custom iOS UISwitch, UISlider, SegmentedControl & Squircle Icons
 │       ├── MainActivity.java              # iOS Inset Grouped UI + Collapsing Large Title + Live Previews
 │       ├── MediaEditorDialog.java         # iOS Photos-style Crop (Zoom/Pan) & Rotate editor
@@ -274,7 +285,7 @@ About-Phone/
 │       ├── TransformMath.java             # Shared crop/rotate/zoom matrix math
 │       └── VideoSurfaceView.java          # Opaque async MediaPlayer TextureView
 ├── release/
-│   └── AboutPhone_v3.5.0_OS5_OS6_OS7_huyzxr.apk
+│   └── AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk
 └── README.md
 ```
 
@@ -300,8 +311,10 @@ About-Phone/
 
 **About Phone** là mô-đun **LSPosed** tất cả trong một mang giao diện **iOS 18 / 26 Dark Mode** dành cho **OriginOS 5, OriginOS 6 và OriginOS 7** (Vivo / iQOO), giúp làm mới toàn diện trang **Cài đặt** và **Giới thiệu về điện thoại**: chèn **Video/Ảnh lặp 0ms** có trình **Cắt &amp; Xoay chuẩn Ảnh iOS**, **Xem trước trực tiếp theo thời gian thực**, tùy chỉnh **6/6 thông số phần cứng**, chạy **Logo LED RGB kiểu Evolution X + sóng viền LED trắng đồng bộ**, và trang trí **Thẻ Tài khoản vivo 3 lớp LED RGB độc lập** ngay trên trang chủ Cài đặt.
 
-### ✨ Tính năng nổi bật (v3.5.0)
-- **🌐 Hỗ trợ đầy đủ 4 ngôn ngữ (`English` • `Tiếng Việt` • `中文` • `Русский`) (Mới ở v3.5.0):** Dịch chuẩn xác 100% (183/183 chuỗi giao diện) sang **Tiếng Trung giản thể (`中文`)** và **Tiếng Nga (`Русский`)** cho toàn bộ ứng dụng, trình Xem trước trực tiếp và trình Cắt &amp; Xoay, chuyển đổi tức thì ngay đầu app.
+### ✨ Tính năng nổi bật (v3.7.0)
+- **📂 Giao diện sắp xếp theo 8 Ngăn gấp gọn kiểu iOS (Mới ở v3.7.0):** Hết cảnh phải lướt dài! Toàn bộ chức năng được chia thành **8 ngăn đóng/mở gọn gàng** (*Xem trước trực tiếp, Ảnh/Video Giới thiệu, Logo & LED, Thông số 6/6, Thẻ Tài khoản Cài đặt, Trang Tài khoản vivo, Sức khỏe pin & sạc, Hướng dẫn*), có nhãn trạng thái trực tiếp (`BẬT` / `100%`), chạm ngăn nào tự mở ngăn đó và tự thu gọn ngăn cũ cực kỳ tiện tay!
+- **🔋 Giả lập dung lượng pin tối đa (`50%–100%`) trong Sức khỏe pin và sạc (Mới ở v3.7.0):** Hook 3 lớp chống đổi tên mã vào `com.iqoo.powersaving`, đổi `%` pin tối đa về `100%` (hoặc bất kỳ mức nào bạn chọn) và **tự động xóa sạch dòng cảnh báo *"Dung lượng pin thấp... Xem các trung tâm dịch vụ"*** khi chọn mức `>= 80%`!
+- **🌐 Hỗ trợ đầy đủ 4 ngôn ngữ (`English` • `Tiếng Việt` • `中文` • `Русский`):** Dịch chuẩn xác 100% (208/208 chuỗi giao diện) cho toàn bộ ứng dụng, trình Xem trước trực tiếp và trình Cắt &amp; Xoay, chuyển đổi tức thì ngay đầu app.
 - **🧊 Màu nền, Kính mờ Blur, Tên LED RGB &amp; Viền bảng RGB cho trang Tài khoản vivo (`com.bbk.account`):** Tùy biến toàn màn hình trang **Tài khoản vivo** với **Màu đơn** (10 màu mẫu + R/G/B &amp; `#RRGGBB`) hoặc **RGB Động 60fps** (*Cầu vồng / Neon / Lửa / Cực quang*), tự động **gộp liền mạch từng nhóm thẻ menu thành 1 khối bo tròn 20dp chuẩn gốc**, kèm **công tắc Blur riêng**, **Màu LED RGB cho tên tài khoản** (*Cầu vồng / Neon / Lửa / Trắng*, tốc độ &amp; độ sáng riêng) và **Viền LED RGB neon chạy liền mạch quanh khung ngoài từng khối bảng** (hoạt động kể cả khi bật hoặc tắt Blur) cùng khung xem trước 60fps trực tiếp!
 - **🆕 Hỗ trợ đầy đủ OriginOS 5, OriginOS 6 &amp; OriginOS 7 (`Settings 15/16/17`):** Tự nhận diện chính xác từng phiên bản ROM (đã fix tuyệt đối nhầm OS6/OS7), chạy engine hook tách biệt hoàn toàn (`Os5Hook`, `Os6Hook`, `Os7Hook`) trong 1 APK duy nhất.
 - **📱 Màn hình xem trước Giới thiệu điện thoại theo thời gian thực:** Mô phỏng chuẩn giao diện Cài đặt OriginOS ngay trong app (hiển thị thật Video/Ảnh thẻ &amp; nền, bo góc, độ tối, Logo RGB / 2 ảnh PNG và đủ 6/6 thông số vạch đỏ), tự cập nhật từng khung hình khi kéo thanh trượt hay gõ chữ; hỗ trợ nút **Ghim đầu trang** để vừa cuộn vừa chỉnh và **Phóng to toàn màn hình 1:1**.
@@ -312,10 +325,10 @@ About-Phone/
 - **🎬 Video / Ảnh Thẻ &amp; Hình nền toàn màn hình + Cắt &amp; Xoay:** Chọn Video hoặc Ảnh từ thư viện, kéo/thu phóng (`1.00x–4.00x`) và xoay `±90°` theo lưới 3×3 trực tiếp, nạp poster khung hình đầu 0ms từ RAM không chớp đen.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhone_v3.5.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.5.0/AboutPhone_v3.5.0_OS5_OS6_OS7_huyzxr.apk) (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
-2. Mở **LSPosed** → bật mô-đun **About Phone** → tích chọn **Cài đặt hệ thống** (`com.android.settings`) và **Tài khoản vivo** (`com.bbk.account`).
-3. Mở **About Phone**, tùy chỉnh Video/Ảnh, 6/6 thông số, Logo LED RGB, Thẻ Tài khoản vivo RGB hoặc **Màu nền &amp; Kính mờ trang Tài khoản vivo** theo sở thích.
-4. Nhấn **Áp dụng** ở góc trên phải (hoặc **Buộc dừng Cài đặt / Tài khoản vivo**) rồi mở lại **Cài đặt** để trải nghiệm ngay!
+1. Tải và cài đặt [`AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.7.0/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk) (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
+2. Mở **LSPosed** → bật mô-đun **About Phone** → tích chọn **Cài đặt hệ thống** (`com.android.settings`), **Tài khoản vivo** (`com.bbk.account`) và **Pin / Tiết kiệm pin** (`com.iqoo.powersaving`).
+3. Mở **About Phone**, chạm vào từng **ngăn chức năng** để chỉnh Video/Ảnh, 6/6 thông số, Logo LED RGB, Thẻ &amp; Trang Tài khoản vivo RGB/Blur hoặc **Giả lập dung lượng pin tối đa 100%**.
+4. Nhấn **Áp dụng** ở góc trên phải (tự buộc dừng cả Cài đặt, Tài khoản vivo &amp; ứng dụng Pin cùng lúc) rồi mở lại để trải nghiệm ngay!
 
 ---
 

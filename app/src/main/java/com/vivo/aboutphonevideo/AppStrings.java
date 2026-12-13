@@ -241,6 +241,69 @@ public final class AppStrings {
         put("Border LED Glow", "边框发光强度", "Яркость RGB-рамки");
         put("Force Stop vivo Account", "强行停止 vivo 账号", "Остановить аккаунт vivo");
 
+        // ===== Battery Health & Charging (com.iqoo.powersaving) =====
+        put("Battery Health & Charging", "电池健康与充电", "Состояние батареи и зарядка");
+        put("Requires checking \"Battery / Power Saving\" (com.iqoo.powersaving) in LSPosed Module Scope. Values >= 80% automatically clear the low-battery service warning.",
+                "需在 LSPosed 中勾选“电池 / 省电管理”(com.iqoo.powersaving)。设置为 ≥ 80% 将自动消除低容量更换电池提示。",
+                "Отметьте «Батарея» (com.iqoo.powersaving) в LSPosed. Значения ≥ 80% автоматически убирают предупреждение о замене.");
+        put("Fake Maximum Battery Capacity", "伪装电池最大容量", "Подмена макс. ёмкости батареи");
+        put("Spoof Battery Health percentage in com.iqoo.powersaving",
+                "修改“电池健康与充电”中的最大容量百分比并隐藏低容量提示",
+                "Изменяет % ёмкости и скрывает предупреждение в com.iqoo.powersaving");
+        put("Maximum battery capacity", "电池最大容量", "Максимальная ёмкость");
+        put("Battery capacity is normal. No service warning shown.",
+                "当前电池最大容量正常（不显示低容量更换提示）。",
+                "Ёмкость батареи в норме (предупреждение скрыто).");
+        put("Low battery capacity (< 80%). Service center notice will be shown.",
+                "电池容量偏低（< 80%），将显示售后服务提示。",
+                "Низкая ёмкость (< 80%). Будет показано предупреждение.");
+        put("Enable fake maximum capacity", "启用伪装最大容量", "Включить подмену ёмкости");
+        put("Target capacity percentage", "目标最大容量百分比", "Целевой процент ёмкости");
+        put("Force Stop Battery App", "强行停止电池管理", "Остановить «Батарея»");
+        put("\u2713 Connected to Battery App (com.iqoo.powersaving)",
+                "\u2713 已连接电池管理 (com.iqoo.powersaving)",
+                "\u2713 Подключено к «Батарея» (com.iqoo.powersaving)");
+        put("\u26A0 Not hooked yet \u2014 enable \"Battery\" (com.iqoo.powersaving) in LSPosed",
+                "\u26A0 尚未生效 \u2014 请在 LSPosed 中勾选“电池 / 省电管理”(com.iqoo.powersaving)",
+                "\u26A0 Не активно \u2014 отметьте «Батарея» (com.iqoo.powersaving) в LSPosed");
+        put("Battery app force stopped! Open Settings \u2192 Battery \u2192 Battery health.",
+                "已强行停止电池管理！请打开 设置 \u2192 电池 \u2192 电池健康与充电。",
+                "Приложение остановлено! Откройте Настройки \u2192 Батарея \u2192 Состояние батареи.");
+        put("Cannot open Battery app info", "无法打开电池管理信息", "Не удалось открыть сведения о приложении");
+
+        // ===== Accordion Drawers (v3.7.0) =====
+        put("Customization Sections (Tap to Open)", "功能分区（点击展开）", "Разделы настроек (нажмите)");
+        put("LIVE", "实时", "LIVE");
+        put("ON", "已开", "ВКЛ");
+        put("Real-time simulator \u2022 Pin Top & Fullscreen",
+                "实时模拟器 \u2022 置顶与全屏预览",
+                "Живой симулятор \u2022 Закрепление и полный экран");
+        put("Updates live on every slider, switch, or keystroke. Tap \"Pin Top\" to keep it visible while editing other sections!",
+                "调整任意参数都会实时同步。点击“置顶”即可一边切换其他分区一边实时预览！",
+                "Обновляется мгновенно. Нажмите «Закрепить», чтобы видеть превью при настройке других разделов!");
+        put("Banner & Background videos/photos \u2022 Crop & Rotate",
+                "横幅与全屏视频/图片 \u2022 裁剪旋转",
+                "Видео/фото баннера и фона \u2022 Обрезка и поворот");
+        put("Text / Dual-PNG \u2022 Dual RGB & White Outline Wave",
+                "文字 / 双 PNG \u2022 双通道 RGB 与白光描边",
+                "Текст / 2 PNG \u2022 Двойной RGB и белый контур");
+        put("Processor, RAM, Storage, Compression, Chip & Battery",
+                "处理器、运存、存储、压缩、芯片与电池",
+                "Процессор, ОЗУ, память, сжатие, чип и батарея");
+        put("Settings Account Card RGB", "设置页账号卡片 RGB", "RGB карточки в Настройках");
+        put("3-Layer LED: Background, 360\u00B0 Border & Name",
+                "三层独立灯效：背景、360\u00B0 边框与名称",
+                "3 слоя LED: фон, рамка 360\u00B0 и имя");
+        put("Solid/RGB BG \u2022 Glass Blur \u2022 Name & Card Borders RGB",
+                "纯色/RGB 背景 \u2022 毛玻璃 \u2022 名称与卡片 RGB 边框",
+                "Фон/RGB \u2022 Размытие \u2022 RGB имени и рамок");
+        put("Fake Maximum Battery Capacity (50%\u2013100%)",
+                "伪装电池最大容量（50%\u2013100%）",
+                "Подмена макс. ёмкости батареи (50%\u2013100%)");
+        put("Setup steps \u2022 v3.7.0 \u2022 @huyzxr",
+                "安装教程 \u2022 v3.7.0 \u2022 @huyzxr",
+                "Инструкция \u2022 v3.7.0 \u2022 @huyzxr");
+
         // ===== Guide & About =====
         put("How to Apply", "使用指南", "Как применить");
         put("1. Enable About Phone in LSPosed and select System Settings (com.android.settings).\n"

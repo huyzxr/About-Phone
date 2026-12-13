@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 344" width="1200" height="344">
+  <defs>
+    <linearGradient id="bgBase" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050507"/>
+      <stop offset="50%" stop-color="#0C0E15"/>
+      <stop offset="100%" stop-color="#050507"/>
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="14%" cy="30%" r="44%">
+      <stop offset="0%" stop-color="#0A84FF" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#0A84FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowGreen" cx="52%" cy="98%" r="44%">
+      <stop offset="0%" stop-color="#30D158" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#30D158" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowPurple" cx="88%" cy="26%" r="44%">
+      <stop offset="0%" stop-color="#BF5AF2" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#BF5AF2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="appleIcon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0A84FF"/>
+      <stop offset="52%" stop-color="#5E5CE6"/>
+      <stop offset="100%" stop-color="#BF5AF2"/>
+    </linearGradient>
+    <linearGradient id="rgbHairline" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0A84FF">
+        <animate attributeName="stop-color" values="#0A84FF;#30D158;#FFD60A;#FF375F;#BF5AF2;#0A84FF" dur="5.5s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#30D158">
+        <animate attributeName="stop-color" values="#30D158;#FFD60A;#FF375F;#BF5AF2;#0A84FF;#30D158" dur="5.5s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="100%" stop-color="#BF5AF2">
+        <animate attributeName="stop-color" values="#BF5AF2;#0A84FF;#30D158;#FFD60A;#FF375F;#BF5AF2" dur="5.5s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+    <linearGradient id="cardEdge" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+    </linearGradient>
+    <clipPath id="bannerClip">
+      <rect width="1200" height="344" rx="28"/>
+    </clipPath>
+    <clipPath id="cardClip">
+      <rect x="44" y="32" width="1112" height="280" rx="28"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#bannerClip)">
+    <rect width="1200" height="344" fill="url(#bgBase)"/>
+    <rect width="1200" height="344" fill="url(#glowBlue)"/>
+    <rect width="1200" height="344" fill="url(#glowPurple)"/>
+    <rect width="1200" height="344" fill="url(#glowGreen)"/>
+
+    <!-- iOS Dark Glass Container -->
+    <rect x="44" y="32" width="1112" height="280" rx="28" fill="#1C1C1E" fill-opacity="0.88" stroke="url(#cardEdge)" stroke-width="1.2"/>
+    <!-- Animated Top Spectrum Bar -->
+    <rect x="78" y="32" width="1044" height="3.2" rx="1.6" fill="url(#rgbHairline)"/>
+
+    <g clip-path="url(#cardClip)">
+      <!-- iOS App Squircle Icon -->
+      <rect x="88" y="106" width="124" height="124" rx="30" fill="url(#appleIcon)"/>
+      <rect x="88" y="106" width="124" height="124" rx="30" fill="none" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.5"/>
+      <rect x="126" y="132" width="48" height="72" rx="11" fill="none" stroke="#FFFFFF" stroke-width="3.5"/>
+      <rect x="143" y="138" width="14" height="3.2" rx="1.6" fill="#FFFFFF" fill-opacity="0.9"/>
+      <polygon points="145,158 145,182 163,170" fill="#FFFFFF"/>
+
+      <!-- Headline & Clean 2-Line Subtitle (Strict Safe Width <= 680px) -->
+      <text x="242" y="128" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-size="50" font-weight="800" letter-spacing="-1">About Phone</text>
+      <text x="244" y="162" fill="#D1D1D6" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="16.2" font-weight="500">All-in-One iOS Drawer Studio for OriginOS 5, 6 &amp; 7 • 4 Languages (EN / VI / 中文 / RU)</text>
+      <text x="244" y="187" fill="#8E8E93" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="15" font-weight="400">Live Preview • 0ms Media • 6/6 Specs • Dual RGB Logo • Vivo Glass Blur • Battery Health 100%</text>
+
+      <!-- Top Right Version Pill -->
+      <rect x="910" y="60" width="208" height="36" rx="18" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="1"/>
+      <circle cx="932" cy="78" r="5" fill="#30D158">
+        <animate attributeName="opacity" values="1;0.38;1" dur="2.1s" repeatCount="indefinite"/>
+      </circle>
+      <text x="1024" y="83" fill="#FFFFFF" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="13" font-weight="700" text-anchor="middle">v3.7.0 • iOS Drawers</text>
+
+      <!-- 6 Feature Pills Balanced inside x=242..1118 -->
+      <g font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="12.2" font-weight="600">
+        <rect x="242" y="218" width="144" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+        <circle cx="260" cy="235" r="4.5" fill="#0A84FF"/>
+        <text x="321" y="239.5" fill="#F2F2F7" text-anchor="middle">OriginOS 5 / 6 / 7</text>
+
+        <rect x="396" y="218" width="134" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+        <circle cx="414" cy="235" r="4.5" fill="#30D158"/>
+        <text x="470" y="239.5" fill="#F2F2F7" text-anchor="middle">Battery 100%</text>
+
+        <rect x="540" y="218" width="144" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+        <circle cx="558" cy="235" r="4.5" fill="#5AC8FA"/>
+        <text x="619" y="239.5" fill="#F2F2F7" text-anchor="middle">Vivo Glass + RGB</text>
+
+        <rect x="694" y="218" width="126" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+        <circle cx="712" cy="235" r="4.5" fill="#FF375F"/>
+        <text x="764" y="239.5" fill="#F2F2F7" text-anchor="middle">Dual RGB Logo</text>
+
+        <rect x="830" y="218" width="120" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+        <circle cx="848" cy="235" r="4.5" fill="#FF9F0A"/>
+        <text x="897" y="239.5" fill="#F2F2F7" text-anchor="middle">6/6 Specs</text>
+
+        <rect x="960" y="218" width="158" height="34" rx="17" fill="#2C2C2E" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="1"/>
+        <circle cx="978" cy="235" r="4.5" fill="#BF5AF2"/>
+        <text x="1046" y="239.5" fill="#F2F2F7" text-anchor="middle">EN • VI • 中文 • RU</text>
+      </g>
+
+      <!-- Subtle bottom tagline -->
+      <text x="244" y="282" fill="#636366" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="500">Scope: com.android.settings  •  com.bbk.account  •  com.iqoo.powersaving  •  Crafted by @huyzxr</text>
+    </g>
+  </g>
+</svg>
