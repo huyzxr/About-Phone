@@ -55,6 +55,7 @@ public class MainActivity extends Activity {
     private static final String LANG_VI = "vi";
     private static final String GITHUB_URL = "https://github.com/huyzxr";
     private static final String SETTINGS_PKG = "com.android.settings";
+    private static final String BBK_ACCOUNT_PKG = "com.bbk.account";
 
     private TextView cardStatusText;
     private TextView bgStatusText;
@@ -75,11 +76,14 @@ public class MainActivity extends Activity {
     private int lastBottomInsetPx = 0;
     private LinearLayout mainScrollContent;
     private TextView stickyNavTitle;
+    private TextView statusDescView;
     private View stickyNavBackdrop;
     private View stickyNavHairline;
     private final SharedPreferences.OnSharedPreferenceChangeListener livePrefListener =
             (prefs, key) -> runOnUiThread(this::syncLiveAboutPreview);
     private AccountCardHook.RgbCardDrawable accPreviewDrawable;
+    private VivoAccountPageHook.BbkPageBgDrawable bbkPreviewDrawable;
+    private TextView bbkHookStatusView;
     private EditText etSpecCpu;
     private EditText etSpecRam;
     private EditText etSpecStorage;
@@ -138,6 +142,11 @@ public class MainActivity extends Activity {
         if (accPreviewDrawable != null && ConfigStore.prefs(this).getBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, false)) {
             accPreviewDrawable.resumeOrStart();
         }
+        if (bbkPreviewDrawable != null && ConfigStore.prefs(this).getBoolean(ConfigStore.KEY_BBK_BG_ENABLED, false)) {
+            bbkPreviewDrawable.resumeOrStart();
+        }
+        refreshModuleStatusDesc();
+        refreshBbkHookStatus();
         syncLiveAboutPreview();
     }
 
@@ -147,6 +156,9 @@ public class MainActivity extends Activity {
         RgbLogoEffect.pauseAll();
         if (accPreviewDrawable != null) {
             accPreviewDrawable.pause();
+        }
+        if (bbkPreviewDrawable != null) {
+            bbkPreviewDrawable.pause();
         }
         if (liveAboutPreview != null) {
             liveAboutPreview.releaseAllMedia();
@@ -317,6 +329,15 @@ public class MainActivity extends Activity {
                 "Each LED layer (Background, Border, Name) runs independently with zero flicker during scroll or multitasking.",
                 "M\u1ed7i l\u1edbp LED (N\u1ec1n, Vi\u1ec1n, T\u00ean) ch\u1ea1y \u0111\u1ed9c l\u1eadp, gi\u1eef nguy\u00ean khi l\u01b0\u1edbt, ra \u0111a nhi\u1ec7m ho\u1eb7c quay l\u1ea1i t\u1eeb T\u00e0i kho\u1ea3n vivo.")));
 
+        // ===== SECTION 4B: VIVO ACCOUNT PAGE BACKGROUND (com.bbk.account) =====
+        content.addView(IosWidgets.createSectionHeader(this, t(
+                "Vivo Account Page",
+                "Trang T\u00e0i kho\u1ea3n vivo")));
+        content.addView(createVivoAccountPageBgCard(sp));
+        content.addView(IosWidgets.createSectionFooter(this, t(
+                "Requires checking \"vivo Account\" (com.bbk.account) in LSPosed Module Scope alongside System Settings.",
+                "L\u01b0u \u00fd: H\u00e3y t\u00edch ch\u1ecdn th\u00eam \"T\u00e0i kho\u1ea3n vivo\" (com.bbk.account) trong ph\u1ea1m vi LSPosed c\u00f9ng v\u1edbi C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng.")));
+
         // ===== SECTION 5: GUIDE & ABOUT =====
         content.addView(IosWidgets.createSectionHeader(this, t(
                 "Guide & About",
@@ -430,6 +451,58 @@ public class MainActivity extends Activity {
 
     // ==================== HERO MODULE STATUS CARD ====================
 
+    private void refreshModuleStatusDesc() {
+        if (this.statusDescView == null) {
+            return;
+        }
+        boolean active = isModuleActive();
+        String os = detectInstalledOriginOs();
+        if (os.isEmpty()) {
+            os = ConfigStore.prefs(this).getString(MediaBridgeProvider.KEY_LAST_HOOK_OS, "");
+        }
+        String subMsg;
+        if (active) {
+            if ("os7".equals(os)) {
+                subMsg = t("LSPosed hooked \u2022 OriginOS 7", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 7");
+            } else if ("os6".equals(os)) {
+                subMsg = t("LSPosed hooked \u2022 OriginOS 6", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 6");
+            } else if ("os5".equals(os)) {
+                subMsg = t("LSPosed hooked \u2022 OriginOS 5", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 5");
+            } else {
+                subMsg = t("LSPosed hooked \u2022 Scope: Settings", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
+            }
+        } else {
+            subMsg = t("Enable in LSPosed for System Settings", "B\u1eadt trong LSPosed cho C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
+        }
+        this.statusDescView.setText(subMsg);
+        this.statusDescView.setTextColor(active ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_IOS_RED);
+    }
+
+    private String detectInstalledOriginOs() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo("com.android.settings", 0);
+            if (pi != null) {
+                if (pi.versionName != null) {
+                    String vn = pi.versionName.trim();
+                    if (vn.startsWith("17.") || vn.equals("17")) return "os7";
+                    if (vn.startsWith("16.") || vn.equals("16")) return "os6";
+                    if (vn.startsWith("15.") || vn.equals("15")) return "os5";
+                }
+                if (pi.applicationInfo != null) {
+                    int tSdk = pi.applicationInfo.targetSdkVersion;
+                    if (tSdk >= 37) return "os7";
+                    if (tSdk == 36) return "os6";
+                    if (tSdk == 35) return "os5";
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (Build.VERSION.SDK_INT >= 37) return "os7";
+        if (Build.VERSION.SDK_INT == 36) return "os6";
+        if (Build.VERSION.SDK_INT == 35) return "os5";
+        return "";
+    }
+
     private LinearLayout createModuleStatusCard(SharedPreferences sp) {
         boolean active = isModuleActive();
         String lastOs = sp.getString(MediaBridgeProvider.KEY_LAST_HOOK_OS, "");
@@ -462,32 +535,19 @@ public class MainActivity extends Activity {
         statusTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         txtCol.addView(statusTitle);
 
-        String subMsg;
-        if (active) {
-            if ("os7".equals(lastOs)) {
-                subMsg = t("LSPosed hooked \u2022 OriginOS 7", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 7");
-            } else if ("os6".equals(lastOs)) {
-                subMsg = t("LSPosed hooked \u2022 OriginOS 6", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 6");
-            } else if ("os5".equals(lastOs)) {
-                subMsg = t("LSPosed hooked \u2022 OriginOS 5", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 OriginOS 5");
-            } else {
-                subMsg = t("LSPosed hooked \u2022 Scope: Settings", "LSPosed ho\u1ea1t \u0111\u1ed9ng \u2022 C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
-            }
-        } else {
-            subMsg = t("Enable in LSPosed for System Settings", "B\u1eadt trong LSPosed cho C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
-        }
         TextView desc = new TextView(this);
-        desc.setText(subMsg);
         desc.setTextColor(active ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_IOS_RED);
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         desc.setPadding(0, dp(2), 0, 0);
+        this.statusDescView = desc;
+        refreshModuleStatusDesc();
         txtCol.addView(desc);
 
         topRow.addView(txtCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         // Version pill on right
         TextView verPill = new TextView(this);
-        verPill.setText("v3.0.0");
+        verPill.setText("v3.2.1");
         verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
         verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -1818,6 +1878,411 @@ public class MainActivity extends Activity {
         return box;
     }
 
+    // ==================== VIVO ACCOUNT PAGE BACKGROUND CARD ====================
+
+    private LinearLayout createVivoAccountPageBgCard(final SharedPreferences sp) {
+        LinearLayout card = IosWidgets.createGroupedCard(this);
+
+        card.addView(IosWidgets.createCardHeaderRow(
+                this,
+                IosWidgets.ICON_WALLPAPER,
+                IosWidgets.COLOR_IOS_TEAL,
+                t("Vivo Account Background", "M\u00e0u n\u1ec1n T\u00e0i kho\u1ea3n vivo"),
+                t("Custom solid color or animated RGB for com.bbk.account",
+                        "Ch\u1ec9nh m\u00e0u \u0111\u01a1n ho\u1eb7c RGB \u0111\u1ed9ng cho trang T\u00e0i kho\u1ea3n vivo")));
+
+        TextView bbkStatus = new TextView(this);
+        bbkStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        bbkStatus.setPadding(dp(16), 0, dp(16), dp(10));
+        this.bbkHookStatusView = bbkStatus;
+        refreshBbkHookStatus();
+        card.addView(bbkStatus);
+
+        card.addView(IosWidgets.createHairline(this, 16));
+
+        final boolean initEnabled = sp.getBoolean(ConfigStore.KEY_BBK_BG_ENABLED, false);
+        final int[] modeState = {sp.getInt(ConfigStore.KEY_BBK_BG_MODE, ConfigStore.BBK_BG_MODE_SOLID)};
+        final int[] colorState = {sp.getInt(ConfigStore.KEY_BBK_BG_COLOR, ConfigStore.DEFAULT_BBK_BG_COLOR)};
+        final int[] rgbStyleState = {sp.getInt(ConfigStore.KEY_BBK_BG_RGB_STYLE, VivoAccountPageHook.STYLE_CYBER)};
+        final int[] rgbSpeedState = {sp.getInt(ConfigStore.KEY_BBK_BG_RGB_SPEED, 4)};
+        final int[] rgbAlphaState = {sp.getInt(ConfigStore.KEY_BBK_BG_RGB_ALPHA, 55)};
+        final int[] cardAlphaState = {sp.getInt(ConfigStore.KEY_BBK_BG_CARD_ALPHA, 55)};
+        final int[] cardBlurState = {sp.getInt(ConfigStore.KEY_BBK_BG_CARD_BLUR, 65)};
+
+        final LinearLayout controls = new LinearLayout(this);
+        controls.setOrientation(LinearLayout.VERTICAL);
+
+        // Live Miniature Preview of the Vivo Account screen
+        LinearLayout previewWrap = new LinearLayout(this);
+        previewWrap.setPadding(dp(16), dp(12), dp(16), dp(12));
+
+        final LinearLayout miniScreen = new LinearLayout(this);
+        miniScreen.setOrientation(LinearLayout.VERTICAL);
+        miniScreen.setPadding(dp(14), dp(12), dp(14), dp(14));
+        miniScreen.setClipToOutline(true);
+        miniScreen.setOutlineProvider(new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(18));
+            }
+        });
+        RgbLogoEffect.disableVivoNightMode(miniScreen);
+
+        // Top nav bar ("<  Tài khoản vivo")
+        TextView miniNav = new TextView(this);
+        miniNav.setText(t("<  vivo Account", "<  T\u00e0i kho\u1ea3n vivo"));
+        miniNav.setTextColor(Color.WHITE);
+        miniNav.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        miniNav.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        miniScreen.addView(miniNav);
+
+        // Center avatar + name
+        LinearLayout profileCol = new LinearLayout(this);
+        profileCol.setOrientation(LinearLayout.VERTICAL);
+        profileCol.setGravity(Gravity.CENTER_HORIZONTAL);
+        profileCol.setPadding(0, dp(10), 0, dp(10));
+
+        TextView miniAvatar = new TextView(this);
+        miniAvatar.setText("H");
+        miniAvatar.setTextColor(Color.WHITE);
+        miniAvatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        miniAvatar.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        miniAvatar.setGravity(Gravity.CENTER);
+        GradientDrawable avBg = new GradientDrawable();
+        avBg.setShape(GradientDrawable.OVAL);
+        avBg.setColor(IosWidgets.COLOR_IOS_BLUE);
+        miniAvatar.setBackground(avBg);
+        profileCol.addView(miniAvatar, new LinearLayout.LayoutParams(dp(42), dp(42)));
+
+        TextView miniName = new TextView(this);
+        miniName.setText("huyzxr");
+        miniName.setTextColor(Color.WHITE);
+        miniName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        miniName.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        miniName.setPadding(0, dp(5), 0, 0);
+        profileCol.addView(miniName);
+
+        TextView miniPhone = new TextView(this);
+        miniPhone.setText("862****19");
+        miniPhone.setTextColor(0x99FFFFFF);
+        miniPhone.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        profileCol.addView(miniPhone);
+        miniScreen.addView(profileCol);
+
+        // Two frosted glass menu cards matching real Vivo Account page
+        final VivoAccountPageHook.FrostedGlassCardDrawable miniCardGlass1 =
+                new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, cardAlphaState[0], cardBlurState[0], 12f);
+        final VivoAccountPageHook.FrostedGlassCardDrawable miniCardGlass2 =
+                new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, cardAlphaState[0], cardBlurState[0], 12f);
+
+        LinearLayout miniCard1 = new LinearLayout(this);
+        miniCard1.setOrientation(LinearLayout.VERTICAL);
+        miniCard1.setPadding(dp(12), dp(8), dp(12), dp(8));
+        miniCard1.setBackground(miniCardGlass1);
+        RgbLogoEffect.disableVivoNightMode(miniCard1);
+        TextView mc1 = new TextView(this);
+        mc1.setText(t("Profile  \u2022  Security & Password  \u2022  Avatar",
+                "H\u1ed3 s\u01a1  \u2022  B\u1ea3o m\u1eadt v\u00e0 m\u1eadt kh\u1ea9u  \u2022  H\u00ecnh \u0111\u1ea1i di\u1ec7n"));
+        mc1.setTextColor(0xE6FFFFFF);
+        mc1.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        miniCard1.addView(mc1);
+        miniScreen.addView(miniCard1, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout miniCard2 = new LinearLayout(this);
+        miniCard2.setOrientation(LinearLayout.VERTICAL);
+        miniCard2.setPadding(dp(12), dp(8), dp(12), dp(8));
+        miniCard2.setBackground(miniCardGlass2);
+        RgbLogoEffect.disableVivoNightMode(miniCard2);
+        TextView mc2 = new TextView(this);
+        mc2.setText(t("vivo Cloud  \u2022  Find  \u2022  Family Sharing",
+                "vivo Cloud  \u2022  T\u00ecm  \u2022  Chia s\u1ebb gia \u0111\u00ecnh"));
+        mc2.setTextColor(0xE6FFFFFF);
+        mc2.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+        miniCard2.addView(mc2);
+        LinearLayout.LayoutParams mc2Lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mc2Lp.topMargin = dp(7);
+        miniScreen.addView(miniCard2, mc2Lp);
+
+        previewWrap.addView(miniScreen, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        final TextView hexBadge = new TextView(this);
+        final Runnable refreshBbkPreview = () -> {
+            if (bbkPreviewDrawable == null) {
+                bbkPreviewDrawable = new VivoAccountPageHook.BbkPageBgDrawable(
+                        modeState[0], colorState[0], rgbStyleState[0], rgbSpeedState[0], rgbAlphaState[0]);
+            } else {
+                bbkPreviewDrawable.updateConfig(
+                        modeState[0], colorState[0], rgbStyleState[0], rgbSpeedState[0], rgbAlphaState[0]);
+            }
+            miniScreen.setBackground(bbkPreviewDrawable);
+            bbkPreviewDrawable.attachGlassFollower(miniCardGlass1);
+            bbkPreviewDrawable.attachGlassFollower(miniCardGlass2);
+            miniCardGlass1.updateConfig(bbkPreviewDrawable, cardAlphaState[0], cardBlurState[0]);
+            miniCardGlass2.updateConfig(bbkPreviewDrawable, cardAlphaState[0], cardBlurState[0]);
+            if (sp.getBoolean(ConfigStore.KEY_BBK_BG_ENABLED, false)) {
+                bbkPreviewDrawable.resumeOrStart();
+            } else {
+                bbkPreviewDrawable.pause();
+            }
+            hexBadge.setText(String.format(Locale.US, "#%06X", colorState[0] & 0x00FFFFFF));
+            GradientDrawable hbBg = new GradientDrawable();
+            hbBg.setCornerRadius(dp(8));
+            hbBg.setColor(0xFF000000 | (colorState[0] & 0x00FFFFFF));
+            hbBg.setStroke(dp(1), 0x44FFFFFF);
+            hexBadge.setBackground(hbBg);
+        };
+
+        card.addView(createIosSwitchRow(
+                t("Enable Vivo Account background", "B\u1eadt m\u00e0u n\u1ec1n T\u00e0i kho\u1ea3n vivo"),
+                initEnabled,
+                checked -> {
+                    sp.edit().putBoolean(ConfigStore.KEY_BBK_BG_ENABLED, checked).apply();
+                    controls.setVisibility(checked ? View.VISIBLE : View.GONE);
+                    if (checked) {
+                        miniScreen.post(refreshBbkPreview);
+                    } else if (bbkPreviewDrawable != null) {
+                        bbkPreviewDrawable.pause();
+                    }
+                }));
+
+        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(previewWrap);
+
+        // Mode Segmented Control: Solid Color | Animated RGB
+        final LinearLayout solidPanel = new LinearLayout(this);
+        solidPanel.setOrientation(LinearLayout.VERTICAL);
+        final LinearLayout rgbPanel = new LinearLayout(this);
+        rgbPanel.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout modeSegWrap = new LinearLayout(this);
+        modeSegWrap.setPadding(dp(16), dp(2), dp(16), dp(10));
+        IosWidgets.IosSegmentedControl modeSeg = new IosWidgets.IosSegmentedControl(
+                this,
+                new String[]{
+                        t("Solid Color", "M\u00e0u \u0111\u01a1n"),
+                        t("Animated RGB", "RGB \u0110\u1ed9ng")
+                },
+                modeState[0],
+                idx -> {
+                    modeState[0] = idx;
+                    sp.edit().putInt(ConfigStore.KEY_BBK_BG_MODE, idx).apply();
+                    solidPanel.setVisibility(idx == ConfigStore.BBK_BG_MODE_SOLID ? View.VISIBLE : View.GONE);
+                    rgbPanel.setVisibility(idx == ConfigStore.BBK_BG_MODE_RGB ? View.VISIBLE : View.GONE);
+                    refreshBbkPreview.run();
+                });
+        modeSegWrap.addView(modeSeg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        controls.addView(modeSegWrap);
+
+        // ===== SOLID COLOR PANEL =====
+        final int[] presets = {
+                0xFF131B36, 0xFF1E1B4B, 0xFF3B0764, 0xFF4C0519, 0xFF064E3B,
+                0xFF0C4A6E, 0xFF451A03, 0xFF831843, 0xFF1E293B, 0xFF09090B
+        };
+        final View[] swatchViews = new View[presets.length];
+        final IosWidgets.IosSlider[] rgbSliders = new IosWidgets.IosSlider[3];
+        final TextView[] rgbValLabels = new TextView[3];
+
+        final Runnable updateSwatchRings = () -> {
+            for (int i = 0; i < presets.length; i++) {
+                if (swatchViews[i] == null) continue;
+                boolean sel = ((colorState[0] & 0x00FFFFFF) == (presets[i] & 0x00FFFFFF));
+                GradientDrawable gd = new GradientDrawable();
+                gd.setShape(GradientDrawable.OVAL);
+                gd.setColor(presets[i]);
+                gd.setStroke(dp(sel ? 3 : 1), sel ? Color.WHITE : 0x38FFFFFF);
+                swatchViews[i].setBackground(gd);
+            }
+        };
+
+        // Header row with live HEX badge
+        LinearLayout hexRow = new LinearLayout(this);
+        hexRow.setOrientation(LinearLayout.HORIZONTAL);
+        hexRow.setGravity(Gravity.CENTER_VERTICAL);
+        hexRow.setPadding(dp(16), dp(4), dp(16), dp(8));
+
+        TextView hexLbl = new TextView(this);
+        hexLbl.setText(t("Color Presets & Custom RGB", "M\u00e0u m\u1eabu & T\u00f9y ch\u1ec9nh RGB"));
+        hexLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        hexLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        hexRow.addView(hexLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        hexBadge.setTextColor(Color.WHITE);
+        hexBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        hexBadge.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        hexBadge.setPadding(dp(10), dp(4), dp(10), dp(4));
+        hexRow.addView(hexBadge);
+        solidPanel.addView(hexRow);
+
+        // 2 rows of 5 circular color preset swatches
+        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+            LinearLayout swRow = new LinearLayout(this);
+            swRow.setOrientation(LinearLayout.HORIZONTAL);
+            swRow.setGravity(Gravity.CENTER);
+            swRow.setPadding(dp(14), dp(4), dp(14), dp(6));
+            for (int colIdx = 0; colIdx < 5; colIdx++) {
+                final int idx = rowIdx * 5 + colIdx;
+                final int pColor = presets[idx];
+                FrameLayout cell = new FrameLayout(this);
+                View dot = new View(this);
+                FrameLayout.LayoutParams dLp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER);
+                cell.addView(dot, dLp);
+                swatchViews[idx] = dot;
+                cell.setOnClickListener(v -> {
+                    colorState[0] = pColor;
+                    sp.edit().putInt(ConfigStore.KEY_BBK_BG_COLOR, pColor).apply();
+                    int r = Color.red(pColor);
+                    int g = Color.green(pColor);
+                    int b = Color.blue(pColor);
+                    if (rgbSliders[0] != null) rgbSliders[0].setValue(r);
+                    if (rgbSliders[1] != null) rgbSliders[1].setValue(g);
+                    if (rgbSliders[2] != null) rgbSliders[2].setValue(b);
+                    if (rgbValLabels[0] != null) rgbValLabels[0].setText(String.valueOf(r));
+                    if (rgbValLabels[1] != null) rgbValLabels[1].setText(String.valueOf(g));
+                    if (rgbValLabels[2] != null) rgbValLabels[2].setText(String.valueOf(b));
+                    updateSwatchRings.run();
+                    refreshBbkPreview.run();
+                });
+                swRow.addView(cell, new LinearLayout.LayoutParams(0, dp(42), 1f));
+            }
+            solidPanel.addView(swRow);
+        }
+        updateSwatchRings.run();
+
+        // Custom R, G, B sliders (0..255)
+        String[] chNames = {t("Red (R)", "\u0110\u1ecf (R)"), t("Green (G)", "Xanh l\u00e1 (G)"), t("Blue (B)", "Xanh d\u01b0\u01a1ng (B)")};
+        int[] chAccents = {IosWidgets.COLOR_IOS_RED, IosWidgets.COLOR_IOS_GREEN, IosWidgets.COLOR_IOS_BLUE};
+        int[] initCh = {Color.red(colorState[0]), Color.green(colorState[0]), Color.blue(colorState[0])};
+        for (int ch = 0; ch < 3; ch++) {
+            final int channel = ch;
+            LinearLayout sWrap = new LinearLayout(this);
+            sWrap.setOrientation(LinearLayout.VERTICAL);
+            sWrap.setPadding(dp(16), dp(6), dp(16), dp(4));
+
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            TextView lbl = new TextView(this);
+            lbl.setText(chNames[ch]);
+            lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+            lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            top.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView valTv = new TextView(this);
+            valTv.setText(String.valueOf(initCh[ch]));
+            valTv.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+            valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            rgbValLabels[ch] = valTv;
+            top.addView(valTv);
+            sWrap.addView(top);
+
+            IosWidgets.IosSlider slider = new IosWidgets.IosSlider(this);
+            slider.setAccentColor(chAccents[ch]);
+            slider.setRange(0, 255);
+            slider.setValue(initCh[ch]);
+            slider.setOnValueChangeListener((v, fromUser) -> {
+                if (!fromUser) return;
+                valTv.setText(String.valueOf(v));
+                int r = (channel == 0) ? v : Color.red(colorState[0]);
+                int g = (channel == 1) ? v : Color.green(colorState[0]);
+                int b = (channel == 2) ? v : Color.blue(colorState[0]);
+                colorState[0] = Color.rgb(r, g, b);
+                sp.edit().putInt(ConfigStore.KEY_BBK_BG_COLOR, colorState[0]).apply();
+                updateSwatchRings.run();
+                refreshBbkPreview.run();
+            });
+            rgbSliders[ch] = slider;
+            sWrap.addView(slider, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            solidPanel.addView(sWrap);
+        }
+
+        // ===== ANIMATED RGB PANEL =====
+        LinearLayout palSegWrap = new LinearLayout(this);
+        palSegWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
+        IosWidgets.IosSegmentedControl palSeg = new IosWidgets.IosSegmentedControl(
+                this,
+                new String[]{
+                        t("Rainbow", "C\u1ea7u v\u1ed3ng"),
+                        t("Cyber", "Neon"),
+                        t("Fire", "L\u1eeda"),
+                        t("Aurora", "C\u1ef1c quang")
+                },
+                rgbStyleState[0],
+                idx -> {
+                    rgbStyleState[0] = idx;
+                    sp.edit().putInt(ConfigStore.KEY_BBK_BG_RGB_STYLE, idx).apply();
+                    refreshBbkPreview.run();
+                });
+        palSegWrap.addView(palSeg, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        rgbPanel.addView(palSegWrap);
+
+        rgbPanel.addView(createIosSliderRow(
+                t("RGB Wave Speed", "T\u1ed1c \u0111\u1ed9 ch\u1ea1y RGB"), "x",
+                rgbSpeedState[0], 1, 10, IosWidgets.COLOR_IOS_PURPLE,
+                val -> {
+                    rgbSpeedState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_BBK_BG_RGB_SPEED, val).apply();
+                    refreshBbkPreview.run();
+                }));
+
+        rgbPanel.addView(createIosSliderRow(
+                t("Background Color Intensity", "\u0110\u1ed9 \u0111\u1eadm m\u00e0u n\u1ec1n"), "%",
+                rgbAlphaState[0], 15, 100, IosWidgets.COLOR_IOS_TEAL,
+                val -> {
+                    rgbAlphaState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_BBK_BG_RGB_ALPHA, val).apply();
+                    refreshBbkPreview.run();
+                }));
+
+        solidPanel.setVisibility(modeState[0] == ConfigStore.BBK_BG_MODE_SOLID ? View.VISIBLE : View.GONE);
+        rgbPanel.setVisibility(modeState[0] == ConfigStore.BBK_BG_MODE_RGB ? View.VISIBLE : View.GONE);
+        controls.addView(solidPanel);
+        controls.addView(rgbPanel);
+
+        // Shared Menu Card Glass Blur + Opacity sliders
+        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(createIosSliderRow(
+                t("Menu Card Glass Blur", "L\u00e0m m\u1edd k\u00ednh b\u1ea3ng menu (Blur)"), "%",
+                cardBlurState[0], 0, 100, IosWidgets.COLOR_IOS_TEAL,
+                val -> {
+                    cardBlurState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_BBK_BG_CARD_BLUR, val).apply();
+                    refreshBbkPreview.run();
+                }));
+        controls.addView(createIosSliderRow(
+                t("Menu Card Opacity", "\u0110\u1ed9 \u0111\u1eadm n\u1ec1n b\u1ea3ng menu"), "%",
+                cardAlphaState[0], 15, 100, IosWidgets.COLOR_IOS_BLUE,
+                val -> {
+                    cardAlphaState[0] = val;
+                    sp.edit().putInt(ConfigStore.KEY_BBK_BG_CARD_ALPHA, val).apply();
+                    refreshBbkPreview.run();
+                }));
+
+        // Quick Force Stop Vivo Account button
+        LinearLayout bbkBtnRow = new LinearLayout(this);
+        bbkBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        bbkBtnRow.setPadding(dp(16), dp(8), dp(16), dp(14));
+        TextView stopBbkBtn = IosWidgets.createIosButton(
+                this,
+                t("Force Stop vivo Account", "Bu\u1ed9c d\u1eebng T\u00e0i kho\u1ea3n vivo"),
+                IosWidgets.COLOR_IOS_BLUE,
+                Color.WHITE,
+                v -> forceStopVivoAccount());
+        bbkBtnRow.addView(stopBbkBtn, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        controls.addView(bbkBtnRow);
+
+        controls.setVisibility(initEnabled ? View.VISIBLE : View.GONE);
+        card.addView(controls);
+        miniScreen.post(refreshBbkPreview);
+
+        return card;
+    }
+
     // ==================== GUIDE & ABOUT CARD ====================
 
     private LinearLayout createGuideAndAboutCard() {
@@ -1846,7 +2311,7 @@ public class MainActivity extends Activity {
         card.addView(steps);
 
         card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.0.0 (OS5, OS6 & OS7)"));
+        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.2.1 (OS5, OS6 & OS7)"));
 
         card.addView(IosWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
@@ -2178,7 +2643,9 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             boolean success = false;
             try {
-                Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "am force-stop " + SETTINGS_PKG});
+                Process p = Runtime.getRuntime().exec(new String[]{
+                        "su", "-c", "am force-stop " + SETTINGS_PKG + "; am force-stop " + BBK_ACCOUNT_PKG
+                });
                 int code = p.waitFor();
                 success = (code == 0);
             } catch (Throwable ignored) {
@@ -2198,6 +2665,52 @@ public class MainActivity extends Activity {
                                     "Ch\u01b0a c\u00f3 quy\u1ec1n Root \u2014 \u0111ang m\u1edf Th\u00f4ng tin C\u00e0i \u0111\u1eb7t \u0111\u1ec3 b\u1ea1n bu\u1ed9c d\u1eebng th\u1ee7 c\u00f4ng."),
                             Toast.LENGTH_LONG).show();
                     openSettingsAppInfo();
+                }
+            });
+        }).start();
+    }
+
+    private void refreshBbkHookStatus() {
+        if (this.bbkHookStatusView == null) return;
+        long ts = ConfigStore.prefs(this).getLong(MediaBridgeProvider.KEY_LAST_BBK_HOOK_TS, 0L);
+        if (ts > 0L) {
+            this.bbkHookStatusView.setText(t(
+                    "\u2713 Connected to vivo Account (com.bbk.account)",
+                    "\u2713 \u0110\u00e3 k\u1ebft n\u1ed1i T\u00e0i kho\u1ea3n vivo (com.bbk.account)"));
+            this.bbkHookStatusView.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+        } else {
+            this.bbkHookStatusView.setText(t(
+                    "\u26A0 Not hooked yet \u2014 enable \"vivo Account\" (com.bbk.account) in LSPosed",
+                    "\u26A0 Ch\u01b0a nh\u1eadn hook \u2014 h\u00e3y t\u00edch \"T\u00e0i kho\u1ea3n vivo\" trong LSPosed r\u1ed3i m\u1edf l\u1ea1i"));
+            this.bbkHookStatusView.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+        }
+    }
+
+    private void forceStopVivoAccount() {
+        new Thread(() -> {
+            boolean success = false;
+            try {
+                Process p = Runtime.getRuntime().exec(new String[]{"su", "-c", "am force-stop " + BBK_ACCOUNT_PKG});
+                int code = p.waitFor();
+                success = (code == 0);
+            } catch (Throwable ignored) {
+            }
+            final boolean ok = success;
+            runOnUiThread(() -> {
+                if (ok) {
+                    Toast.makeText(
+                            this,
+                            t("vivo Account force stopped! Reopen Settings \u2192 vivo Account.",
+                                    "\u0110\u00e3 bu\u1ed9c d\u1eebng T\u00e0i kho\u1ea3n vivo! H\u00e3y m\u1edf l\u1ea1i C\u00e0i \u0111\u1eb7t \u2192 T\u00e0i kho\u1ea3n vivo."),
+                            Toast.LENGTH_LONG).show();
+                } else {
+                    try {
+                        Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        intent.setData(Uri.parse("package:" + BBK_ACCOUNT_PKG));
+                        startActivity(intent);
+                    } catch (Throwable e) {
+                        Toast.makeText(this, t("Cannot open vivo Account info", "Kh\u00f4ng th\u1ec3 m\u1edf th\u00f4ng tin T\u00e0i kho\u1ea3n vivo"), Toast.LENGTH_SHORT).show();
+                    }
                 }
             });
         }).start();

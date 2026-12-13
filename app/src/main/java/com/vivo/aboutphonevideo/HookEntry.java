@@ -8,8 +8,6 @@ import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.XposedHelpers;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 
-import java.lang.reflect.Method;
-
 /**
  * Unified Xposed entry router:
  * 1. Self-hook for com.vivo.aboutphonevideo -> marks module active in MainActivity.
@@ -18,6 +16,8 @@ import java.lang.reflect.Method;
 public class HookEntry implements IXposedHookLoadPackage {
     private static final String SELF_PKG = "com.vivo.aboutphonevideo";
     private static final String SETTINGS_PKG = "com.android.settings";
+    private static final String BBK_ACCOUNT_PKG = "com.bbk.account";
+    private static final String VIVO_ACCOUNT_PKG = "com.vivo.account";
     private static final String OS6_OS7_FRAGMENT = "com.vivo.settings.aboutphone.deviceinfo.VivoAboutPhoneFragment";
     private static final String OS5_FRAGMENT_15 = "com.vivo.settings.deviceinfo.devicetheme.rom14.ThemeDeviceFragmentRom15";
     private static final String OS5_FRAGMENT_13 = "com.vivo.settings.deviceinfo.devicetheme.rom13.ThemeDeviceFragmentRom13";
@@ -28,12 +28,16 @@ public class HookEntry implements IXposedHookLoadPackage {
             hookSelfStatus(lpparam.classLoader);
             return;
         }
+        if (BBK_ACCOUNT_PKG.equals(lpparam.packageName) || VIVO_ACCOUNT_PKG.equals(lpparam.packageName)) {
+            VivoAccountPageHook.init(lpparam.classLoader);
+            return;
+        }
         if (!SETTINGS_PKG.equals(lpparam.packageName)) {
             return;
         }
         AccountCardHook.init(lpparam.classLoader);
         if (XposedHelpers.findClassIfExists(OS6_OS7_FRAGMENT, lpparam.classLoader) != null) {
-            if (isOriginOs7(lpparam.classLoader)) {
+            if (isOriginOs7(lpparam)) {
                 new Os7Hook().init(lpparam);
             } else {
                 new Os6Hook().init(lpparam);
@@ -47,71 +51,23 @@ public class HookEntry implements IXposedHookLoadPackage {
     }
 
     /**
-     * Distinguishes OriginOS 7 (Settings 17.0 / ROM 17.0) from OriginOS 6 (Settings 16.0 / ROM 16.0)
-     * before any Context exists, using verified OS7-only R$drawable / R$id symbols + ROM version fallback.
+     * Strictly distinguishes OriginOS 7 (Settings 17.0 / Android 17 / targetSdk 37)
+     * from OriginOS 6 (Settings 16.0 / Android 16 / targetSdk 36).
+     *
+     * Note: OriginOS 6 updates can share VivoAboutPhoneFragment, about_phone_origin_os_img,
+     * and backported OriginUI *_rom17_0 resources, so we ONLY switch to Os7Hook on real SDK 37+.
      */
-    private boolean isOriginOs7(ClassLoader classLoader) {
-        String[] rDrawableClasses = {
-                "com.vivo.settings.R$drawable",
-                "com.android.settings.R$drawable"
-        };
-        for (String clsName : rDrawableClasses) {
-            Class<?> cls = XposedHelpers.findClassIfExists(clsName, classLoader);
-            if (cls != null) {
-                if (hasField(cls, "about_phone_origin_os_img")
-                        || hasField(cls, "about_phone_origin_os_img_bg")) {
+    private boolean isOriginOs7(XC_LoadPackage.LoadPackageParam lpparam) {
+        try {
+            Object ai = lpparam.getClass().getField("appInfo").get(lpparam);
+            if (ai instanceof android.content.pm.ApplicationInfo) {
+                if (((android.content.pm.ApplicationInfo) ai).targetSdkVersion >= 37) {
                     return true;
                 }
             }
-        }
-        String[] rIdClasses = {
-                "com.vivo.settings.R$id",
-                "com.android.settings.R$id"
-        };
-        for (String clsName : rIdClasses) {
-            Class<?> cls = XposedHelpers.findClassIfExists(clsName, classLoader);
-            if (cls != null && hasField(cls, "origin_logo_image_bg")) {
-                return true;
-            }
-        }
-        if (Build.VERSION.SDK_INT >= 37) {
-            return true;
-        }
-        return parseRomVersionMajor() >= 17;
-    }
-
-    private boolean hasField(Class<?> cls, String fieldName) {
-        try {
-            cls.getField(fieldName);
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    private int parseRomVersionMajor() {
-        try {
-            Class<?> sp = Class.forName("android.os.SystemProperties");
-            Method get = sp.getMethod("get", String.class, String.class);
-            String[] keys = {"ro.vivo.os.version", "ro.vivo.rom.version", "ro.vivo.os.build.display.id"};
-            for (String key : keys) {
-                Object val = get.invoke(null, key, "");
-                if (val instanceof String) {
-                    String s = ((String) val).trim();
-                    int dot = s.indexOf('.');
-                    String head = (dot > 0) ? s.substring(0, dot) : s;
-                    String digits = head.replaceAll("[^0-9]", "");
-                    if (!digits.isEmpty()) {
-                        int num = Integer.parseInt(digits);
-                        if (num >= 10 && num <= 30) {
-                            return num;
-                        }
-                    }
-                }
-            }
         } catch (Throwable ignored) {
         }
-        return 0;
+        return Build.VERSION.SDK_INT >= 37;
     }
 
     private void hookSelfStatus(ClassLoader classLoader) {

@@ -60,6 +60,18 @@ public class Os6Hook {
     public void init(XC_LoadPackage.LoadPackageParam lpparam) {
         XposedBridge.log("[AboutPhoneVideo] OriginOS 6 mode active in com.android.settings");
         DeviceSpecsHook.initTextHook();
+        try {
+            XposedBridge.hookAllMethods(Activity.class, "onCreate", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (!prewarmed && param.thisObject instanceof Activity) {
+                        prewarmed = true;
+                        ConfigCache.prewarmAsync((Activity) param.thisObject, "os6");
+                    }
+                }
+            });
+        } catch (Throwable ignored) {
+        }
         hookDrawableLoadingAndViews();
         hookAboutPhoneFragment(lpparam.classLoader);
     }

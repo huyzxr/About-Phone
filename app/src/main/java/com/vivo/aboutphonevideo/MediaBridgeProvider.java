@@ -15,6 +15,7 @@ public class MediaBridgeProvider extends ContentProvider {
     public static final String AUTHORITY = "com.vivo.aboutphonevideo.provider";
     public static final String METHOD_GET_CONFIG = "getConfig";
     public static final String KEY_LAST_HOOK_OS = "last_hook_os";
+    public static final String KEY_LAST_BBK_HOOK_TS = "last_bbk_hook_ts";
     public static final Uri URI_CONFIG = Uri.parse("content://com.vivo.aboutphonevideo.provider");
     public static final Uri URI_CARD_VIDEO = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_video");
     public static final Uri URI_CARD_IMAGE = Uri.parse("content://com.vivo.aboutphonevideo.provider/card_image");
@@ -39,6 +40,11 @@ public class MediaBridgeProvider extends ContentProvider {
         if ("os5".equals(arg) || "os6".equals(arg) || "os7".equals(arg)) {
             try {
                 ConfigStore.prefs(ctx).edit().putString(KEY_LAST_HOOK_OS, arg).apply();
+            } catch (Throwable ignored) {
+            }
+        } else if ("bbk".equals(arg)) {
+            try {
+                ConfigStore.prefs(ctx).edit().putLong(KEY_LAST_BBK_HOOK_TS, System.currentTimeMillis()).apply();
             } catch (Throwable ignored) {
             }
         }

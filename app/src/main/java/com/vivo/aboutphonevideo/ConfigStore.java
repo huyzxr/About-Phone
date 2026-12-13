@@ -89,6 +89,19 @@ public final class ConfigStore {
     public static final String KEY_ACC_NAME_SPEED = "acc_name_speed";
     public static final String KEY_ACC_NAME_GLOW = "acc_name_glow";
 
+    public static final String KEY_BBK_BG_ENABLED = "bbk_bg_enabled";
+    public static final String KEY_BBK_BG_MODE = "bbk_bg_mode"; // 0 = Solid Color, 1 = Animated RGB
+    public static final String KEY_BBK_BG_COLOR = "bbk_bg_color";
+    public static final String KEY_BBK_BG_RGB_STYLE = "bbk_bg_rgb_style";
+    public static final String KEY_BBK_BG_RGB_SPEED = "bbk_bg_rgb_speed";
+    public static final String KEY_BBK_BG_RGB_ALPHA = "bbk_bg_rgb_alpha";
+    public static final String KEY_BBK_BG_CARD_ALPHA = "bbk_bg_card_alpha";
+    public static final String KEY_BBK_BG_CARD_BLUR = "bbk_bg_card_blur";
+
+    public static final int BBK_BG_MODE_SOLID = 0;
+    public static final int BBK_BG_MODE_RGB = 1;
+    public static final int DEFAULT_BBK_BG_COLOR = 0xFF131B36;
+
     private ConfigStore() {}
 
     public static SharedPreferences prefs(Context context) {
@@ -293,6 +306,15 @@ public final class ConfigStore {
         b.putInt(KEY_ACC_NAME_STYLE, sp.getInt(KEY_ACC_NAME_STYLE, 0));
         b.putInt(KEY_ACC_NAME_SPEED, sp.getInt(KEY_ACC_NAME_SPEED, 5));
         b.putInt(KEY_ACC_NAME_GLOW, sp.getInt(KEY_ACC_NAME_GLOW, 65));
+
+        b.putBoolean(KEY_BBK_BG_ENABLED, sp.getBoolean(KEY_BBK_BG_ENABLED, false));
+        b.putInt(KEY_BBK_BG_MODE, sp.getInt(KEY_BBK_BG_MODE, BBK_BG_MODE_SOLID));
+        b.putInt(KEY_BBK_BG_COLOR, sp.getInt(KEY_BBK_BG_COLOR, DEFAULT_BBK_BG_COLOR));
+        b.putInt(KEY_BBK_BG_RGB_STYLE, sp.getInt(KEY_BBK_BG_RGB_STYLE, 1));
+        b.putInt(KEY_BBK_BG_RGB_SPEED, sp.getInt(KEY_BBK_BG_RGB_SPEED, 4));
+        b.putInt(KEY_BBK_BG_RGB_ALPHA, sp.getInt(KEY_BBK_BG_RGB_ALPHA, 55));
+        b.putInt(KEY_BBK_BG_CARD_ALPHA, sp.getInt(KEY_BBK_BG_CARD_ALPHA, 55));
+        b.putInt(KEY_BBK_BG_CARD_BLUR, sp.getInt(KEY_BBK_BG_CARD_BLUR, 65));
 
         return b;
     }
