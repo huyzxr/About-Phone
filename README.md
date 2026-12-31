@@ -16,12 +16,12 @@
 </p>
 
 <p align="center">
-  An all-in-one, <b>iOS 18 / 26 Dark Mode LSPosed Studio</b> for <b>OriginOS 5, OriginOS 6 &amp; OriginOS 7</b> (Vivo / iQOO) — organized into <b>8 clean collapsible iOS Drawers</b> in <b>4 Languages (English • Tiếng Việt • 中文 • Русский)</b>. Transform your <b>Settings</b>, <b>About Phone</b>, <b>Vivo Account</b> &amp; <b>Battery Health</b>: <b>0ms Looping Videos &amp; Photos</b> with <b>iOS Photos Crop &amp; Rotate</b>, <b>Real-Time Live Preview</b>, <b>6/6 Custom Phone Specs</b>, <b>Dual-Channel RGB / Dual-PNG Logo LED</b>, <b>3-Layer Account Card RGB</b>, <b>Vivo Account Frosted Glass + RGB Name &amp; Borders</b>, and <b>Fake Maximum Battery Capacity (50%–100%)</b>!
+  An all-in-one, <b>ColorOS 17 (COUI 17) LSPosed Studio</b> for <b>OriginOS 5, OriginOS 6 &amp; OriginOS 7</b> (Vivo / iQOO) — featuring <b>8 COUI Accent Colors + Light/Dark OLED themes</b>, <b>In-App GitHub Auto-Updater (direct APK download &amp; install)</b>, <b>8 clean collapsible COUI G2 Squircle Drawers</b> in <b>4 Languages (English • Tiếng Việt • 中文 • Русский)</b>, <b>0ms Looping Videos &amp; Photos</b> with <b>Crop &amp; Rotate</b>, <b>Real-Time Live Preview</b>, <b>6/6 Custom Phone Specs</b>, <b>Dual-Channel RGB / Dual-PNG Logo LED</b>, <b>3-Layer Account Card RGB</b>, <b>Vivo Account Frosted Glass + RGB Name &amp; Borders</b>, and <b>Fake Maximum Battery Capacity (50%–100%)</b>!
 </p>
 
 <p align="center">
-  <a href="https://github.com/huyzxr/About-Phone/releases/download/v3.7.0/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk">
-    <img src="https://img.shields.io/badge/⬇_Download_APK-v3.7.0_(OS5_•_OS6_•_OS7)-0A84FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v3.7.0" />
+  <a href="https://github.com/huyzxr/About-Phone/releases/download/v3.8.0/AboutPhone_v3.8.0_OS5_OS6_OS7_huyzxr.apk">
+    <img src="https://img.shields.io/badge/⬇_Download_APK-v3.8.0_(OS5_•_OS6_•_OS7)-0080FF?style=for-the-badge&logo=android&logoColor=white" alt="Download APK v3.8.0" />
   </a>
   &nbsp;
   <a href="https://huyzxr.github.io/About-Phone/">
@@ -48,10 +48,10 @@
 ---
 
 > [!TIP]
-> **What's New in `v3.7.0` — Collapsible iOS Drawers UI + Fake Maximum Battery Capacity (`com.iqoo.powersaving`) + 4 Languages:**
-> - **📂 8 Organized Collapsible iOS Drawers:** Zero endless scrolling! Every feature now lives inside a crisp tappable drawer with colorful iOS squircle icon, live **`ON` / `100%`** status pill, rotating chevron, and smart auto-collapse so only the section you're editing stays open.
-> - **🔋 Fake Maximum Battery Capacity (`50%–100%`):** Spoof *Battery Health &amp; Charging* (`com.iqoo.powersaving`) via a 3-layer obfuscation-proof hook (`BatteryCapacityCalculator` + dynamic Fragment hook + sysfs SOH interception). Values **`>= 80%`** automatically clear the *"Low battery capacity — visit service center"* warning!
-> - **🌐 4 Full Languages:** Instant switching between **English**, **Tiếng Việt**, **中文 (简体)**, and **Русский** (208/208 UI strings).
+> **What's New in `v3.8.0` — Complete ColorOS 17 (COUI 17) UI Redesign + In-App GitHub Auto-Updater + Permanent Release Key:**
+> - **🎨 Complete COUI 17 (ColorOS 17) UI Redesign:** Rebuilt the entire app (`CouiSquircle`, `CouiWidgets`, `MainActivity`, `MediaEditorDialog`) with authentic Lamé G2 Squircle geometry (`w=2.5 / 3.0`), Oplus Soft Capsule switches/sliders/buttons (`w=1.0`), **Light (`#F0F1F2` / `#FFFFFF`) &amp; OLED Dark (`#000000` / `#1A1A1A`)** modes, and **8 Official COUI 17 Accent Color Families** (*COUI Blue, Azure, Green, Mint, Orange, Coral Red, Amber, Violet*) switchable in 1 tap!
+> - **🚀 In-App GitHub Update Notification + Direct APK Download &amp; Install:** Automatically checks GitHub Releases on launch, pops a COUI 17 update banner &amp; changelog dialog, downloads the new `.apk` directly inside the app with a live COUI progress bar, verifies the APK, and launches Android's installer directly — no external browser needed!
+> - **🔑 Permanent Release Signing Key (One-Time Reinstall):** Starting with `v3.8.0`, APKs are signed with a permanent release keystore (`CN=AboutPhone, O=huyzxr, C=VN`). **Users upgrading from `v3.7.0` or earlier must uninstall the old version once before installing `v3.8.0`** (and re-enable the module &amp; scope in LSPosed). All future updates from `v3.8.0+` will install directly in-place via the in-app updater!
 
 ---
 
@@ -74,11 +74,11 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>🍎 Collapsible iOS Drawers + Real-Time Live Preview</h3>
+      <h3>🎨 COUI 17 (ColorOS 17) Studio + In-App GitHub Updater</h3>
       <ul>
-        <li><b>8 Organized iOS Drawers (<code>v3.7.0</code>):</b> Tap any section to smoothly expand it while auto-collapsing the previous one — with live <code>ON</code> / <code>100%</code> status pills and <b>4 Languages</b> (<i>English • Tiếng Việt • 中文 • Русский</i>).</li>
-        <li><b>Real-Time About Phone Simulator (<code>AboutPhoneLivePreview</code>):</b> Mirrors the exact OriginOS About Phone screen inside the app — Banner/BG media, Corner Radius, Dark Scrim, Dual-RGB/PNG Logo &amp; 6/6 Specs update live!</li>
-        <li><b>Pin Top &amp; 1:1 Fullscreen:</b> Dock the live preview at the top while tapping between drawers, or open edge-to-edge fullscreen before applying.</li>
+        <li><b>Complete COUI 17 Redesign (<code>v3.8.0</code>):</b> Authentic Lamé G2 Squircle cards, Oplus Soft Capsule switches/sliders/pills, Light &amp; OLED Dark themes, <b>8 Official COUI 17 Accent Colors</b>, and <b>8 Collapsible Drawers</b> in <b>4 Languages</b> (<i>English • Tiếng Việt • 中文 • Русский</i>).</li>
+        <li><b>Direct In-App GitHub Updater:</b> Automatically detects new GitHub Releases, displays changelog &amp; size, downloads the APK inside the app with live progress, and launches the installer directly.</li>
+        <li><b>Real-Time About Phone Simulator (<code>AboutPhoneLivePreview</code>):</b> Mirrors the exact OriginOS About Phone screen inside the app with <b>Pin Top</b> &amp; <b>1:1 Fullscreen</b>!</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -195,7 +195,10 @@ flowchart LR
 > [!IMPORTANT]
 > **Requirements:** A rooted Vivo / iQOO device running **OriginOS 5**, **OriginOS 6**, or **OriginOS 7** with **LSPosed** installed.
 
-1. **Download** [`AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.7.0/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk)) and install.
+> [!WARNING]
+> **Upgrading from `v3.7.0` or earlier?** `v3.8.0` migrates to a permanent release signing key (`CN=AboutPhone, O=huyzxr, C=VN`). Please **uninstall `v3.7.0` (or older) once** before installing `v3.8.0`, then re-enable the module &amp; scope in LSPosed. All future updates (`v3.8.0+`) update seamlessly right inside the app!
+
+1. **Download** [`AboutPhone_v3.8.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.8.0/AboutPhone_v3.8.0_OS5_OS6_OS7_huyzxr.apk) (or grab it from [`release/`](release/AboutPhone_v3.8.0_OS5_OS6_OS7_huyzxr.apk)) and install.
 2. Open **LSPosed Manager** → **Modules** → enable **About Phone**.
 3. Check **System Settings** (`com.android.settings`), **vivo Account** (`com.bbk.account`), and **Battery / Power Saving** (`com.iqoo.powersaving`) in the module scope (all 3 are automatically recommended!).
 4. Open **About Phone**, pick your language (`English | Tiếng Việt | 中文 | Русский`), confirm **`Module Active`**, and tap any of the **8 collapsible drawers**:
@@ -223,8 +226,9 @@ flowchart LR
 ## 📜 Changelog &amp; FAQ
 
 <details>
-<summary><b>📋 Full Version History (v1.0.0 → v3.7.0)</b></summary>
+<summary><b>📋 Full Version History (v1.0.0 → v3.8.0)</b></summary>
 
+- **v3.8.0** — Complete **ColorOS 17 (COUI 17) UI redesign** (`CouiSquircle.java`, `CouiWidgets.java`, `MainActivity.java`, `MediaEditorDialog.java`) with authentic Lamé G2 Squircle geometry, Oplus Soft Capsule switches/sliders/progress bars/buttons, Light (`#F0F1F2`/`#FFFFFF`) &amp; OLED Dark (`#000000`/`#1A1A1A`) modes, and **8 Official COUI 17 Accent Colors**; added **In-App GitHub Auto-Updater** (`GitHubSyncHelper.java` + `MediaBridgeProvider.java` `/update_apk`) with automatic release notifications, changelog preview, direct in-app APK download with live progress &amp; validation, and one-tap package installation; migrated to a permanent release signing key (`keystore/aboutphone.keystore`) + standalone ARM64 `build.sh`.
 - **v3.7.0** — Reorganized the entire app into **8 clean Collapsible iOS Accordion Drawers** (zero endless scrolling! Tap any section to smoothly expand with live `ON` / `100%` badges, rotating chevrons, auto-collapse focus, and auto-scroll) + integrated **Fake Maximum Battery Capacity (`50%–100%`)** for `com.iqoo.powersaving` via a 3-layer obfuscation-proof **`BatteryHealthHook`** (automatically clears *"Low battery capacity — visit service center"* when `>= 80%`, adds `com.iqoo.powersaving` to `xposed_scope`, and includes a live Battery Health preview + 1-tap `100%` preset &amp; Force Stop button).
 - **v3.5.0** — Added full **Simplified Chinese (`中文`)** and **Russian (`Русский`)** localization (`AppStrings.java`, 100% coverage) alongside **English** and **Tiếng Việt**, covering `MainActivity`, `AboutPhoneLivePreview`, and `MediaEditorDialog`, with a redesigned full-width 4-language iOS Segmented Switcher (**`English | Tiếng Việt | 中文 | Русский`**).
 - **v3.4.0** — Added **Independent Account Name RGB LED** and **Seamless Grouped Menu Card RGB Borders** for the **Vivo Account Page (`com.bbk.account`)**! Customize your display name under the avatar with 4 palettes (*Rainbow / Cyber / Fire / White*), speed (`1x–10x`), and glow (`0–100%`), plus wrap every grouped menu card in a glowing 60fps flowing RGB neon border synchronized across stacked rows via a single `SharedBorderClock` (works with Glass Blur both ON and OFF) with live 60fps in-app miniature preview!
@@ -266,9 +270,11 @@ About-Phone/
 │       ├── AboutPhoneLivePreview.java     # Real-time in-app OriginOS About Phone live simulator
 │       ├── AppStrings.java                # 4-language localization dictionary (EN / VI / 中文 / RU)
 │       ├── BatteryHealthHook.java         # 3-layer Maximum Battery Capacity spoofer (com.iqoo.powersaving)
-│       ├── IosWidgets.java                # Custom iOS UISwitch, UISlider, SegmentedControl & Squircle Icons
-│       ├── MainActivity.java              # iOS Inset Grouped UI + Collapsing Large Title + Live Previews
-│       ├── MediaEditorDialog.java         # iOS Photos-style Crop (Zoom/Pan) & Rotate editor
+│       ├── CouiSquircle.java              # Lamé G2 Squircle & Oplus Soft Capsule geometry engine
+│       ├── CouiWidgets.java               # COUI 17 Switch, Slider, ProgressBar, SegmentedControl & 8 Accent Palettes
+│       ├── GitHubSyncHelper.java          # Live @huyzxr GitHub avatar + In-App Release Checker & APK Downloader
+│       ├── MainActivity.java              # COUI 17 Collapsing Header, 8 Drawers, Live Previews & In-App Updater
+│       ├── MediaEditorDialog.java         # COUI 17 Crop (Zoom/Pan) & Rotate editor
 │       ├── AccountCardHook.java           # 3-layer Settings Vivo Account Card RGB engine
 │       ├── VivoAccountPageHook.java       # Vivo Account (com.bbk.account) Solid/RGB BG & Frosted Glass Blur
 │       ├── ConfigCache.java               # RAM config + 0ms poster pre-warming pool
@@ -285,7 +291,8 @@ About-Phone/
 │       ├── TransformMath.java             # Shared crop/rotate/zoom matrix math
 │       └── VideoSurfaceView.java          # Opaque async MediaPlayer TextureView
 ├── release/
-│   └── AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk
+│   └── AboutPhone_v3.8.0_OS5_OS6_OS7_huyzxr.apk
+├── build.sh
 └── README.md
 ```
 
@@ -311,8 +318,11 @@ About-Phone/
 
 **About Phone** là mô-đun **LSPosed** tất cả trong một mang giao diện **iOS 18 / 26 Dark Mode** dành cho **OriginOS 5, OriginOS 6 và OriginOS 7** (Vivo / iQOO), giúp làm mới toàn diện trang **Cài đặt** và **Giới thiệu về điện thoại**: chèn **Video/Ảnh lặp 0ms** có trình **Cắt &amp; Xoay chuẩn Ảnh iOS**, **Xem trước trực tiếp theo thời gian thực**, tùy chỉnh **6/6 thông số phần cứng**, chạy **Logo LED RGB kiểu Evolution X + sóng viền LED trắng đồng bộ**, và trang trí **Thẻ Tài khoản vivo 3 lớp LED RGB độc lập** ngay trên trang chủ Cài đặt.
 
-### ✨ Tính năng nổi bật (v3.7.0)
-- **📂 Giao diện sắp xếp theo 8 Ngăn gấp gọn kiểu iOS (Mới ở v3.7.0):** Hết cảnh phải lướt dài! Toàn bộ chức năng được chia thành **8 ngăn đóng/mở gọn gàng** (*Xem trước trực tiếp, Ảnh/Video Giới thiệu, Logo & LED, Thông số 6/6, Thẻ Tài khoản Cài đặt, Trang Tài khoản vivo, Sức khỏe pin & sạc, Hướng dẫn*), có nhãn trạng thái trực tiếp (`BẬT` / `100%`), chạm ngăn nào tự mở ngăn đó và tự thu gọn ngăn cũ cực kỳ tiện tay!
+### ✨ Tính năng nổi bật (v3.8.0)
+- **🎨 Giao diện hoàn toàn mới theo phong cách ColorOS 17 / COUI 17 (Mới ở v3.8.0):** Thiết kế lại toàn bộ app theo hệ thống **COUI 17** chuẩn bo góc siêu elip G2 (`CouiSquircle`), công tắc/thanh trượt/nút bấm viên nang Oplus Soft Capsule, hỗ trợ **Chế độ Sáng (`#F0F1F2` / `#FFFFFF`) &amp; Tối OLED (`#000000` / `#1A1A1A`)**, cùng **8 màu nhấn COUI 17** đổi tức thì trong 1 chạm!
+- **🚀 Thông báo &amp; Tải/Cài cập nhật GitHub trực tiếp ngay trong app (Mới ở v3.8.0):** Mỗi khi có bản phát hành mới trên GitHub, app tự động hiện **banner thông báo &amp; hộp thoại chi tiết cập nhật**, cho phép **tải APK trực tiếp ngay trong app** với thanh tiến trình mượt mà và **mở thẳng trình cài đặt hệ thống** mà không cần ra trình duyệt.
+- **🔑 Chữ ký phát hành cố định (Lưu ý cài lại 1 lần ở v3.8.0):** Từ bản `v3.8.0` app chuyển sang chữ ký release cố định lâu dài — nếu đang dùng `v3.7.0` trở xuống vui lòng **gỡ bản cũ 1 lần duy nhất** trước khi cài `v3.8.0` (từ `v3.8.0` trở đi sẽ cập nhật đè mượt mà trực tiếp ngay trong app).
+- **📂 Giao diện sắp xếp theo 8 Ngăn gấp gọn (Drawers):** Toàn bộ chức năng được chia thành **8 ngăn đóng/mở gọn gàng** (*Xem trước trực tiếp, Ảnh/Video Giới thiệu, Logo &amp; LED, Thông số 6/6, Thẻ Tài khoản Cài đặt, Trang Tài khoản vivo, Sức khỏe pin &amp; sạc, Hướng dẫn*), có nhãn trạng thái trực tiếp (`BẬT` / `100%`), chạm ngăn nào tự mở ngăn đó và tự thu gọn ngăn cũ cực kỳ tiện tay!
 - **🔋 Giả lập dung lượng pin tối đa (`50%–100%`) trong Sức khỏe pin và sạc (Mới ở v3.7.0):** Hook 3 lớp chống đổi tên mã vào `com.iqoo.powersaving`, đổi `%` pin tối đa về `100%` (hoặc bất kỳ mức nào bạn chọn) và **tự động xóa sạch dòng cảnh báo *"Dung lượng pin thấp... Xem các trung tâm dịch vụ"*** khi chọn mức `>= 80%`!
 - **🌐 Hỗ trợ đầy đủ 4 ngôn ngữ (`English` • `Tiếng Việt` • `中文` • `Русский`):** Dịch chuẩn xác 100% (208/208 chuỗi giao diện) cho toàn bộ ứng dụng, trình Xem trước trực tiếp và trình Cắt &amp; Xoay, chuyển đổi tức thì ngay đầu app.
 - **🧊 Màu nền, Kính mờ Blur, Tên LED RGB &amp; Viền bảng RGB cho trang Tài khoản vivo (`com.bbk.account`):** Tùy biến toàn màn hình trang **Tài khoản vivo** với **Màu đơn** (10 màu mẫu + R/G/B &amp; `#RRGGBB`) hoặc **RGB Động 60fps** (*Cầu vồng / Neon / Lửa / Cực quang*), tự động **gộp liền mạch từng nhóm thẻ menu thành 1 khối bo tròn 20dp chuẩn gốc**, kèm **công tắc Blur riêng**, **Màu LED RGB cho tên tài khoản** (*Cầu vồng / Neon / Lửa / Trắng*, tốc độ &amp; độ sáng riêng) và **Viền LED RGB neon chạy liền mạch quanh khung ngoài từng khối bảng** (hoạt động kể cả khi bật hoặc tắt Blur) cùng khung xem trước 60fps trực tiếp!
@@ -325,7 +335,7 @@ About-Phone/
 - **🎬 Video / Ảnh Thẻ &amp; Hình nền toàn màn hình + Cắt &amp; Xoay:** Chọn Video hoặc Ảnh từ thư viện, kéo/thu phóng (`1.00x–4.00x`) và xoay `±90°` theo lưới 3×3 trực tiếp, nạp poster khung hình đầu 0ms từ RAM không chớp đen.
 
 ### 🚀 Hướng dẫn cài đặt
-1. Tải và cài đặt [`AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.7.0/AboutPhone_v3.7.0_OS5_OS6_OS7_huyzxr.apk) (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
+1. Tải và cài đặt [`AboutPhone_v3.8.0_OS5_OS6_OS7_huyzxr.apk`](https://github.com/huyzxr/About-Phone/releases/download/v3.8.0/AboutPhone_v3.8.0_OS5_OS6_OS7_huyzxr.apk) *(nếu đang ở bản `v3.7.0` trở xuống hãy gỡ bản cũ trước 1 lần duy nhất do đổi sang chữ ký release cố định)* (hoặc dùng thử hiệu ứng trước tại [Trang Web Showcase](https://huyzxr.github.io/About-Phone/)).
 2. Mở **LSPosed** → bật mô-đun **About Phone** → tích chọn **Cài đặt hệ thống** (`com.android.settings`), **Tài khoản vivo** (`com.bbk.account`) và **Pin / Tiết kiệm pin** (`com.iqoo.powersaving`).
 3. Mở **About Phone**, chạm vào từng **ngăn chức năng** để chỉnh Video/Ảnh, 6/6 thông số, Logo LED RGB, Thẻ &amp; Trang Tài khoản vivo RGB/Blur hoặc **Giả lập dung lượng pin tối đa 100%**.
 4. Nhấn **Áp dụng** ở góc trên phải (tự buộc dừng cả Cài đặt, Tài khoản vivo &amp; ứng dụng Pin cùng lúc) rồi mở lại để trải nghiệm ngay!

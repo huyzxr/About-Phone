@@ -29,7 +29,9 @@ import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.animation.OvershootInterpolator;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -37,12 +39,14 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.content.res.Configuration;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MainActivity extends Activity {
     private static final int REQ_PICK_CARD_VIDEO = 1001;
@@ -53,7 +57,10 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_LOGO_BRAND_IMAGE = 1006;
 
     private static final String KEY_APP_LANG = "app_lang";
-    private static final String GITHUB_URL = "https://github.com/huyzxr";
+    private static final String KEY_COUI_LIGHT_THEME = "coui_light_theme";
+    private static final String KEY_COUI_THEME_SET = "coui_theme_explicit";
+    private static final String KEY_COUI_ACCENT_IDX = "coui_accent_idx";
+    private static final String GITHUB_URL = GitHubSyncHelper.GITHUB_PROFILE_URL;
     private static final String SETTINGS_PKG = "com.android.settings";
     private static final String BBK_ACCOUNT_PKG = "com.bbk.account";
     private static final String POWERSAVING_PKG = "com.iqoo.powersaving";
@@ -63,7 +70,7 @@ public class MainActivity extends Activity {
     private TextView logoBrandStatusText;
     private TextView logoStatusText;
     private EditText etLogoText;
-    private IosWidgets.IosSwitch logoEnableSwitch;
+    private CouiWidgets.CouiSwitch logoEnableSwitch;
     private RgbLogoEffect.RgbLogoImageView previewPngLogoView;
     private TextView previewPngPlaceholder;
     private Runnable refreshLogoPreviewRunnable;
@@ -80,6 +87,18 @@ public class MainActivity extends Activity {
     private TextView statusDescView;
     private View stickyNavBackdrop;
     private View stickyNavHairline;
+
+    // COUI 17 Real-Time GitHub Author Avatars & Direct In-App APK Updater
+    private final List<CouiWidgets.AuthorAvatarView> liveAvatarViews = new ArrayList<>();
+    private TextView authorSyncStatusView;
+    private LinearLayout updateBannerSlot;
+    private TextView updateStatusRowValue;
+    private GitHubSyncHelper.ReleaseInfo latestReleaseInfo;
+    private String installedVersionName = "3.8.0";
+    private boolean isLightTheme = true;
+    private int couiAccentIndex = 0;
+    private boolean pendingInstallAfterPermission = false;
+
     private final SharedPreferences.OnSharedPreferenceChangeListener livePrefListener =
             (prefs, key) -> runOnUiThread(() -> {
                 syncLiveAboutPreview();
@@ -150,11 +169,55 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         SharedPreferences sp = ConfigStore.prefs(this);
         this.appLang = AppStrings.normalize(sp.getString(KEY_APP_LANG, AppStrings.LANG_EN));
-        setupIosWindow();
-        setContentView(buildIosSettingsUi());
-        refreshMediaStatuses();
-        syncLiveAboutPreview();
-        ensurePostersForExistingVideos();
+        boolean systemDark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        this.isLightTheme = sp.getBoolean(KEY_COUI_THEME_SET, false)
+                ? sp.getBoolean(KEY_COUI_LIGHT_THEME, !systemDark)
+                : !systemDark;
+        this.couiAccentIndex = sp.getInt(KEY_COUI_ACCENT_IDX, 0);
+        this.installedVersionName = GitHubSyncHelper.getInstalledVersionName(this);
+
+        CouiWidgets.initTheme(isLightTheme, couiAccentIndex);
+        setupCouiWindow();
+        try {
+            setContentView(buildCouiUi());
+            applySystemBarAppearanceSafe();
+            refreshMediaStatuses();
+            syncLiveAboutPreview();
+            ensurePostersForExistingVideos();
+
+            // Sync real-time GitHub author avatar & automatically check for GitHub releases
+            refreshAuthorAvatarLive(false, false);
+            checkGitHubUpdate(false);
+        } catch (Throwable crash) {
+            showStartupErrorScreen(crash);
+        }
+    }
+
+    private void showStartupErrorScreen(Throwable crash) {
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundColor(0xFF121216);
+        TextView tv = new TextView(this);
+        tv.setTextColor(0xFFFF8986);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setTextIsSelectable(true);
+        int pad = dp(16);
+        tv.setPadding(pad, getStatusBarHeight() + pad, pad, pad);
+        StringBuilder sb = new StringBuilder("About Phone v" + installedVersionName + " startup error:\n\n");
+        sb.append(crash.toString()).append('\n');
+        for (StackTraceElement el : crash.getStackTrace()) {
+            sb.append("  at ").append(el.toString()).append('\n');
+        }
+        if (crash.getCause() != null) {
+            sb.append("\nCaused by: ").append(crash.getCause().toString()).append('\n');
+            for (StackTraceElement el : crash.getCause().getStackTrace()) {
+                sb.append("  at ").append(el.toString()).append('\n');
+            }
+        }
+        tv.setText(sb.toString());
+        sv.addView(tv);
+        setContentView(sv);
     }
 
     private void ensurePostersForExistingVideos() {
@@ -191,6 +254,19 @@ public class MainActivity extends Activity {
         refreshPwrHookStatus();
         refreshDrawerBadges();
         syncLiveAboutPreview();
+
+        // If user just granted "Install unknown apps" permission, resume APK installation immediately
+        if (pendingInstallAfterPermission) {
+            pendingInstallAfterPermission = false;
+            if (Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls()) {
+                File apk = GitHubSyncHelper.getUpdateApkFile(this);
+                if (apk.exists() && apk.length() > 0) {
+                    launchApkInstaller();
+                }
+            }
+        } else if (GitHubSyncHelper.isUpdateCheckStale(this)) {
+            checkGitHubUpdate(false);
+        }
     }
 
     @Override
@@ -247,7 +323,26 @@ public class MainActivity extends Activity {
         recreate();
     }
 
-    private void setupIosWindow() {
+    private void toggleLightTheme() {
+        saveSpecsToPrefs(false);
+        isLightTheme = !isLightTheme;
+        ConfigStore.prefs(this).edit()
+                .putBoolean(KEY_COUI_THEME_SET, true)
+                .putBoolean(KEY_COUI_LIGHT_THEME, isLightTheme)
+                .apply();
+        recreate();
+    }
+
+    private void setCouiAccent(int index) {
+        if (index == couiAccentIndex) return;
+        saveSpecsToPrefs(false);
+        couiAccentIndex = index;
+        ConfigStore.prefs(this).edit().putInt(KEY_COUI_ACCENT_IDX, index).apply();
+        recreate();
+    }
+
+    private void setupCouiWindow() {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         Window w = getWindow();
         w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
@@ -257,14 +352,567 @@ public class MainActivity extends Activity {
             w.setStatusBarColor(Color.TRANSPARENT);
             w.setNavigationBarColor(Color.TRANSPARENT);
         } else {
-            w.setStatusBarColor(IosWidgets.COLOR_BG_GROUPED);
-            w.setNavigationBarColor(IosWidgets.COLOR_BG_GROUPED);
+            w.setStatusBarColor(p.canvas);
+            w.setNavigationBarColor(p.canvas);
         }
     }
 
-    private View buildIosSettingsUi() {
+    private void applySystemBarAppearanceSafe() {
+        if (Build.VERSION.SDK_INT < 30) return;
+        try {
+            Window w = getWindow();
+            if (w == null) return;
+            View decor = w.getDecorView();
+            if (decor == null) return;
+            decor.post(() -> {
+                try {
+                    WindowInsetsController ctrl = decor.getWindowInsetsController();
+                    if (ctrl != null) {
+                        int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                        ctrl.setSystemBarsAppearance(isLightTheme ? mask : 0, mask);
+                    }
+                } catch (Throwable ignored) {
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    // ==================== REAL-TIME GITHUB AVATAR & DIRECT IN-APP APK UPDATER ====================
+
+    private void refreshAuthorAvatarLive(boolean forceRefresh, boolean showToast) {
+        if (authorSyncStatusView != null) {
+            authorSyncStatusView.setText(t("Syncing live avatar\u2026", "\u0110ang \u0111\u1ed3ng b\u1ed9 avatar tr\u1ef1c ti\u1ebfp\u2026"));
+        }
+        GitHubSyncHelper.fetchAuthorAvatar(this, forceRefresh, (bmp, isLiveFresh) -> {
+            if (isFinishing() || isDestroyed()) return;
+            for (CouiWidgets.AuthorAvatarView av : liveAvatarViews) {
+                if (av != null) {
+                    av.setAvatarBitmap(bmp, isLiveFresh);
+                }
+            }
+            if (authorSyncStatusView != null) {
+                authorSyncStatusView.setText(t(
+                        "Synced live from github.com/huyzxr",
+                        "\u0110\u00e3 \u0111\u1ed3ng b\u1ed9 tr\u1ef1c ti\u1ebfp t\u1eeb github.com/huyzxr"));
+                authorSyncStatusView.setTextColor(CouiWidgets.palette().success);
+            }
+            if (showToast && isLiveFresh) {
+                Toast.makeText(this,
+                        t("GitHub avatar updated live", "\u0110\u00e3 c\u1eadp nh\u1eadt avatar GitHub theo th\u1eddi gian th\u1ef1c"),
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void checkGitHubUpdate(boolean userInitiated) {
+        if (userInitiated) {
+            Toast.makeText(this,
+                    t("Checking GitHub releases\u2026", "\u0110ang ki\u1ec3m tra b\u1ea3n c\u1eadp nh\u1eadt tr\u00ean GitHub\u2026"),
+                    Toast.LENGTH_SHORT).show();
+        }
+        GitHubSyncHelper.checkForUpdate(this, (info, success) -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (!success || info == null) {
+                if (userInitiated) {
+                    Toast.makeText(this,
+                            t("Could not check GitHub updates (offline or network error)",
+                                    "Kh\u00f4ng th\u1ec3 ki\u1ec3m tra c\u1eadp nh\u1eadt GitHub (ki\u1ec3m tra k\u1ebft n\u1ed1i m\u1ea1ng)"),
+                            Toast.LENGTH_LONG).show();
+                }
+                return;
+            }
+
+            latestReleaseInfo = info;
+            refreshDrawerBadges();
+
+            if (updateStatusRowValue != null) {
+                if (info.updateAvailable) {
+                    updateStatusRowValue.setText("v" + installedVersionName + " \u2192 " + info.tagName);
+                    updateStatusRowValue.setTextColor(CouiWidgets.palette().primaryText);
+                } else {
+                    updateStatusRowValue.setText("v" + installedVersionName + " \u2713");
+                    updateStatusRowValue.setTextColor(CouiWidgets.palette().success);
+                }
+            }
+
+            if (info.updateAvailable) {
+                renderUpdateBanner(info);
+                if (userInitiated || GitHubSyncHelper.shouldAutoShowDialog(this, info.tagName)) {
+                    GitHubSyncHelper.markTagNotified(this, info.tagName);
+                    showUpdateDialog(info, false);
+                }
+            } else {
+                if (updateBannerSlot != null) {
+                    updateBannerSlot.removeAllViews();
+                    updateBannerSlot.setVisibility(View.GONE);
+                }
+                if (userInitiated) {
+                    Toast.makeText(this,
+                            t("You're on the latest version", "B\u1ea1n \u0111ang d\u00f9ng phi\u00ean b\u1ea3n m\u1edbi nh\u1ea5t")
+                                    + " (v" + installedVersionName + ")",
+                            Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    private void renderUpdateBanner(final GitHubSyncHelper.ReleaseInfo info) {
+        if (updateBannerSlot == null || info == null) return;
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        updateBannerSlot.removeAllViews();
+
+        LinearLayout card = CouiWidgets.createCouiCard(this, p.card);
+        card.setBackground(CouiWidgets.createSquircleDrawable(
+                this, CouiWidgets.POS_SINGLE, p.card, CouiWidgets.withAlpha(p.primary, 95), 1.1f));
+
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        topRow.setPadding(dp(16), dp(14), dp(16), dp(10));
+
+        CouiWidgets.CouiIconBadge badge = new CouiWidgets.CouiIconBadge(
+                this, CouiWidgets.ICON_UPDATE, p.primarySoft, p.primaryText);
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        bLp.rightMargin = dp(12);
+        topRow.addView(badge, bLp);
+
+        LinearLayout txtCol = new LinearLayout(this);
+        txtCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleTv = new TextView(this);
+        titleTv.setText(t("Update Available", "C\u00f3 b\u1ea3n c\u1eadp nh\u1eadt m\u1edbi") + " \u2022 " + info.tagName);
+        titleTv.setTextColor(p.textPrimary);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.6f);
+        titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        txtCol.addView(titleTv);
+
+        String sizeNote = info.apkSizeBytes > 0 ? (" \u2022 " + formatBytesSmart(info.apkSizeBytes)) : "";
+        TextView subTv = new TextView(this);
+        subTv.setText("v" + info.currentVersion + " \u2192 " + info.tagName + sizeNote + " \u2022 "
+                + t("New version of About Phone is ready on GitHub",
+                "Phi\u00ean b\u1ea3n About Phone m\u1edbi \u0111\u00e3 s\u1eb5n s\u00e0ng tr\u00ean GitHub"));
+        subTv.setTextColor(p.textSecondary);
+        subTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
+        subTv.setPadding(0, dp(2), 0, 0);
+        txtCol.addView(subTv);
+        topRow.addView(txtCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.addView(topRow);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setPadding(dp(16), dp(2), dp(16), dp(14));
+
+        boolean cachedReady = GitHubSyncHelper.getCachedApkForTag(this, info.tagName) != null;
+        TextView updBtn = CouiWidgets.createCapsuleButton(
+                this,
+                cachedReady
+                        ? t("Install Now", "C\u00e0i \u0111\u1eb7t ngay")
+                        : t("Download & Install", "T\u1ea3i & C\u00e0i \u0111\u1eb7t"),
+                p.primary,
+                p.onPrimary,
+                v -> showUpdateDialog(info, !cachedReady));
+        TextView laterBtn = CouiWidgets.createCapsuleButton(
+                this,
+                t("Later", "\u0110\u1ec3 sau"),
+                p.container,
+                p.textSecondary,
+                v -> updateBannerSlot.setVisibility(View.GONE));
+
+        btnRow.addView(updBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.45f));
+        btnRow.addView(hSpacer(8));
+        btnRow.addView(laterBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.75f));
+        card.addView(btnRow);
+
+        updateBannerSlot.addView(card);
+        updateBannerSlot.setVisibility(View.VISIBLE);
+        card.setAlpha(0f);
+        card.setScaleX(0.96f);
+        card.setScaleY(0.96f);
+        card.animate()
+                .alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(280L)
+                .setInterpolator(new OvershootInterpolator(0.9f))
+                .start();
+    }
+
+    private void showUpdateDialog(final GitHubSyncHelper.ReleaseInfo info, boolean autoStartDownload) {
+        if (info == null || isFinishing()) return;
+        final CouiWidgets.Palette p = CouiWidgets.palette();
+        final AtomicBoolean cancelFlag = new AtomicBoolean(false);
+        final boolean[] downloading = {false};
+
+        final Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout sheet = new LinearLayout(this);
+        sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setBackground(CouiWidgets.createDialogDrawable(this, p.card));
+        sheet.setPadding(dp(22), dp(22), dp(22), dp(20));
+        RgbLogoEffect.disableVivoNightMode(sheet);
+
+        // COUI 17 Header
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+
+        CouiWidgets.CouiIconBadge icon = new CouiWidgets.CouiIconBadge(
+                this, CouiWidgets.ICON_UPDATE, p.primarySoft, p.primaryText);
+        LinearLayout.LayoutParams iLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        iLp.rightMargin = dp(13);
+        head.addView(icon, iLp);
+
+        LinearLayout hCol = new LinearLayout(this);
+        hCol.setOrientation(LinearLayout.VERTICAL);
+
+        TextView titleTv = new TextView(this);
+        titleTv.setText(t("Update Available", "C\u00f3 b\u1ea3n c\u1eadp nh\u1eadt m\u1edbi"));
+        titleTv.setTextColor(p.textPrimary);
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f);
+        titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        hCol.addView(titleTv);
+
+        LinearLayout metaPills = new LinearLayout(this);
+        metaPills.setOrientation(LinearLayout.HORIZONTAL);
+        metaPills.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams mpLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mpLp.topMargin = dp(5);
+
+        TextView verPill = new TextView(this);
+        verPill.setText("v" + info.currentVersion + "  \u2192  " + info.tagName);
+        verPill.setTextColor(p.primaryText);
+        verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f);
+        verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        verPill.setPadding(dp(10), dp(4), dp(10), dp(4));
+        verPill.setBackground(CouiWidgets.createCapsuleDrawable(this, p.primarySoft));
+        metaPills.addView(verPill);
+
+        if (info.apkSizeBytes > 0) {
+            metaPills.addView(hSpacer(6));
+            TextView sizePill = new TextView(this);
+            sizePill.setText(formatBytesSmart(info.apkSizeBytes));
+            sizePill.setTextColor(p.textSecondary);
+            sizePill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
+            sizePill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            sizePill.setPadding(dp(9), dp(4), dp(9), dp(4));
+            sizePill.setBackground(CouiWidgets.createCapsuleDrawable(this, p.container));
+            metaPills.addView(sizePill);
+        }
+
+        hCol.addView(metaPills, mpLp);
+        head.addView(hCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sheet.addView(head);
+
+        // Changelog container
+        TextView notesLbl = new TextView(this);
+        notesLbl.setText(t("What's New", "C\u00f3 g\u00ec m\u1edbi"));
+        notesLbl.setTextColor(p.textSecondary);
+        notesLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        notesLbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        notesLbl.setPadding(dp(2), dp(15), dp(2), dp(6));
+        sheet.addView(notesLbl);
+
+        ScrollView notesScroll = new ScrollView(this);
+        notesScroll.setBackground(new CouiSquircle.SquircleDrawable(
+                p.cardElevated, CouiWidgets.dpF(this, 16f), CouiSquircle.WEIGHT_NORMAL));
+        notesScroll.setPadding(dp(14), dp(12), dp(14), dp(12));
+
+        TextView notesTv = new TextView(this);
+        String body = (info.changelog != null && !info.changelog.isEmpty())
+                ? info.changelog
+                : t("Tap Download & Install to update directly inside the app.",
+                "Ch\u1ea1m T\u1ea3i & C\u00e0i \u0111\u1eb7t \u0111\u1ec3 c\u1eadp nh\u1eadt tr\u1ef1c ti\u1ebfp ngay trong \u1ee9ng d\u1ee5ng.");
+        notesTv.setText(body);
+        notesTv.setTextColor(p.textSecondary);
+        notesTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        notesTv.setLineSpacing(dp(3), 1.0f);
+        notesScroll.addView(notesTv);
+
+        sheet.addView(notesScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(150)));
+
+        // ===== Live In-App Download Progress Area =====
+        final LinearLayout dlBox = new LinearLayout(this);
+        dlBox.setOrientation(LinearLayout.VERTICAL);
+        dlBox.setBackground(new CouiSquircle.SquircleDrawable(
+                p.cardElevated, CouiWidgets.dpF(this, 16f), CouiSquircle.WEIGHT_NORMAL));
+        dlBox.setPadding(dp(14), dp(12), dp(14), dp(12));
+        LinearLayout.LayoutParams dlBoxLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlBoxLp.topMargin = dp(12);
+
+        LinearLayout dlTop = new LinearLayout(this);
+        dlTop.setOrientation(LinearLayout.HORIZONTAL);
+        dlTop.setGravity(Gravity.CENTER_VERTICAL);
+
+        final TextView dlStatusTv = new TextView(this);
+        dlStatusTv.setTextColor(p.textPrimary);
+        dlStatusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.6f);
+        dlStatusTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        dlTop.addView(dlStatusTv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        final TextView dlPctTv = new TextView(this);
+        dlPctTv.setTextColor(p.primaryText);
+        dlPctTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.6f);
+        dlPctTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        dlTop.addView(dlPctTv);
+        dlBox.addView(dlTop);
+
+        final CouiWidgets.CouiProgressBar progressBar = new CouiWidgets.CouiProgressBar(this);
+        LinearLayout.LayoutParams pbLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pbLp.topMargin = dp(8);
+        dlBox.addView(progressBar, pbLp);
+
+        final TextView dlBytesTv = new TextView(this);
+        dlBytesTv.setTextColor(p.textSecondary);
+        dlBytesTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f);
+        dlBytesTv.setPadding(0, dp(6), 0, 0);
+        dlBox.addView(dlBytesTv);
+
+        File cachedApk = GitHubSyncHelper.getCachedApkForTag(this, info.tagName);
+        if (cachedApk != null) {
+            dlBox.setVisibility(View.VISIBLE);
+            dlStatusTv.setText(t("APK downloaded & ready to install", "APK \u0111\u00e3 t\u1ea3i xong v\u00e0 s\u1eb5n s\u00e0ng c\u00e0i \u0111\u1eb7t"));
+            dlStatusTv.setTextColor(p.success);
+            dlPctTv.setText("100%");
+            progressBar.setProgress(100);
+            dlBytesTv.setText(formatBytesSmart(cachedApk.length()));
+        } else {
+            dlBox.setVisibility(View.GONE);
+        }
+        sheet.addView(dlBox, dlBoxLp);
+
+        // Primary Action Capsule Button
+        final boolean hasDirectApk = (info.apkDownloadUrl != null && !info.apkDownloadUrl.trim().isEmpty());
+        final TextView[] primaryBtnRef = new TextView[1];
+        final TextView[] secondaryRightBtnRef = new TextView[1];
+
+        final Runnable triggerInstallOrPerm = () -> {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                pendingInstallAfterPermission = true;
+                dlBox.setVisibility(View.VISIBLE);
+                dlStatusTv.setText(t("Allow \"Install unknown apps\" to install the update",
+                        "H\u00e3y b\u1eadt quy\u1ec1n \"C\u00e0i \u0111\u1eb7t \u1ee9ng d\u1ee5ng kh\u00f4ng x\u00e1c \u0111\u1ecbnh\" \u0111\u1ec3 c\u00e0i b\u1ea3n c\u1eadp nh\u1eadt"));
+                dlStatusTv.setTextColor(p.warning);
+                if (primaryBtnRef[0] != null) {
+                    primaryBtnRef[0].setText(t("Grant Install Permission", "C\u1ea5p quy\u1ec1n c\u00e0i \u0111\u1eb7t"));
+                }
+                Toast.makeText(this,
+                        t("Allow \"Install unknown apps\" to install the update",
+                                "H\u00e3y b\u1eadt quy\u1ec1n \"C\u00e0i \u0111\u1eb7t \u1ee9ng d\u1ee5ng kh\u00f4ng x\u00e1c \u0111\u1ecbnh\" \u0111\u1ec3 c\u00e0i b\u1ea3n c\u1eadp nh\u1eadt"),
+                        Toast.LENGTH_LONG).show();
+                try {
+                    Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                    permIntent.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(permIntent);
+                } catch (Throwable e) {
+                    openSettingsAppInfo();
+                }
+            } else {
+                launchApkInstaller();
+            }
+        };
+
+        final Runnable startDownload = () -> {
+            if (downloading[0]) return;
+            if (!hasDirectApk) {
+                dlg.dismiss();
+                openUrl(info.releaseUrl);
+                return;
+            }
+            File ready = GitHubSyncHelper.getCachedApkForTag(this, info.tagName);
+            if (ready != null) {
+                triggerInstallOrPerm.run();
+                return;
+            }
+
+            downloading[0] = true;
+            cancelFlag.set(false);
+            dlBox.setVisibility(View.VISIBLE);
+            dlStatusTv.setText(t("Downloading update\u2026", "\u0110ang t\u1ea3i b\u1ea3n c\u1eadp nh\u1eadt trong app\u2026"));
+            dlStatusTv.setTextColor(p.textPrimary);
+            dlPctTv.setText("0%");
+            dlBytesTv.setText(info.apkFileName != null && !info.apkFileName.isEmpty() ? info.apkFileName : info.tagName);
+            progressBar.setIndeterminate(true);
+
+            if (primaryBtnRef[0] != null) {
+                primaryBtnRef[0].setEnabled(false);
+                primaryBtnRef[0].setAlpha(0.62f);
+                primaryBtnRef[0].setText(t("Downloading update\u2026", "\u0110ang t\u1ea3i b\u1ea3n c\u1eadp nh\u1eadt\u2026"));
+            }
+            if (secondaryRightBtnRef[0] != null) {
+                secondaryRightBtnRef[0].setText(t("Cancel Download", "H\u1ee7y t\u1ea3i"));
+            }
+
+            GitHubSyncHelper.downloadUpdateApk(this, info, cancelFlag, new GitHubSyncHelper.DownloadCallback() {
+                @Override
+                public void onProgress(long downloadedBytes, long totalBytes, int percent) {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (percent >= 0) {
+                        progressBar.setProgress(percent);
+                        dlPctTv.setText(percent + "%");
+                        dlBytesTv.setText(formatBytesSmart(downloadedBytes) + " / " + formatBytesSmart(totalBytes));
+                    } else {
+                        progressBar.setIndeterminate(true);
+                        dlPctTv.setText("\u2026");
+                        dlBytesTv.setText(formatBytesSmart(downloadedBytes));
+                    }
+                }
+
+                @Override
+                public void onCompleted(File apkFile) {
+                    downloading[0] = false;
+                    if (isFinishing() || isDestroyed()) return;
+                    progressBar.setProgress(100);
+                    dlPctTv.setText("100%");
+                    dlStatusTv.setText(t("Download complete! Opening installer\u2026",
+                            "T\u1ea3i xong! \u0110ang m\u1edf tr\u00ecnh c\u00e0i \u0111\u1eb7t\u2026"));
+                    dlStatusTv.setTextColor(p.success);
+                    dlBytesTv.setText(formatBytesSmart(apkFile.length()));
+
+                    if (primaryBtnRef[0] != null) {
+                        primaryBtnRef[0].setEnabled(true);
+                        primaryBtnRef[0].setAlpha(1f);
+                        primaryBtnRef[0].setText(t("Install Now", "C\u00e0i \u0111\u1eb7t ngay") + " (" + info.tagName + ")");
+                    }
+                    if (secondaryRightBtnRef[0] != null) {
+                        secondaryRightBtnRef[0].setText(t("Later", "\u0110\u1ec3 sau"));
+                    }
+                    renderUpdateBanner(info);
+                    triggerInstallOrPerm.run();
+                }
+
+                @Override
+                public void onError(String message, boolean cancelled) {
+                    downloading[0] = false;
+                    if (isFinishing() || isDestroyed()) return;
+                    progressBar.setIndeterminate(false);
+                    progressBar.setProgress(0);
+                    if (cancelled) {
+                        dlStatusTv.setText(t("Download cancelled", "\u0110\u00e3 h\u1ee7y t\u1ea3i xu\u1ed1ng"));
+                        dlStatusTv.setTextColor(p.textSecondary);
+                    } else {
+                        dlStatusTv.setText(t("Download failed: ", "T\u1ea3i th\u1ea5t b\u1ea1i: ") + message);
+                        dlStatusTv.setTextColor(p.error);
+                    }
+                    dlPctTv.setText("");
+                    if (primaryBtnRef[0] != null) {
+                        primaryBtnRef[0].setEnabled(true);
+                        primaryBtnRef[0].setAlpha(1f);
+                        primaryBtnRef[0].setText(t("Retry Download", "T\u1ea3i l\u1ea1i") + " (" + info.tagName + ")");
+                    }
+                    if (secondaryRightBtnRef[0] != null) {
+                        secondaryRightBtnRef[0].setText(t("Later", "\u0110\u1ec3 sau"));
+                    }
+                }
+            });
+        };
+
+        String initialBtnLabel = (cachedApk != null)
+                ? (t("Install Now", "C\u00e0i \u0111\u1eb7t ngay") + " (" + info.tagName + ")")
+                : (hasDirectApk
+                ? (t("Download & Install", "T\u1ea3i & C\u00e0i \u0111\u1eb7t") + " (" + info.tagName + ")")
+                : (t("Download APK", "T\u1ea3i APK m\u1edbi") + " (" + info.tagName + ")"));
+
+        TextView dlBtn = CouiWidgets.createCapsuleButton(
+                this,
+                initialBtnLabel,
+                p.primary,
+                p.onPrimary,
+                v -> startDownload.run());
+        primaryBtnRef[0] = dlBtn;
+        LinearLayout.LayoutParams dlLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlLp.topMargin = dp(16);
+        sheet.addView(dlBtn, dlLp);
+
+        // Secondary Row: View on GitHub + Later / Cancel Download
+        LinearLayout secRow = new LinearLayout(this);
+        secRow.setOrientation(LinearLayout.HORIZONTAL);
+        secRow.setPadding(0, dp(10), 0, 0);
+        secRow.addView(CouiWidgets.createCapsuleButton(
+                this,
+                t("View on GitHub", "Xem tr\u00ean GitHub"),
+                p.primarySoft,
+                p.primaryText,
+                v -> {
+                    cancelFlag.set(true);
+                    dlg.dismiss();
+                    openUrl(info.releaseUrl);
+                }), weightLp());
+        secRow.addView(hSpacer(8));
+        TextView rightBtn = CouiWidgets.createCapsuleButton(
+                this,
+                t("Later", "\u0110\u1ec3 sau"),
+                p.container,
+                p.textSecondary,
+                v -> {
+                    if (downloading[0]) {
+                        cancelFlag.set(true);
+                    } else {
+                        dlg.dismiss();
+                    }
+                });
+        secondaryRightBtnRef[0] = rightBtn;
+        secRow.addView(rightBtn, weightLp());
+        sheet.addView(secRow);
+
+        dlg.setOnDismissListener(d -> {
+            if (downloading[0]) {
+                cancelFlag.set(true);
+            }
+        });
+
+        dlg.setContentView(sheet);
+        Window w = dlg.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            int dlgW = Math.min(dp(360), (int) (getResources().getDisplayMetrics().widthPixels * 0.90f));
+            w.setLayout(dlgW, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        dlg.show();
+
+        if (autoStartDownload && hasDirectApk && cachedApk == null) {
+            sheet.post(startDownload);
+        }
+    }
+
+    private void launchApkInstaller() {
+        try {
+            File apk = GitHubSyncHelper.getUpdateApkFile(this);
+            if (!apk.exists() || apk.length() == 0) {
+                Toast.makeText(this, t("Download failed: ", "T\u1ea3i th\u1ea5t b\u1ea1i: ") + "APK missing", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(MediaBridgeProvider.URI_UPDATE_APK, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable e) {
+            Toast.makeText(this,
+                    t("Download failed: ", "Kh\u00f4ng th\u1ec3 m\u1edf tr\u00ecnh c\u00e0i \u0111\u1eb7t: ") + e.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String formatBytesSmart(long bytes) {
+        if (bytes >= 1048576L) {
+            return String.format(Locale.US, "%.2f MB", bytes / 1048576.0);
+        }
+        return String.format(Locale.US, "%.1f KB", Math.max(1L, bytes) / 1024.0);
+    }
+
+    // ==================== MAIN COUI 17 (COLOROS 17) UI BUILDER ====================
+
+    private View buildCouiUi() {
+        final CouiWidgets.Palette p = CouiWidgets.palette();
+        liveAvatarViews.clear();
+
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(IosWidgets.COLOR_BG_GROUPED);
+        root.setBackgroundColor(p.canvas);
         RgbLogoEffect.disableVivoNightMode(root);
 
         LinearLayout mainCol = new LinearLayout(this);
@@ -276,11 +924,11 @@ public class MainActivity extends Activity {
         lastTopInsetPx = initTopInset;
         lastBottomInsetPx = initBottomInset;
 
-        // Optional Sticky Pinned Dock (shown above ScrollView when user pins the Live Preview!)
+        // Optional Sticky Pinned Dock (when user pins Live Preview)
         pinnedPreviewDock = new LinearLayout(this);
         pinnedPreviewDock.setOrientation(LinearLayout.VERTICAL);
-        pinnedPreviewDock.setBackgroundColor(0xFF0A0A0C);
-        pinnedPreviewDock.setPadding(sidePad, initTopInset + dp(52), sidePad, dp(10));
+        pinnedPreviewDock.setBackgroundColor(p.canvas);
+        pinnedPreviewDock.setPadding(sidePad, initTopInset + dp(56), sidePad, dp(10));
         pinnedPreviewDock.setVisibility(View.GONE);
         mainCol.addView(pinnedPreviewDock, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -292,147 +940,189 @@ public class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         mainScrollContent = content;
-        // Leave clean space at top for status bar + sticky iOS Navigation Bar
-        content.setPadding(sidePad, initTopInset + dp(56), sidePad, initBottomInset + dp(32));
+        content.setPadding(sidePad, initTopInset + dp(58), sidePad, initBottomInset + dp(34));
 
         SharedPreferences sp = ConfigStore.prefs(this);
 
-        // ===== iOS Large Title Header =====
+        // ===== COUI 17 Large Editorial Header + Live GitHub Avatar =====
         LinearLayout largeHeader = new LinearLayout(this);
-        largeHeader.setOrientation(LinearLayout.VERTICAL);
-        largeHeader.setPadding(dp(4), dp(6), dp(4), dp(14));
+        largeHeader.setOrientation(LinearLayout.HORIZONTAL);
+        largeHeader.setGravity(Gravity.CENTER_VERTICAL);
+        largeHeader.setPadding(dp(4), dp(6), dp(2), dp(16));
+
+        LinearLayout titleCol = new LinearLayout(this);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView largeTitle = new TextView(this);
         largeTitle.setText("About Phone");
-        largeTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
-        largeTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 34f);
-        largeTitle.setLetterSpacing(-0.02f);
-        largeTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        largeHeader.addView(largeTitle);
+        largeTitle.setTextColor(p.textPrimary);
+        largeTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 32f);
+        largeTitle.setLetterSpacing(-0.025f);
+        largeTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        titleCol.addView(largeTitle);
 
         TextView subtitle = new TextView(this);
         subtitle.setText(t(
-                "OriginOS 5, 6 & 7 \u2022 Media, Specs & RGB Studio",
-                "OriginOS 5, 6 & 7 \u2022 T\u00f9y bi\u1ebfn Media, Th\u00f4ng s\u1ed1 & RGB"));
-        subtitle.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
-        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+                "OriginOS 5, 6 & 7 \u2022 COUI 17 Studio",
+                "OriginOS 5, 6 & 7 \u2022 Giao di\u1ec7n COUI 17"));
+        subtitle.setTextColor(p.textSecondary);
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         subtitle.setPadding(0, dp(3), 0, 0);
-        largeHeader.addView(subtitle);
+        titleCol.addView(subtitle);
+        largeHeader.addView(titleCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        // Quick Light / Dark COUI 17 Theme Pill
+        TextView themeBtn = new TextView(this);
+        themeBtn.setText(isLightTheme ? "\u2600" : "\u263E");
+        themeBtn.setTextColor(p.textPrimary);
+        themeBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        themeBtn.setGravity(Gravity.CENTER);
+        themeBtn.setBackground(CouiWidgets.createCapsuleDrawable(this, p.card, p.cardStroke, 0.8f));
+        CouiWidgets.attachCouiPress(themeBtn);
+        themeBtn.setOnClickListener(v -> toggleLightTheme());
+        LinearLayout.LayoutParams tbLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        tbLp.rightMargin = dp(8);
+        largeHeader.addView(themeBtn, tbLp);
+
+        // Live Real-Time GitHub Author Avatar (@huyzxr)
+        CouiWidgets.AuthorAvatarView topAvatar = new CouiWidgets.AuthorAvatarView(this, "H", true);
+        liveAvatarViews.add(topAvatar);
+        CouiWidgets.attachCouiPress(topAvatar);
+        topAvatar.setOnClickListener(v -> openUrl(GITHUB_URL));
+        largeHeader.addView(topAvatar, new LinearLayout.LayoutParams(dp(44), dp(44)));
         content.addView(largeHeader);
+
+        // ===== Dynamic In-App GitHub Update Notification Banner Slot =====
+        updateBannerSlot = new LinearLayout(this);
+        updateBannerSlot.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ubLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ubLp.bottomMargin = dp(12);
+        updateBannerSlot.setVisibility(View.GONE);
+        content.addView(updateBannerSlot, ubLp);
 
         // ===== Top Hero Card: Module Status + Quick Actions =====
         content.addView(createModuleStatusCard(sp));
 
-        // ===== Language Inset Row (iOS Segmented Control) =====
+        // ===== COUI 17 Appearance (Accent Colors + Light/Dark) & Language Card =====
         content.addView(createLanguageCard());
 
-        // ===== ORGANIZED iOS ACCORDION DRAWERS (Tap any section to expand, zero long scrolling!) =====
+        // ===== ORGANIZED COUI 17 G2 SQUIRCLE ACCORDION DRAWERS =====
         drawerEntries.clear();
-        content.addView(IosWidgets.createSectionHeader(this, t(
+        content.addView(CouiWidgets.createSectionHeader(this, t(
                 "Customization Sections (Tap to Open)",
-                "Các ngăn tùy chỉnh (Chạm để mở)")));
+                "C\u00e1c ng\u0103n t\u00f9y ch\u1ec9nh (Ch\u1ea1m \u0111\u1ec3 m\u1edf)")));
 
-        // Drawer 1: Real-Time Live About Phone Preview
+        // Drawer 1 (POS_TOP): Real-Time Live About Phone Preview
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_CHECK, IosWidgets.COLOR_IOS_GREEN,
+                CouiWidgets.POS_TOP,
+                CouiWidgets.ICON_CHECK, p.accentGreen,
                 t("Live About Phone Preview", "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp"),
-                t("Real-time simulator • Pin Top & Fullscreen",
-                        "Mô phỏng thời gian thực • Ghim đầu trang & Phóng to"),
+                t("Real-time simulator \u2022 Pin Top & Fullscreen",
+                        "M\u00f4 ph\u1ecfng th\u1eddi gian th\u1ef1c \u2022 Ghim \u0111\u1ea7u trang & Ph\u00f3ng to"),
                 createLivePreviewCard(),
                 t("Updates live on every slider, switch, or keystroke. Tap \"Pin Top\" to keep it visible while editing other sections!",
                         "C\u1eadp nh\u1eadt t\u1ee9c th\u00ec khi ch\u1ec9nh b\u1ea5t k\u1ef3 m\u1ee5c n\u00e0o. B\u1ea5m \"Ghim \u0111\u1ea7u trang\" \u0111\u1ec3 v\u1eeba m\u1edf ng\u0103n kh\u00e1c v\u1eeba xem tr\u1ef1c ti\u1ebfp!"),
                 () -> t("LIVE", "TR\u1ef0C TI\u1ebeP"));
 
-        // Drawer 2: About Phone Media (Banner + Full-Screen Background)
+        // Drawer 2 (POS_MIDDLE): About Phone Media (Banner + Full-Screen Background)
         LinearLayout mediaDrawerBody = new LinearLayout(this);
         mediaDrawerBody.setOrientation(LinearLayout.VERTICAL);
         mediaDrawerBody.addView(createBannerMediaCard(sp));
-        mediaDrawerBody.addView(vSpacer(12));
+        mediaDrawerBody.addView(vSpacer(10));
         mediaDrawerBody.addView(createBackgroundMediaCard(sp));
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_MEDIA, IosWidgets.COLOR_IOS_BLUE,
+                CouiWidgets.POS_MIDDLE,
+                CouiWidgets.ICON_MEDIA, p.accentBlue,
                 t("About Phone Media", "\u1ea2nh / Video Gi\u1edbi thi\u1ec7u"),
-                t("Banner & Background videos/photos • Crop & Rotate",
-                        "Video/Ảnh thẻ & nền toàn màn hình • Cắt & Xoay"),
+                t("Banner & Background videos/photos \u2022 Crop & Rotate",
+                        "Video/\u1ea2nh th\u1ebb & n\u1ec1n to\u00e0n m\u00e0n h\u00ecnh \u2022 C\u1eaft & Xoay"),
                 mediaDrawerBody,
                 t("Supports looping videos or custom images with lossless Crop & Rotate and 0ms poster pre-warming.",
                         "H\u1ed7 tr\u1ee3 video l\u1eb7p l\u1ea1i ho\u1eb7c \u1ea3nh t\u00f9y ch\u1ec9nh k\u00e8m tr\u00ecnh C\u1eaft & Xoay v\u00e0 n\u1ea1p poster 0ms kh\u00f4ng nh\u1ea5p nh\u00e1y."),
                 () -> (sp.getBoolean(ConfigStore.KEY_CARD_ENABLED, false) || sp.getBoolean(ConfigStore.KEY_BG_ENABLED, false))
                         ? t("ON", "B\u1eacT") : "");
 
-        // Drawer 3: Device Logo & Evolution X RGB LED
+        // Drawer 3 (POS_MIDDLE): Device Logo & Evolution X RGB LED
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_SPARKLES, IosWidgets.COLOR_IOS_PINK,
+                CouiWidgets.POS_MIDDLE,
+                CouiWidgets.ICON_SPARKLES, p.accentRed,
                 t("Device Logo & LED Effects", "Logo m\u00e1y & Hi\u1ec7u \u1ee9ng LED"),
-                t("Text / Dual-PNG • Dual RGB & White Outline Wave",
-                        "Chữ / 2 ảnh PNG • Tách riêng RGB & Sóng viền trắng"),
+                t("Text / Dual-PNG \u2022 Dual RGB & White Outline Wave",
+                        "Ch\u1eef / 2 \u1ea3nh PNG \u2022 T\u00e1ch ri\u00eang RGB & S\u00f3ng vi\u1ec1n tr\u1eafng"),
                 createDeviceLogoCard(sp),
                 t("Keep \"Hide stock brand icon\" off to preserve the original iQOO/vivo badge and edit only the model name.",
                         "T\u1eaft \"\u1ea8n logo h\u00e3ng g\u1ed1c\" \u0111\u1ec3 gi\u1eef nguy\u00ean ch\u1eef iQOO/vivo v\u00e0 ch\u1ec9 \u0111\u1ed5i ph\u1ea7n t\u00ean m\u00e1y (VD: iQOO 15 Ultra)."),
                 () -> sp.getBoolean(ConfigStore.KEY_LOGO_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // Drawer 4: Hardware Specifications (6/6)
+        // Drawer 4 (POS_MIDDLE): Hardware Specifications (6/6)
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_CPU, IosWidgets.COLOR_IOS_ORANGE,
+                CouiWidgets.POS_MIDDLE,
+                CouiWidgets.ICON_CPU, p.accentOrange,
                 t("Hardware Specifications", "Th\u00f4ng s\u1ed1 ph\u1ea7n c\u1ee9ng (6/6)"),
                 t("Processor, RAM, Storage, Compression, Chip & Battery",
-                        "Bộ xử lý, RAM, Bộ nhớ, Nén lưu trữ, Chip & Pin"),
+                        "B\u1ed9 x\u1eed l\u00fd, RAM, B\u1ed9 nh\u1edb, N\u00e9n l\u01b0u tr\u1eef, Chip & Pin"),
                 createPhoneSpecsCard(sp),
                 t("Leave any field empty to keep your phone's original specification value.",
                         "\u0110\u1ec3 tr\u1ed1ng \u00f4 n\u00e0o s\u1ebd gi\u1eef nguy\u00ean th\u00f4ng s\u1ed1 g\u1ed1c c\u1ee7a m\u00e1y."),
                 () -> sp.getBoolean(ConfigStore.KEY_SPECS_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // Drawer 5: Settings Homepage (3-Layer Vivo Account Card RGB)
+        // Drawer 5 (POS_MIDDLE): Settings Homepage (3-Layer Vivo Account Card RGB)
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_PERSON, IosWidgets.COLOR_IOS_INDIGO,
+                CouiWidgets.POS_MIDDLE,
+                CouiWidgets.ICON_PERSON, p.accentViolet,
                 t("Settings Account Card RGB", "Th\u1ebb T\u00e0i kho\u1ea3n C\u00e0i \u0111\u1eb7t RGB"),
-                t("3-Layer LED: Background, 360° Border & Name",
-                        "3 lớp LED độc lập: Nền, Viền xoay 360° & Tên"),
+                t("3-Layer LED: Background, 360\u00B0 Border & Name",
+                        "3 l\u1edbp LED \u0111\u1ed9c l\u1eadp: N\u1ec1n, Vi\u1ec1n xoay 360\u00B0 & T\u00ean"),
                 createAccountCardRgbCard(sp),
                 t("Each LED layer (Background, Border, Name) runs independently with zero flicker during scroll or multitasking.",
                         "M\u1ed7i l\u1edbp LED (N\u1ec1n, Vi\u1ec1n, T\u00ean) ch\u1ea1y \u0111\u1ed9c l\u1eadp, gi\u1eef nguy\u00ean khi l\u01b0\u1edbt, ra \u0111a nhi\u1ec7m ho\u1eb7c quay l\u1ea1i t\u1eeb T\u00e0i kho\u1ea3n vivo."),
                 () -> sp.getBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // Drawer 6: Vivo Account Page (com.bbk.account)
+        // Drawer 6 (POS_MIDDLE): Vivo Account Page (com.bbk.account)
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_WALLPAPER, IosWidgets.COLOR_IOS_TEAL,
+                CouiWidgets.POS_MIDDLE,
+                CouiWidgets.ICON_WALLPAPER, p.accentMint,
                 t("Vivo Account Page", "Trang T\u00e0i kho\u1ea3n vivo"),
-                t("Solid/RGB BG • Glass Blur • Name & Card Borders RGB",
-                        "Màu nền/RGB • Kính mờ Blur • Tên & Viền bảng RGB"),
+                t("Solid/RGB BG \u2022 Glass Blur \u2022 Name & Card Borders RGB",
+                        "M\u00e0u n\u1ec1n/RGB \u2022 K\u00ednh m\u1edd Blur \u2022 T\u00ean & Vi\u1ec1n b\u1ea3ng RGB"),
                 createVivoAccountPageBgCard(sp),
                 t("Requires checking \"vivo Account\" (com.bbk.account) in LSPosed Module Scope alongside System Settings.",
                         "L\u01b0u \u00fd: H\u00e3y t\u00edch ch\u1ecdn th\u00eam \"T\u00e0i kho\u1ea3n vivo\" (com.bbk.account) trong ph\u1ea1m vi LSPosed c\u00f9ng v\u1edbi C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng."),
                 () -> sp.getBoolean(ConfigStore.KEY_BBK_BG_ENABLED, false) ? t("ON", "B\u1eacT") : "");
 
-        // Drawer 7: Battery Health & Charging (com.iqoo.powersaving)
+        // Drawer 7 (POS_MIDDLE): Battery Health & Charging (com.iqoo.powersaving)
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_BATTERY, IosWidgets.COLOR_IOS_GREEN,
+                CouiWidgets.POS_MIDDLE,
+                CouiWidgets.ICON_BATTERY, p.accentGreen,
                 t("Battery Health & Charging", "S\u1ee9c kh\u1ecfe pin v\u00e0 s\u1ea1c"),
-                t("Fake Maximum Battery Capacity (50%–100%)",
-                        "Giả lập dung lượng pin tối đa (50%–100%)"),
+                t("Fake Maximum Battery Capacity (50%\u2013100%)",
+                        "Gi\u1ea3 l\u1eadp dung l\u01b0\u1ee3ng pin t\u1ed1i \u0111a (50%\u2013100%)"),
                 createBatteryHealthCard(sp),
                 t("Requires checking \"Battery / Power Saving\" (com.iqoo.powersaving) in LSPosed Module Scope. Values >= 80% automatically clear the low-battery service warning.",
                         "L\u01b0u \u00fd: H\u00e3y t\u00edch ch\u1ecdn th\u00eam \"Pin / Ti\u1ebft ki\u1ec7m pin\" (com.iqoo.powersaving) trong LSPosed. M\u1ee9c >= 80% s\u1ebd t\u1ef1 x\u00f3a c\u1ea3nh b\u00e1o thay pin v\u00e0 hi\u1ec7n tr\u1ea1ng th\u00e1i pin t\u1ed1t."),
                 () -> sp.getBoolean(ConfigStore.KEY_BAT_HEALTH_ENABLED, false)
                         ? (sp.getInt(ConfigStore.KEY_BAT_HEALTH_PERCENT, 100) + "%") : "");
 
-        // Drawer 8: Guide & About
+        // Drawer 8 (POS_BOTTOM): Guide, Live GitHub Author & Updates
         addAccordionDrawer(
                 content, scroll,
-                IosWidgets.ICON_BOOK, 0xFF636366,
+                CouiWidgets.POS_BOTTOM,
+                CouiWidgets.ICON_BOOK, p.primary,
                 t("Guide & About", "H\u01b0\u1edbng d\u1eabn & Gi\u1edbi thi\u1ec7u"),
-                t("Setup steps • v3.7.0 • @huyzxr",
-                        "Hướng dẫn cài đặt • v3.7.0 • @huyzxr"),
+                t("Setup steps \u2022 Updates \u2022 @huyzxr",
+                        "H\u01b0\u1edbng d\u1eabn \u2022 C\u1eadp nh\u1eadt \u2022 @huyzxr"),
                 createGuideAndAboutCard(),
                 null,
-                null);
+                () -> (latestReleaseInfo != null && latestReleaseInfo.updateAvailable)
+                        ? latestReleaseInfo.tagName : ("v" + installedVersionName));
 
         scroll.addView(content);
         mainCol.addView(scroll, new LinearLayout.LayoutParams(
@@ -440,52 +1130,54 @@ public class MainActivity extends Activity {
         root.addView(mainCol, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // ===== Sticky Translucent iOS Top Navigation Bar (Collapsing Large Title) =====
+        // ===== Sticky Frosted COUI 17 Top App Bar (Collapsing Large Title) =====
         final LinearLayout stickyNav = new LinearLayout(this);
         stickyNav.setOrientation(LinearLayout.VERTICAL);
         stickyNav.setPadding(0, initTopInset, 0, 0);
 
         FrameLayout navInner = new FrameLayout(this);
-        navInner.setPadding(dp(16), dp(8), dp(16), dp(8));
+        navInner.setPadding(dp(16), dp(8), dp(14), dp(8));
 
         final TextView navTitle = new TextView(this);
         stickyNavTitle = navTitle;
         navTitle.setText("About Phone");
-        navTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
-        navTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
+        navTitle.setTextColor(p.textPrimary);
+        navTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18.5f);
         navTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        navTitle.setGravity(Gravity.CENTER);
+        navTitle.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         navTitle.setAlpha(0f);
         navInner.addView(navTitle, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.START | Gravity.CENTER_VERTICAL));
 
-        TextView quickRestart = new TextView(this);
-        quickRestart.setText(t("Apply", "\u00c1p d\u1ee5ng"));
-        quickRestart.setTextColor(IosWidgets.COLOR_IOS_BLUE);
-        quickRestart.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
-        quickRestart.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        quickRestart.setPadding(dp(8), dp(4), dp(4), dp(4));
-        IosWidgets.attachTouchDim(quickRestart);
-        quickRestart.setOnClickListener(v -> forceStopSettings());
+        // COUI 17 Capsule Apply Button at top-right
+        TextView quickRestart = CouiWidgets.createCapsuleButton(
+                this,
+                t("Apply", "\u00c1p d\u1ee5ng"),
+                p.primarySoft,
+                p.primaryText,
+                v -> forceStopSettings());
+        quickRestart.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+        quickRestart.setPadding(dp(15), dp(7), dp(15), dp(7));
         navInner.addView(quickRestart, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.END | Gravity.CENTER_VERTICAL));
 
         stickyNav.addView(navInner, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
 
-        final View navHairline = IosWidgets.createHairline(this, 0);
+        final View navHairline = CouiWidgets.createHairline(this, 0);
         stickyNavHairline = navHairline;
         navHairline.setAlpha(0f);
         stickyNav.addView(navHairline);
 
         final View navBackdrop = new View(this);
         stickyNavBackdrop = navBackdrop;
-        navBackdrop.setBackgroundColor(IosWidgets.COLOR_NAV_BAR);
+        navBackdrop.setBackgroundColor(p.navGlass);
         navBackdrop.setAlpha(0f);
 
         final FrameLayout.LayoutParams backdropLp = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, initTopInset + dp(49));
+                ViewGroup.LayoutParams.MATCH_PARENT, initTopInset + dp(53));
         FrameLayout navOverlay = new FrameLayout(this);
         navOverlay.addView(navBackdrop, backdropLp);
         navOverlay.addView(stickyNav, new FrameLayout.LayoutParams(
@@ -493,7 +1185,7 @@ public class MainActivity extends Activity {
         root.addView(navOverlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
 
-        // Respect Android 15/16 edge-to-edge system bar & display cutout insets dynamically
+        // Respect Android 15/16/17 edge-to-edge system bar & cutout insets dynamically
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             int top;
             int bottom;
@@ -511,16 +1203,16 @@ public class MainActivity extends Activity {
             lastTopInsetPx = top;
             lastBottomInsetPx = bottom;
             stickyNav.setPadding(0, top, 0, 0);
-            backdropLp.height = top + dp(49);
+            backdropLp.height = top + dp(53);
             navBackdrop.setLayoutParams(backdropLp);
-            pinnedPreviewDock.setPadding(sidePad, top + dp(52), sidePad, dp(10));
-            content.setPadding(sidePad, isPreviewPinned ? dp(10) : (top + dp(56)), sidePad, bottom + dp(32));
+            pinnedPreviewDock.setPadding(sidePad, top + dp(56), sidePad, dp(10));
+            content.setPadding(sidePad, isPreviewPinned ? dp(10) : (top + dp(58)), sidePad, bottom + dp(34));
             return insets;
         });
         root.requestApplyInsets();
 
         final int collapseStart = dp(18);
-        final int collapseEnd = dp(58);
+        final int collapseEnd = dp(60);
         scroll.setOnScrollChangeListener((v, scrollX, scrollY, oldScrollX, oldScrollY) -> {
             if (isPreviewPinned) {
                 navTitle.setAlpha(1f);
@@ -539,12 +1231,13 @@ public class MainActivity extends Activity {
         return root;
     }
 
-    // ==================== HERO MODULE STATUS CARD ====================
+    // ==================== COUI 17 HERO MODULE STATUS CARD ====================
 
     private void refreshModuleStatusDesc() {
         if (this.statusDescView == null) {
             return;
         }
+        CouiWidgets.Palette p = CouiWidgets.palette();
         boolean active = isModuleActive();
         String os = detectInstalledOriginOs();
         if (os.isEmpty()) {
@@ -565,7 +1258,7 @@ public class MainActivity extends Activity {
             subMsg = t("Enable in LSPosed for System Settings", "B\u1eadt trong LSPosed cho C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng");
         }
         this.statusDescView.setText(subMsg);
-        this.statusDescView.setTextColor(active ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_IOS_RED);
+        this.statusDescView.setTextColor(active ? p.onSuccessSoft : p.onErrorSoft);
     }
 
     private String detectInstalledOriginOs() {
@@ -594,22 +1287,26 @@ public class MainActivity extends Activity {
     }
 
     private LinearLayout createModuleStatusCard(SharedPreferences sp) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         boolean active = isModuleActive();
-        String lastOs = sp.getString(MediaBridgeProvider.KEY_LAST_HOOK_OS, "");
 
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        int heroBg = active ? p.successSoft : p.errorSoft;
+        int heroFg = active ? p.onSuccessSoft : p.onErrorSoft;
+        int heroAccent = active ? p.success : p.error;
 
-        // Header row with squircle status icon + OS badge
+        LinearLayout card = CouiWidgets.createCouiCard(this, heroBg);
+
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
-        topRow.setPadding(dp(16), dp(14), dp(16), dp(14));
+        topRow.setPadding(dp(16), dp(16), dp(16), dp(12));
 
-        IosWidgets.IosIconBadge icon = new IosWidgets.IosIconBadge(
+        CouiWidgets.CouiIconBadge icon = new CouiWidgets.CouiIconBadge(
                 this,
-                active ? IosWidgets.ICON_CHECK : IosWidgets.ICON_ALERT,
-                active ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_IOS_RED);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(38), dp(38));
+                active ? CouiWidgets.ICON_CHECK : CouiWidgets.ICON_ALERT,
+                heroAccent,
+                Color.WHITE);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(42), dp(42));
         iconLp.rightMargin = dp(13);
         topRow.addView(icon, iconLp);
 
@@ -620,14 +1317,14 @@ public class MainActivity extends Activity {
         statusTitle.setText(active
                 ? t("Module Active", "M\u00f4-\u0111un \u0111\u00e3 k\u00edch ho\u1ea1t")
                 : t("Module Not Active", "M\u00f4-\u0111un ch\u01b0a k\u00edch ho\u1ea1t"));
-        statusTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        statusTitle.setTextColor(heroFg);
         statusTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f);
         statusTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         txtCol.addView(statusTitle);
 
         TextView desc = new TextView(this);
-        desc.setTextColor(active ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_IOS_RED);
-        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+        desc.setTextColor(CouiWidgets.withAlpha(heroFg, 215));
+        desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.4f);
         desc.setPadding(0, dp(2), 0, 0);
         this.statusDescView = desc;
         refreshModuleStatusDesc();
@@ -635,52 +1332,49 @@ public class MainActivity extends Activity {
 
         topRow.addView(txtCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // Version pill on right
+        // COUI Version Capsule
         TextView verPill = new TextView(this);
-        verPill.setText("v3.7.0");
-        verPill.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
-        verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+        verPill.setText("v" + installedVersionName);
+        verPill.setTextColor(heroFg);
+        verPill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f);
         verPill.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        verPill.setPadding(dp(9), dp(4), dp(9), dp(4));
-        GradientDrawable vpBg = new GradientDrawable();
-        vpBg.setCornerRadius(dp(10));
-        vpBg.setColor(IosWidgets.COLOR_CARD_ELEVATED);
-        verPill.setBackground(vpBg);
+        verPill.setPadding(dp(10), dp(5), dp(10), dp(5));
+        verPill.setBackground(CouiWidgets.createCapsuleDrawable(this, CouiWidgets.withAlpha(heroAccent, 32)));
         topRow.addView(verPill);
 
         card.addView(topRow);
-        card.addView(IosWidgets.createHairline(this, 16));
 
-        // Balanced Dual Action Buttons inside card
+        // COUI Soft Capsule Action Buttons
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        actionRow.setPadding(dp(14), dp(2), dp(14), dp(14));
 
-        TextView forceBtn = IosWidgets.createIosButton(
+        TextView forceBtn = CouiWidgets.createCapsuleButton(
                 this,
                 t("Force Stop Settings", "Bu\u1ed9c d\u1eebng C\u00e0i \u0111\u1eb7t"),
-                0x2AFF453A,
-                IosWidgets.COLOR_IOS_RED,
+                heroAccent,
+                Color.WHITE,
                 v -> forceStopSettings());
-        TextView infoBtn = IosWidgets.createIosButton(
+        TextView infoBtn = CouiWidgets.createCapsuleButton(
                 this,
                 t("Settings Info", "Th\u00f4ng tin C\u00e0i \u0111\u1eb7t"),
-                IosWidgets.COLOR_CARD_ELEVATED,
-                IosWidgets.COLOR_LABEL_PRIMARY,
+                CouiWidgets.withAlpha(heroAccent, 28),
+                heroFg,
                 v -> openSettingsAppInfo());
 
-        actionRow.addView(forceBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        actionRow.addView(hSpacer(10));
-        actionRow.addView(infoBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        actionRow.addView(forceBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.1f));
+        actionRow.addView(hSpacer(8));
+        actionRow.addView(infoBtn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.9f));
         card.addView(actionRow);
 
         return card;
     }
 
-    // ==================== LANGUAGE CARD ====================
+    // ==================== COUI 17 APPEARANCE & LANGUAGE CARD ====================
 
     private LinearLayout createLanguageCard() {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = dp(12);
@@ -689,23 +1383,39 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(11), dp(16), dp(8));
+        row.setPadding(dp(16), dp(14), dp(16), dp(10));
 
-        IosWidgets.IosIconBadge globe = new IosWidgets.IosIconBadge(this, IosWidgets.ICON_GLOBE, IosWidgets.COLOR_IOS_BLUE);
-        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(dp(28), dp(28));
+        CouiWidgets.CouiIconBadge globe = new CouiWidgets.CouiIconBadge(
+                this, CouiWidgets.ICON_GLOBE, p.primarySoft, p.primaryText);
+        LinearLayout.LayoutParams gLp = new LinearLayout.LayoutParams(dp(34), dp(34));
         gLp.rightMargin = dp(12);
         row.addView(globe, gLp);
 
         TextView lbl = new TextView(this);
-        lbl.setText(t("Language", "Ng\u00f4n ng\u1eef"));
-        lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        lbl.setText(t("Appearance & Language", "Giao di\u1ec7n & Ng\u00f4n ng\u1eef"));
+        lbl.setTextColor(p.textPrimary);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.4f);
+        lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         row.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView modeChip = new TextView(this);
+        modeChip.setText(isLightTheme
+                ? t("COUI 17 \u2022 Light", "COUI 17 \u2022 S\u00e1ng")
+                : t("COUI 17 \u2022 Dark", "COUI 17 \u2022 T\u1ed1i"));
+        modeChip.setTextColor(p.primaryText);
+        modeChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.2f);
+        modeChip.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        modeChip.setPadding(dp(10), dp(4), dp(10), dp(4));
+        modeChip.setBackground(CouiWidgets.createCapsuleDrawable(this, p.primarySoft));
+        CouiWidgets.attachCouiPress(modeChip);
+        modeChip.setOnClickListener(v -> toggleLightTheme());
+        row.addView(modeChip);
         card.addView(row);
 
+        // 4-Language COUI Segmented Control
         LinearLayout segWrap = new LinearLayout(this);
-        segWrap.setPadding(dp(16), dp(2), dp(16), dp(12));
-        IosWidgets.IosSegmentedControl seg = new IosWidgets.IosSegmentedControl(
+        segWrap.setPadding(dp(14), dp(0), dp(14), dp(12));
+        CouiWidgets.CouiSegmentedControl seg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{"English", "Ti\u1ebfng Vi\u1ec7t", "\u4e2d\u6587", "\u0420\u0443\u0441\u0441\u043a\u0438\u0439"},
                 AppStrings.langToIndex(appLang),
@@ -713,66 +1423,94 @@ public class MainActivity extends Activity {
         segWrap.addView(seg, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(segWrap);
+
+        card.addView(CouiWidgets.createHairline(this, 16));
+
+        // 8 Official COUI 17 Accent Color Families Swatch Picker
+        LinearLayout accentBox = new LinearLayout(this);
+        accentBox.setOrientation(LinearLayout.VERTICAL);
+        accentBox.setPadding(dp(16), dp(10), dp(16), dp(12));
+
+        LinearLayout accentHeader = new LinearLayout(this);
+        accentHeader.setOrientation(LinearLayout.HORIZONTAL);
+        accentHeader.setGravity(Gravity.CENTER_VERTICAL);
+        accentHeader.setPadding(0, 0, 0, dp(8));
+
+        TextView aLbl = new TextView(this);
+        aLbl.setText(t("COUI Accent Color", "M\u00e0u nh\u1ea5n COUI 17"));
+        aLbl.setTextColor(p.textSecondary);
+        aLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
+        aLbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        accentHeader.addView(aLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        CouiWidgets.AccentFamily curFam = CouiWidgets.accentFamily(couiAccentIndex);
+        TextView aVal = new TextView(this);
+        aVal.setText(t(curFam.labelEn, curFam.labelVi));
+        aVal.setTextColor(p.primaryText);
+        aVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        aVal.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        accentHeader.addView(aVal);
+        accentBox.addView(accentHeader);
+
+        CouiWidgets.CouiAccentSwatchBar swatchBar = new CouiWidgets.CouiAccentSwatchBar(
+                this, couiAccentIndex, this::setCouiAccent);
+        accentBox.addView(swatchBar, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(accentBox);
+
         return card;
     }
 
     // ==================== REAL-TIME LIVE ABOUT PHONE PREVIEW CARD ====================
 
     private LinearLayout createLivePreviewCard() {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        // Header toolbar with LIVE badge + Pin Top + Fullscreen buttons
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(14), dp(10), dp(12), dp(10));
+        bar.setPadding(dp(16), dp(12), dp(14), dp(12));
 
         View liveDot = new View(this);
-        GradientDrawable dotBg = new GradientDrawable();
-        dotBg.setShape(GradientDrawable.OVAL);
-        dotBg.setColor(IosWidgets.COLOR_IOS_GREEN);
-        liveDot.setBackground(dotBg);
-        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(dp(8), dp(8));
-        dLp.rightMargin = dp(7);
+        liveDot.setBackground(CouiWidgets.createCapsuleDrawable(this, p.success));
+        LinearLayout.LayoutParams dLp = new LinearLayout.LayoutParams(dp(9), dp(9));
+        dLp.rightMargin = dp(8);
         bar.addView(liveDot, dLp);
 
         TextView lbl = new TextView(this);
         lbl.setText(t("Live Preview", "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp"));
-        lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        lbl.setTextColor(p.textPrimary);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         bar.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         pinToggleBtn = createMiniChipButton(
                 t("Pin Top", "Ghim \u0111\u1ea7u trang"),
-                0x280A84FF, IosWidgets.COLOR_IOS_BLUE,
+                p.primarySoft, p.primaryText,
                 v -> togglePinLivePreview());
         bar.addView(pinToggleBtn);
         bar.addView(hSpacer(6));
 
         TextView fullBtn = createMiniChipButton(
                 t("Fullscreen", "Ph\u00f3ng to"),
-                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                p.container, p.textPrimary,
                 v -> showFullscreenLivePreview());
         bar.addView(fullBtn);
         card.addView(bar);
-        card.addView(IosWidgets.createHairline(this, 0));
+        card.addView(CouiWidgets.createHairline(this, 0));
 
-        // Phone bezel container holding the live AboutPhoneLivePreview
         livePreviewBezel = new FrameLayout(this);
         livePreviewBezel.setClipToOutline(true);
-        final int bezelRadius = dp(20);
+        final int bezelRadius = dp(24);
         livePreviewBezel.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View view, Outline outline) {
                 outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), bezelRadius);
             }
         });
-        GradientDrawable bezelFrame = new GradientDrawable();
-        bezelFrame.setCornerRadius(bezelRadius);
-        bezelFrame.setColor(0xFF0A0F1A);
-        bezelFrame.setStroke(dp(1), 0x33FFFFFF);
-        livePreviewBezel.setBackground(bezelFrame);
+        livePreviewBezel.setBackground(new CouiSquircle.SquircleDrawable(
+                0xFF0A0F1A, bezelRadius, CouiSquircle.WEIGHT_NORMAL, p.cardStroke, dp(1)));
 
         liveAboutPreview = new AboutPhoneLivePreview(this, appLang, 0.72f);
         liveAboutPreview.setOnClickListener(v -> showFullscreenLivePreview());
@@ -794,18 +1532,16 @@ public class MainActivity extends Activity {
         tv.setTextColor(textColor);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        tv.setPadding(dp(10), dp(5), dp(10), dp(5));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(10));
-        gd.setColor(bgColor);
-        tv.setBackground(gd);
-        IosWidgets.attachTouchDim(tv);
+        tv.setPadding(dp(12), dp(6), dp(12), dp(6));
+        tv.setBackground(CouiWidgets.createCapsuleDrawable(this, bgColor));
+        CouiWidgets.attachCouiPress(tv);
         tv.setOnClickListener(l);
         return tv;
     }
 
     private void togglePinLivePreview() {
         if (livePreviewBezel == null || inlinePreviewHost == null || pinnedPreviewDock == null) return;
+        CouiWidgets.Palette p = CouiWidgets.palette();
         isPreviewPinned = !isPreviewPinned;
 
         ViewGroup curParent = (ViewGroup) livePreviewBezel.getParent();
@@ -816,27 +1552,26 @@ public class MainActivity extends Activity {
         if (isPreviewPinned) {
             pinnedPreviewDock.removeAllViews();
 
-            // Compact pinned header with Unpin + Fullscreen controls
             LinearLayout dockBar = new LinearLayout(this);
             dockBar.setOrientation(LinearLayout.HORIZONTAL);
             dockBar.setGravity(Gravity.CENTER_VERTICAL);
-            dockBar.setPadding(dp(2), 0, dp(2), dp(6));
+            dockBar.setPadding(dp(2), 0, dp(2), dp(8));
 
             TextView dLbl = new TextView(this);
             dLbl.setText(t("Live Preview (Pinned)", "Xem tr\u01b0\u1edbc tr\u1ef1c ti\u1ebfp (\u0110ang ghim)"));
-            dLbl.setTextColor(IosWidgets.COLOR_IOS_GREEN);
-            dLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            dLbl.setTextColor(p.success);
+            dLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
             dLbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             dockBar.addView(dLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             dockBar.addView(createMiniChipButton(
                     t("Fullscreen", "Ph\u00f3ng to"),
-                    IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                    p.container, p.textPrimary,
                     v -> showFullscreenLivePreview()));
             dockBar.addView(hSpacer(6));
             dockBar.addView(createMiniChipButton(
                     t("Unpin", "B\u1ecf ghim"),
-                    0x28FF453A, IosWidgets.COLOR_IOS_RED,
+                    p.errorSoft, p.onErrorSoft,
                     v -> togglePinLivePreview()));
             pinnedPreviewDock.addView(dockBar);
 
@@ -848,7 +1583,7 @@ public class MainActivity extends Activity {
             pinnedPreviewDock.addView(miniScroll, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, dockH));
             pinnedPreviewDock.addView(vSpacer(8));
-            pinnedPreviewDock.addView(IosWidgets.createHairline(this, 0));
+            pinnedPreviewDock.addView(CouiWidgets.createHairline(this, 0));
             pinnedPreviewDock.setVisibility(View.VISIBLE);
 
             inlinePreviewHost.setVisibility(View.GONE);
@@ -859,7 +1594,7 @@ public class MainActivity extends Activity {
             if (stickyNavBackdrop != null) stickyNavBackdrop.setAlpha(1f);
             if (stickyNavHairline != null) stickyNavHairline.setAlpha(1f);
             if (mainScrollContent != null) {
-                mainScrollContent.setPadding(dp(16), dp(10), dp(16), lastBottomInsetPx + dp(32));
+                mainScrollContent.setPadding(dp(16), dp(10), dp(16), lastBottomInsetPx + dp(34));
             }
         } else {
             pinnedPreviewDock.removeAllViews();
@@ -871,7 +1606,7 @@ public class MainActivity extends Activity {
                 pinToggleBtn.setText(t("Pin Top", "Ghim \u0111\u1ea7u trang"));
             }
             if (mainScrollContent != null) {
-                mainScrollContent.setPadding(dp(16), lastTopInsetPx + dp(56), dp(16), lastBottomInsetPx + dp(32));
+                mainScrollContent.setPadding(dp(16), lastTopInsetPx + dp(58), dp(16), lastBottomInsetPx + dp(34));
             }
         }
         syncLiveAboutPreview();
@@ -898,10 +1633,9 @@ public class MainActivity extends Activity {
         wrap.addView(fullPreview, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Floating iOS Close pill at top-right
         TextView closePill = createMiniChipButton(
                 t("\u2715  Close", "\u2715  \u0110\u00f3ng"),
-                0xC81C1C1E, Color.WHITE,
+                0xD01E232F, Color.WHITE,
                 v -> dlg.dismiss());
         FrameLayout.LayoutParams closeLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -928,25 +1662,25 @@ public class MainActivity extends Activity {
     // ==================== BANNER MEDIA CARD ====================
 
     private LinearLayout createBannerMediaCard(SharedPreferences sp) {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        card.addView(IosWidgets.createCardHeaderRow(
+        card.addView(CouiWidgets.createCardHeaderRow(
                 this,
-                IosWidgets.ICON_MEDIA,
-                IosWidgets.COLOR_IOS_BLUE,
+                CouiWidgets.ICON_MEDIA,
+                p.accentBlue,
                 t("About Phone Banner", "\u1ea2nh / Video th\u1ebb Gi\u1edbi thi\u1ec7u"),
                 t("Top header banner (OriginOS 5, 6 & 7)", "Bi\u1ec3u ng\u1eef \u0111\u1ea7u trang (OriginOS 5, 6 & 7)")));
 
-        card.addView(IosWidgets.createHairline(this, 58));
+        card.addView(CouiWidgets.createHairline(this, 66));
 
-        card.addView(createIosSwitchRow(
+        card.addView(createCouiSwitchRow(
                 t("Enable card media", "B\u1eadt \u1ea3nh / video th\u1ebb"),
                 sp.getBoolean(ConfigStore.KEY_CARD_ENABLED, true),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_CARD_ENABLED, checked).apply()));
 
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
 
-        // Status + Action Buttons block
         LinearLayout mediaBlock = new LinearLayout(this);
         mediaBlock.setOrientation(LinearLayout.VERTICAL);
         mediaBlock.setPadding(dp(16), dp(12), dp(16), dp(12));
@@ -957,47 +1691,47 @@ public class MainActivity extends Activity {
         LinearLayout pickRow = new LinearLayout(this);
         pickRow.setOrientation(LinearLayout.HORIZONTAL);
         pickRow.setPadding(0, dp(10), 0, dp(8));
-        pickRow.addView(IosWidgets.createIosButton(
+        pickRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Pick Video", "Ch\u1ecdn video"),
-                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
+                p.primary, p.onPrimary,
                 v -> pickMedia(REQ_PICK_CARD_VIDEO, "video/*")), weightLp());
         pickRow.addView(hSpacer(8));
-        pickRow.addView(IosWidgets.createIosButton(
+        pickRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Pick Image", "Ch\u1ecdn \u1ea3nh"),
-                0x280A84FF, IosWidgets.COLOR_IOS_BLUE,
+                p.primarySoft, p.primaryText,
                 v -> pickMedia(REQ_PICK_CARD_IMAGE, "image/*")), weightLp());
         mediaBlock.addView(pickRow);
 
         LinearLayout editRow = new LinearLayout(this);
         editRow.setOrientation(LinearLayout.HORIZONTAL);
-        editRow.addView(IosWidgets.createIosButton(
+        editRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Crop & Rotate", "C\u1eaft & Xoay"),
-                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                p.container, p.textPrimary,
                 v -> openEditor(true)), weightLp());
         editRow.addView(hSpacer(8));
-        editRow.addView(IosWidgets.createIosButton(
+        editRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Clear", "X\u00f3a"),
-                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                p.errorSoft, p.onErrorSoft,
                 v -> clearMedia(true)), weightLp());
         mediaBlock.addView(editRow);
         card.addView(mediaBlock);
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createIosSwitchRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(createCouiSwitchRow(
                 t("Mute card video", "T\u1eaft ti\u1ebfng video th\u1ebb"),
                 sp.getBoolean(ConfigStore.KEY_CARD_MUTED, true),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_CARD_MUTED, checked).apply()));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createIosSliderRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(createCouiSliderRow(
                 t("Card volume", "\u00c2m l\u01b0\u1ee3ng video th\u1ebb"),
-                "%", sp.getInt(ConfigStore.KEY_CARD_VOLUME, 60), 0, 100, IosWidgets.COLOR_IOS_BLUE,
+                "%", sp.getInt(ConfigStore.KEY_CARD_VOLUME, 60), 0, 100, p.accentBlue,
                 val -> sp.edit().putInt(ConfigStore.KEY_CARD_VOLUME, val).apply()));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createIosSliderRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(createCouiSliderRow(
                 t("Corner radius", "Bo g\u00f3c th\u1ebb"),
-                "dp", sp.getInt(ConfigStore.KEY_CARD_CORNER_DP, 18), 0, 36, IosWidgets.COLOR_IOS_BLUE,
+                "dp", sp.getInt(ConfigStore.KEY_CARD_CORNER_DP, 18), 0, 36, p.accentBlue,
                 val -> sp.edit().putInt(ConfigStore.KEY_CARD_CORNER_DP, val).apply()));
 
         return card;
@@ -1006,23 +1740,24 @@ public class MainActivity extends Activity {
     // ==================== BACKGROUND MEDIA CARD ====================
 
     private LinearLayout createBackgroundMediaCard(SharedPreferences sp) {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        card.addView(IosWidgets.createCardHeaderRow(
+        card.addView(CouiWidgets.createCardHeaderRow(
                 this,
-                IosWidgets.ICON_WALLPAPER,
-                IosWidgets.COLOR_IOS_PURPLE,
+                CouiWidgets.ICON_WALLPAPER,
+                p.accentViolet,
                 t("Full-Screen Background", "H\u00ecnh n\u1ec1n to\u00e0n m\u00e0n h\u00ecnh"),
                 t("Looping video or wallpaper behind About Phone", "Video l\u1eb7p ho\u1eb7c \u1ea3nh n\u1ec1n sau trang Gi\u1edbi thi\u1ec7u")));
 
-        card.addView(IosWidgets.createHairline(this, 58));
+        card.addView(CouiWidgets.createHairline(this, 66));
 
-        card.addView(createIosSwitchRow(
+        card.addView(createCouiSwitchRow(
                 t("Enable background media", "B\u1eadt \u1ea3nh / video n\u1ec1n"),
                 sp.getBoolean(ConfigStore.KEY_BG_ENABLED, true),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_BG_ENABLED, checked).apply()));
 
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
 
         LinearLayout mediaBlock = new LinearLayout(this);
         mediaBlock.setOrientation(LinearLayout.VERTICAL);
@@ -1034,53 +1769,53 @@ public class MainActivity extends Activity {
         LinearLayout pickRow = new LinearLayout(this);
         pickRow.setOrientation(LinearLayout.HORIZONTAL);
         pickRow.setPadding(0, dp(10), 0, dp(8));
-        pickRow.addView(IosWidgets.createIosButton(
+        pickRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Pick Video", "Ch\u1ecdn video"),
-                IosWidgets.COLOR_IOS_PURPLE, Color.WHITE,
+                p.accentViolet, p.onPrimary,
                 v -> pickMedia(REQ_PICK_BG_VIDEO, "video/*")), weightLp());
         pickRow.addView(hSpacer(8));
-        pickRow.addView(IosWidgets.createIosButton(
+        pickRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Pick Image", "Ch\u1ecdn \u1ea3nh"),
-                0x28BF5AF2, IosWidgets.COLOR_IOS_PURPLE,
+                p.primarySoft, p.primaryText,
                 v -> pickMedia(REQ_PICK_BG_IMAGE, "image/*")), weightLp());
         mediaBlock.addView(pickRow);
 
         LinearLayout editRow = new LinearLayout(this);
         editRow.setOrientation(LinearLayout.HORIZONTAL);
-        editRow.addView(IosWidgets.createIosButton(
+        editRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Crop & Rotate", "C\u1eaft & Xoay"),
-                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                p.container, p.textPrimary,
                 v -> openEditor(false)), weightLp());
         editRow.addView(hSpacer(8));
-        editRow.addView(IosWidgets.createIosButton(
+        editRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Clear", "X\u00f3a"),
-                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                p.errorSoft, p.onErrorSoft,
                 v -> clearMedia(false)), weightLp());
         mediaBlock.addView(editRow);
         card.addView(mediaBlock);
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createIosSwitchRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(createCouiSwitchRow(
                 t("Mute background video", "T\u1eaft ti\u1ebfng video n\u1ec1n"),
                 sp.getBoolean(ConfigStore.KEY_BG_MUTED, true),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_BG_MUTED, checked).apply()));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createIosSliderRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(createCouiSliderRow(
                 t("Background volume", "\u00c2m l\u01b0\u1ee3ng video n\u1ec1n"),
-                "%", sp.getInt(ConfigStore.KEY_BG_VOLUME, 40), 0, 100, IosWidgets.COLOR_IOS_PURPLE,
+                "%", sp.getInt(ConfigStore.KEY_BG_VOLUME, 40), 0, 100, p.accentViolet,
                 val -> sp.edit().putInt(ConfigStore.KEY_BG_VOLUME, val).apply()));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createIosSliderRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(createCouiSliderRow(
                 t("Dark scrim dim", "\u0110\u1ed9 t\u1ed1i l\u1edbp ph\u1ee7 n\u1ec1n"),
-                "%", sp.getInt(ConfigStore.KEY_BG_DIM_ALPHA, 35), 0, 85, IosWidgets.COLOR_IOS_PURPLE,
+                "%", sp.getInt(ConfigStore.KEY_BG_DIM_ALPHA, 35), 0, 85, p.accentViolet,
                 val -> sp.edit().putInt(ConfigStore.KEY_BG_DIM_ALPHA, val).apply()));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createIosSliderRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(createCouiSliderRow(
                 t("Info card opacity", "\u0110\u1ed9 m\u1edd th\u1ebb th\u00f4ng tin"),
-                "%", sp.getInt(ConfigStore.KEY_BG_CARD_ALPHA, 75), 0, 100, IosWidgets.COLOR_IOS_PURPLE,
+                "%", sp.getInt(ConfigStore.KEY_BG_CARD_ALPHA, 75), 0, 100, p.accentViolet,
                 val -> sp.edit().putInt(ConfigStore.KEY_BG_CARD_ALPHA, val).apply()));
 
         return card;
@@ -1089,28 +1824,28 @@ public class MainActivity extends Activity {
     // ==================== DEVICE LOGO & EVOLUTION X LED CARD ====================
 
     private LinearLayout createDeviceLogoCard(SharedPreferences sp) {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        card.addView(IosWidgets.createCardHeaderRow(
+        card.addView(CouiWidgets.createCardHeaderRow(
                 this,
-                IosWidgets.ICON_SPARKLES,
-                IosWidgets.COLOR_IOS_PINK,
+                CouiWidgets.ICON_SPARKLES,
+                p.accentRed,
                 t("Device Logo & Evolution X LED", "Logo t\u00ean m\u00e1y & LED Evo X"),
                 t("Custom text/PNG logo, RGB fill & white outline wave", "\u0110\u1ed5i ch\u1eef/PNG, m\u00e0u RGB & vi\u1ec1n LED tr\u1eafng ch\u1ea1y")));
 
-        card.addView(IosWidgets.createHairline(this, 58));
+        card.addView(CouiWidgets.createHairline(this, 66));
 
-        final IosWidgets.IosSwitch[] logoEnableHolder = new IosWidgets.IosSwitch[1];
-        LinearLayout enableRow = createIosSwitchRowWithHolder(
+        final CouiWidgets.CouiSwitch[] logoEnableHolder = new CouiWidgets.CouiSwitch[1];
+        LinearLayout enableRow = createCouiSwitchRowWithHolder(
                 t("Enable custom logo / title", "B\u1eadt t\u00f9y ch\u1ec9nh logo / t\u00ean m\u00e1y"),
                 sp.getBoolean(ConfigStore.KEY_LOGO_ENABLED, false),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_LOGO_ENABLED, checked).apply(),
                 logoEnableHolder);
         this.logoEnableSwitch = logoEnableHolder[0];
         card.addView(enableRow);
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
 
-        // Mode Segmented Control
         String curMode = sp.getString(ConfigStore.KEY_LOGO_MODE, ConfigStore.LOGO_MODE_TEXT);
         final boolean[] isImgModeState = new boolean[]{ConfigStore.LOGO_MODE_IMAGE.equals(curMode)};
 
@@ -1123,7 +1858,7 @@ public class MainActivity extends Activity {
 
         LinearLayout segWrap = new LinearLayout(this);
         segWrap.setPadding(dp(16), dp(12), dp(16), dp(8));
-        IosWidgets.IosSegmentedControl modeSeg = new IosWidgets.IosSegmentedControl(
+        CouiWidgets.CouiSegmentedControl modeSeg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{t("Text Logo", "Ch\u1ebf \u0111\u1ed9 ch\u1eef"), t("PNG Image", "\u1ea2nh PNG")},
                 isImgModeState[0] ? 1 : 0,
@@ -1140,20 +1875,19 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         card.addView(segWrap);
 
-        // Text Mode Panel
         final String defaultModelSuffix = RgbLogoEffect.detectDefaultModelSuffix();
         final Drawable stockBrandDrawable = RgbLogoEffect.loadStockBrandDrawable(this, dp(22));
         final int brandGapPx = dp(8);
 
-        etLogoText = addIosGroupedInput(textPanel,
+        etLogoText = addCouiInput(textPanel,
                 t("Model text (next to logo)", "Ch\u1eef t\u00ean m\u00e1y (k\u1ebf b\u00ean logo)"),
                 t("e.g. ", "VD: ") + defaultModelSuffix + t("  or  13 Ultra", "  ho\u1eb7c  13 Ultra"),
                 sp.getString(ConfigStore.KEY_LOGO_TEXT, ""));
-        textPanel.addView(IosWidgets.createHairline(this, 16));
+        textPanel.addView(CouiWidgets.createHairline(this, 16));
 
-        final IosWidgets.IosSwitch[] hideBrandHolder = new IosWidgets.IosSwitch[1];
+        final CouiWidgets.CouiSwitch[] hideBrandHolder = new CouiWidgets.CouiSwitch[1];
         boolean initHideBrand = sp.getBoolean(ConfigStore.KEY_LOGO_HIDE_BRAND, false);
-        textPanel.addView(createIosSwitchRowWithHolder(
+        textPanel.addView(createCouiSwitchRowWithHolder(
                 t("Hide stock brand icon (iQOO / vivo)", "\u1ea8n logo h\u00e3ng g\u1ed1c (iQOO / vivo)"),
                 initHideBrand,
                 checked -> {
@@ -1162,14 +1896,14 @@ public class MainActivity extends Activity {
                 },
                 hideBrandHolder));
 
-        // Image Mode Panel — Dual PNG Slots (Brand Logo PNG + Model Text PNG)
+        // Image Mode Panel — Dual PNG Slots
         LinearLayout brandImgBox = new LinearLayout(this);
         brandImgBox.setOrientation(LinearLayout.VERTICAL);
         brandImgBox.setPadding(dp(16), dp(6), dp(16), dp(12));
 
         TextView brandSlotLbl = new TextView(this);
         brandSlotLbl.setText(t("1. Brand Logo PNG (iQOO / vivo slot)", "1. \u1ea2nh Logo h\u00e3ng PNG (v\u1ecb tr\u00ed iQOO)"));
-        brandSlotLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        brandSlotLbl.setTextColor(p.textSecondary);
         brandSlotLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         brandSlotLbl.setPadding(0, 0, 0, dp(6));
         brandImgBox.addView(brandSlotLbl);
@@ -1180,19 +1914,19 @@ public class MainActivity extends Activity {
         LinearLayout brandImgBtnRow = new LinearLayout(this);
         brandImgBtnRow.setOrientation(LinearLayout.HORIZONTAL);
         brandImgBtnRow.setPadding(0, dp(9), 0, 0);
-        brandImgBtnRow.addView(IosWidgets.createIosButton(
+        brandImgBtnRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Pick Brand PNG", "Ch\u1ecdn \u1ea3nh Logo h\u00e3ng"),
-                IosWidgets.COLOR_IOS_PINK, Color.WHITE,
+                p.accentViolet, p.onPrimary,
                 v -> pickMedia(REQ_PICK_LOGO_BRAND_IMAGE, "image/*")), weightLp());
         brandImgBtnRow.addView(hSpacer(8));
-        brandImgBtnRow.addView(IosWidgets.createIosButton(
+        brandImgBtnRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Clear", "X\u00f3a"),
-                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                p.errorSoft, p.onErrorSoft,
                 v -> clearBrandLogoImage()), weightLp());
         brandImgBox.addView(brandImgBtnRow);
         imagePanel.addView(brandImgBox);
 
-        imagePanel.addView(IosWidgets.createHairline(this, 16));
+        imagePanel.addView(CouiWidgets.createHairline(this, 16));
 
         LinearLayout textImgBox = new LinearLayout(this);
         textImgBox.setOrientation(LinearLayout.VERTICAL);
@@ -1200,7 +1934,7 @@ public class MainActivity extends Activity {
 
         TextView textSlotLbl = new TextView(this);
         textSlotLbl.setText(t("2. Model Text PNG", "2. \u1ea2nh Ch\u1eef k\u1ebf b\u00ean PNG") + " (" + defaultModelSuffix + ")");
-        textSlotLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        textSlotLbl.setTextColor(p.textSecondary);
         textSlotLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         textSlotLbl.setPadding(0, 0, 0, dp(6));
         textImgBox.addView(textSlotLbl);
@@ -1211,24 +1945,24 @@ public class MainActivity extends Activity {
         LinearLayout imgBtnRow = new LinearLayout(this);
         imgBtnRow.setOrientation(LinearLayout.HORIZONTAL);
         imgBtnRow.setPadding(0, dp(9), 0, 0);
-        imgBtnRow.addView(IosWidgets.createIosButton(
+        imgBtnRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Pick Text PNG", "Ch\u1ecdn \u1ea3nh Ch\u1eef"),
-                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
+                p.primary, p.onPrimary,
                 v -> pickMedia(REQ_PICK_LOGO_IMAGE, "image/*")), weightLp());
         imgBtnRow.addView(hSpacer(8));
-        imgBtnRow.addView(IosWidgets.createIosButton(
+        imgBtnRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Clear", "X\u00f3a"),
-                0x24FF453A, IosWidgets.COLOR_IOS_RED,
+                p.errorSoft, p.onErrorSoft,
                 v -> clearLogoImage()), weightLp());
         textImgBox.addView(imgBtnRow);
         imagePanel.addView(textImgBox);
 
-        imagePanel.addView(IosWidgets.createHairline(this, 16));
+        imagePanel.addView(CouiWidgets.createHairline(this, 16));
 
         final int[] logoHeightDpState = new int[]{Math.max(24, Math.min(96, sp.getInt(ConfigStore.KEY_LOGO_HEIGHT_DP, 44)))};
-        imagePanel.addView(createIosSliderRow(
+        imagePanel.addView(createCouiSliderRow(
                 t("Logo height", "Chi\u1ec1u cao logo"),
-                "dp", logoHeightDpState[0], 24, 96, IosWidgets.COLOR_IOS_PINK,
+                "dp", logoHeightDpState[0], 24, 96, p.accentRed,
                 val -> {
                     logoHeightDpState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_LOGO_HEIGHT_DP, val).apply();
@@ -1246,8 +1980,8 @@ public class MainActivity extends Activity {
         card.addView(textPanel);
         card.addView(imagePanel);
 
-        // ===== Separated Brand Logo RGB (iQOO) + Model Text RGB (Z9 Turbo) + White Outline =====
-        card.addView(IosWidgets.createHairline(this, 16));
+        // ===== Separated Brand Logo RGB + Model Text RGB + White Outline =====
+        card.addView(CouiWidgets.createHairline(this, 16));
 
         boolean legacyRgbOn = sp.getBoolean(ConfigStore.KEY_LOGO_RGB_ENABLED, false);
         int legacyStyle = sp.getInt(ConfigStore.KEY_LOGO_RGB_STYLE, RgbLogoEffect.STYLE_RAINBOW);
@@ -1268,17 +2002,17 @@ public class MainActivity extends Activity {
         final int[] outlineSpeedState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, legacySpeed)};
         final int[] outlineGlowState = new int[]{sp.getInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, sp.getInt(ConfigStore.KEY_LOGO_RGB_GLOW, 70))};
 
-        final IosWidgets.IosSwitch[] brandRgbSwHolder = new IosWidgets.IosSwitch[1];
-        final IosWidgets.IosSwitch[] textRgbSwHolder = new IosWidgets.IosSwitch[1];
-        final IosWidgets.IosSwitch[] whiteOutlineHolder = new IosWidgets.IosSwitch[1];
+        final CouiWidgets.CouiSwitch[] brandRgbSwHolder = new CouiWidgets.CouiSwitch[1];
+        final CouiWidgets.CouiSwitch[] textRgbSwHolder = new CouiWidgets.CouiSwitch[1];
+        final CouiWidgets.CouiSwitch[] whiteOutlineHolder = new CouiWidgets.CouiSwitch[1];
 
-        // Live OLED Preview Stage showing REAL stock iQOO/vivo + Text OR Dual PNGs!
+        // Live Dark OLED Preview Stage for crisp RGB LED visibility
         FrameLayout previewBox = new FrameLayout(this);
-        previewBox.setPadding(dp(12), dp(14), dp(12), dp(14));
+        previewBox.setPadding(dp(12), dp(16), dp(12), dp(16));
         GradientDrawable prevBg = new GradientDrawable();
-        prevBg.setCornerRadius(dp(14));
-        prevBg.setColor(0xFF0E0E10);
-        prevBg.setStroke(Math.max(1, dp(1) / 2), 0x22FFFFFF);
+        prevBg.setCornerRadius(dp(20));
+        prevBg.setColor(0xFF0C0E14);
+        prevBg.setStroke(Math.max(1, dp(1)), p.divider);
         previewBox.setBackground(prevBg);
         LinearLayout.LayoutParams prevLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1314,7 +2048,7 @@ public class MainActivity extends Activity {
         previewPngPlaceholder.setText(t(
                 "Pick Brand PNG and/or Model Text PNG above",
                 "Ch\u1ecdn \u1ea3nh Logo h\u00e3ng v\u00e0/ho\u1eb7c \u1ea3nh Ch\u1eef \u1edf tr\u00ean"));
-        previewPngPlaceholder.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        previewPngPlaceholder.setTextColor(0xFFAAB4CA);
         previewPngPlaceholder.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
         previewPngPlaceholder.setGravity(Gravity.CENTER);
         previewPngPlaceholder.setPadding(0, dp(10), 0, dp(10));
@@ -1369,10 +2103,10 @@ public class MainActivity extends Activity {
             }
         });
 
-        // === Channel 1: Stock Brand Logo RGB (iQOO / vivo) ===
-        card.addView(IosWidgets.createHairline(this, 16));
+        // Channel 1: Brand Logo RGB
+        card.addView(CouiWidgets.createHairline(this, 16));
         card.addView(createLogoChannelSection(
-                IosWidgets.ICON_SPARKLES, IosWidgets.COLOR_IOS_PINK,
+                CouiWidgets.ICON_SPARKLES, p.accentRed,
                 t("Brand Logo RGB (iQOO / vivo)", "M\u00e0u RGB Logo h\u00e3ng (iQOO / vivo)"),
                 brandRgbOn[0], brandRgbSwHolder,
                 isChecked -> {
@@ -1407,10 +2141,10 @@ public class MainActivity extends Activity {
                     refreshPreview.run();
                 }));
 
-        // === Channel 2: Model Text RGB (e.g. Z9 Turbo) ===
-        card.addView(IosWidgets.createHairline(this, 16));
+        // Channel 2: Model Text RGB
+        card.addView(CouiWidgets.createHairline(this, 16));
         card.addView(createLogoChannelSection(
-                IosWidgets.ICON_LAYER_TEXT, IosWidgets.COLOR_IOS_BLUE,
+                CouiWidgets.ICON_LAYER_TEXT, p.accentBlue,
                 t("Model Text RGB", "M\u00e0u RGB Ch\u1eef k\u1ebf b\u00ean") + " (" + defaultModelSuffix + ")",
                 textRgbOn[0], textRgbSwHolder,
                 isChecked -> {
@@ -1445,8 +2179,8 @@ public class MainActivity extends Activity {
                     refreshPreview.run();
                 }));
 
-        // === Channel 3: Independent White LED Outline Wave ===
-        card.addView(IosWidgets.createHairline(this, 16));
+        // Channel 3: Independent White LED Outline Wave
+        card.addView(CouiWidgets.createHairline(this, 16));
         final LinearLayout outlineBody = new LinearLayout(this);
         outlineBody.setOrientation(LinearLayout.VERTICAL);
         outlineBody.setVisibility(outlineOnState[0] ? View.VISIBLE : View.GONE);
@@ -1456,19 +2190,21 @@ public class MainActivity extends Activity {
         outlineHeader.setGravity(Gravity.CENTER_VERTICAL);
         outlineHeader.setPadding(dp(16), dp(12), dp(16), dp(12));
 
-        IosWidgets.IosIconBadge outlineBadge = new IosWidgets.IosIconBadge(this, IosWidgets.ICON_LAYER_BORDER, 0xFF636366);
-        LinearLayout.LayoutParams obLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        CouiWidgets.CouiIconBadge outlineBadge = new CouiWidgets.CouiIconBadge(
+                this, CouiWidgets.ICON_LAYER_BORDER,
+                p.container, p.textPrimary);
+        LinearLayout.LayoutParams obLp = new LinearLayout.LayoutParams(dp(30), dp(30));
         obLp.rightMargin = dp(11);
         outlineHeader.addView(outlineBadge, obLp);
 
         TextView outlineTitle = new TextView(this);
         outlineTitle.setText(t("White LED outline beam", "Vi\u1ec1n LED tr\u1eafng ch\u1ea1y"));
-        outlineTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        outlineTitle.setTextColor(p.textPrimary);
         outlineTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         outlineTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         outlineHeader.addView(outlineTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        IosWidgets.IosSwitch outlineSw = new IosWidgets.IosSwitch(this);
+        CouiWidgets.CouiSwitch outlineSw = new CouiWidgets.CouiSwitch(this);
         outlineSw.setCheckedSilent(outlineOnState[0]);
         outlineSw.setOnCheckedChangeListener((b, isChecked) -> {
             outlineOnState[0] = isChecked;
@@ -1483,17 +2219,17 @@ public class MainActivity extends Activity {
         outlineHeader.addView(outlineSw);
         card.addView(outlineHeader);
 
-        outlineBody.addView(createIosSliderRow(
+        outlineBody.addView(createCouiSliderRow(
                 t("Outline LED speed", "T\u1ed1c \u0111\u1ed9 LED vi\u1ec1n"),
-                "x", outlineSpeedState[0], 1, 10, Color.WHITE,
+                "x", outlineSpeedState[0], 1, 10, p.primary,
                 val -> {
                     outlineSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_LOGO_OUTLINE_SPEED, val).apply();
                     refreshPreview.run();
                 }));
-        outlineBody.addView(createIosSliderRow(
+        outlineBody.addView(createCouiSliderRow(
                 t("Outline LED glow", "\u0110\u1ed9 s\u00e1ng LED vi\u1ec1n"),
-                "%", outlineGlowState[0], 0, 100, Color.WHITE,
+                "%", outlineGlowState[0], 0, 100, p.primary,
                 val -> {
                     outlineGlowState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_LOGO_OUTLINE_GLOW, val).apply();
@@ -1503,15 +2239,15 @@ public class MainActivity extends Activity {
 
         previewBox.post(refreshPreview);
 
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
 
         // Bottom Save & Reset buttons
         LinearLayout actionRow = new LinearLayout(this);
         actionRow.setOrientation(LinearLayout.HORIZONTAL);
-        actionRow.setPadding(dp(14), dp(12), dp(14), dp(12));
-        actionRow.addView(IosWidgets.createIosButton(
+        actionRow.setPadding(dp(14), dp(12), dp(14), dp(14));
+        actionRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Save Logo", "L\u01b0u logo"),
-                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
+                p.primary, p.onPrimary,
                 v -> {
                     boolean active = !getTrimmed(etLogoText).isEmpty()
                             || (hideBrandHolder[0] != null && hideBrandHolder[0].isChecked())
@@ -1531,9 +2267,9 @@ public class MainActivity extends Activity {
                             Toast.LENGTH_LONG).show();
                 }), weightLp());
         actionRow.addView(hSpacer(10));
-        actionRow.addView(IosWidgets.createIosButton(
+        actionRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Reset", "Kh\u00f4i ph\u1ee5c g\u1ed1c"),
-                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                p.container, p.textPrimary,
                 v -> resetDeviceLogo(
                         logoEnableHolder[0], hideBrandHolder[0],
                         brandRgbSwHolder[0], textRgbSwHolder[0], whiteOutlineHolder[0])),
@@ -1545,10 +2281,11 @@ public class MainActivity extends Activity {
 
     private View createLogoChannelSection(
             int iconType, int accentColor, String title,
-            boolean initialEnabled, IosWidgets.IosSwitch[] swHolder, BoolCallback onToggle,
+            boolean initialEnabled, CouiWidgets.CouiSwitch[] swHolder, BoolCallback onToggle,
             int initialStyle, IntCallback onStyle,
             String speedLabel, int initialSpeed, IntCallback onSpeed,
             String glowLabel, int initialGlow, IntCallback onGlow) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
 
@@ -1561,19 +2298,22 @@ public class MainActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(16), dp(12), dp(16), dp(12));
 
-        IosWidgets.IosIconBadge badge = new IosWidgets.IosIconBadge(this, iconType, accentColor);
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        CouiWidgets.CouiIconBadge badge = new CouiWidgets.CouiIconBadge(
+                this, iconType,
+                CouiWidgets.softTint(accentColor),
+                CouiWidgets.onSoftTint(accentColor));
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(30), dp(30));
         bLp.rightMargin = dp(11);
         header.addView(badge, bLp);
 
         TextView tv = new TextView(this);
         tv.setText(title);
-        tv.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        tv.setTextColor(p.textPrimary);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         header.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        IosWidgets.IosSwitch sw = new IosWidgets.IosSwitch(this);
+        CouiWidgets.CouiSwitch sw = new CouiWidgets.CouiSwitch(this);
         sw.setCheckedSilent(initialEnabled);
         sw.setOnCheckedChangeListener((b, isChecked) -> {
             body.setVisibility(isChecked ? View.VISIBLE : View.GONE);
@@ -1587,7 +2327,7 @@ public class MainActivity extends Activity {
 
         LinearLayout segWrap = new LinearLayout(this);
         segWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
-        IosWidgets.IosSegmentedControl seg = new IosWidgets.IosSegmentedControl(
+        CouiWidgets.CouiSegmentedControl seg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{
                         t("Evo X", "C\u1ea7u v\u1ed3ng"),
@@ -1601,8 +2341,8 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         body.addView(segWrap);
 
-        body.addView(createIosSliderRow(speedLabel, "x", initialSpeed, 1, 10, accentColor, onSpeed));
-        body.addView(createIosSliderRow(glowLabel, "%", initialGlow, 0, 100, accentColor, onGlow));
+        body.addView(createCouiSliderRow(speedLabel, "x", initialSpeed, 1, 10, accentColor, onSpeed));
+        body.addView(createCouiSliderRow(glowLabel, "%", initialGlow, 0, 100, accentColor, onGlow));
         box.addView(body);
         return box;
     }
@@ -1610,68 +2350,69 @@ public class MainActivity extends Activity {
     // ==================== CUSTOM PHONE SPECS CARD ====================
 
     private LinearLayout createPhoneSpecsCard(SharedPreferences sp) {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        card.addView(IosWidgets.createCardHeaderRow(
+        card.addView(CouiWidgets.createCardHeaderRow(
                 this,
-                IosWidgets.ICON_CPU,
-                IosWidgets.COLOR_IOS_ORANGE,
+                CouiWidgets.ICON_CPU,
+                p.accentOrange,
                 t("Custom Phone Specs", "T\u00f9y ch\u1ec9nh th\u00f4ng s\u1ed1 \u0111i\u1ec7n tho\u1ea1i"),
                 t("All 6 hardware fields on OriginOS 5, 6 & 7", "H\u1ed7 tr\u1ee3 \u0111\u1ea7y \u0111\u1ee7 6/6 m\u1ee5c th\u00f4ng s\u1ed1")));
 
-        card.addView(IosWidgets.createHairline(this, 58));
+        card.addView(CouiWidgets.createHairline(this, 66));
 
-        final IosWidgets.IosSwitch[] enableHolder = new IosWidgets.IosSwitch[1];
-        card.addView(createIosSwitchRowWithHolder(
+        final CouiWidgets.CouiSwitch[] enableHolder = new CouiWidgets.CouiSwitch[1];
+        card.addView(createCouiSwitchRowWithHolder(
                 t("Enable custom specs", "B\u1eadt t\u00f9y ch\u1ec9nh th\u00f4ng s\u1ed1"),
                 sp.getBoolean(ConfigStore.KEY_SPECS_ENABLED, false),
                 checked -> sp.edit().putBoolean(ConfigStore.KEY_SPECS_ENABLED, checked).apply(),
                 enableHolder));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        etSpecCpu = addIosGroupedInput(card,
+        card.addView(CouiWidgets.createHairline(this, 16));
+        etSpecCpu = addCouiInput(card,
                 t("Processor", "B\u1ed9 x\u1eed l\u00fd"),
                 t("e.g. 4.32 GHz Snapdragon\u00AE 8 Elite", "VD: 4,32 GHz Snapdragon\u00AE 8 Elite"),
                 sp.getString(ConfigStore.KEY_SPECS_CPU, ""));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        etSpecRam = addIosGroupedInput(card,
+        card.addView(CouiWidgets.createHairline(this, 16));
+        etSpecRam = addCouiInput(card,
                 "RAM",
                 t("e.g. 16 GB", "VD: 16 GB"),
                 sp.getString(ConfigStore.KEY_SPECS_RAM, ""));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        etSpecStorage = addIosGroupedInput(card,
+        card.addView(CouiWidgets.createHairline(this, 16));
+        etSpecStorage = addCouiInput(card,
                 t("Phone storage", "B\u1ed9 nh\u1edb \u0111i\u1ec7n tho\u1ea1i"),
                 t("e.g. 512 GB", "VD: 512 GB"),
                 sp.getString(ConfigStore.KEY_SPECS_STORAGE, ""));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        etSpecCompress = addIosGroupedInput(card,
+        card.addView(CouiWidgets.createHairline(this, 16));
+        etSpecCompress = addCouiInput(card,
                 t("Storage compression", "N\u00e9n l\u01b0u tr\u1eef"),
                 t("e.g. 50 GB", "VD: 50 GB"),
                 sp.getString(ConfigStore.KEY_SPECS_COMPRESS, ""));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        etSpecChip = addIosGroupedInput(card,
+        card.addView(CouiWidgets.createHairline(this, 16));
+        etSpecChip = addCouiInput(card,
                 "Chip",
                 t("e.g. Supercomputing Chip Q2", "VD: Chip th\u1ec3 thao \u0111i\u1ec7n t\u1eed Q2"),
                 sp.getString(ConfigStore.KEY_SPECS_CHIP, ""));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        etSpecBattery = addIosGroupedInput(card,
+        card.addView(CouiWidgets.createHairline(this, 16));
+        etSpecBattery = addCouiInput(card,
                 t("Battery capacity", "Dung l\u01b0\u1ee3ng pin"),
                 t("e.g. 7000 mAh", "VD: 7000 mAh"),
                 sp.getString(ConfigStore.KEY_SPECS_BATTERY, ""));
 
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
 
         LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnRow.setPadding(dp(14), dp(12), dp(14), dp(12));
-        btnRow.addView(IosWidgets.createIosButton(
+        btnRow.setPadding(dp(14), dp(12), dp(14), dp(14));
+        btnRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Save Specs", "L\u01b0u th\u00f4ng s\u1ed1"),
-                IosWidgets.COLOR_IOS_BLUE, Color.WHITE,
+                p.primary, p.onPrimary,
                 v -> {
                     if (hasAnySpecText() && enableHolder[0] != null && !enableHolder[0].isChecked()) {
                         enableHolder[0].setChecked(true);
@@ -1679,9 +2420,9 @@ public class MainActivity extends Activity {
                     saveSpecsToPrefs(true);
                 }), weightLp());
         btnRow.addView(hSpacer(10));
-        btnRow.addView(IosWidgets.createIosButton(
+        btnRow.addView(CouiWidgets.createCapsuleButton(
                 this, t("Reset All", "Kh\u00f4i ph\u1ee5c g\u1ed1c"),
-                IosWidgets.COLOR_CARD_ELEVATED, IosWidgets.COLOR_LABEL_PRIMARY,
+                p.container, p.textPrimary,
                 v -> resetSpecs(enableHolder[0])), weightLp());
         card.addView(btnRow);
 
@@ -1691,16 +2432,17 @@ public class MainActivity extends Activity {
     // ==================== VIVO ACCOUNT CARD RGB (3 INDEPENDENT LAYERS) ====================
 
     private LinearLayout createAccountCardRgbCard(SharedPreferences sp) {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        card.addView(IosWidgets.createCardHeaderRow(
+        card.addView(CouiWidgets.createCardHeaderRow(
                 this,
-                IosWidgets.ICON_PERSON,
-                IosWidgets.COLOR_IOS_INDIGO,
+                CouiWidgets.ICON_PERSON,
+                p.accentViolet,
                 t("Vivo Account Card RGB", "Th\u1ebb T\u00e0i kho\u1ea3n vivo RGB"),
                 t("Independent Background, Border & Name LED", "T\u00e1ch ri\u00eang LED N\u1ec1n, Vi\u1ec1n v\u00e0 T\u00ean t\u00e0i kho\u1ea3n")));
 
-        card.addView(IosWidgets.createHairline(this, 58));
+        card.addView(CouiWidgets.createHairline(this, 66));
 
         boolean initMaster = sp.getBoolean(ConfigStore.KEY_ACC_RGB_ENABLED, false);
         final boolean[] bgOnState = new boolean[]{sp.getBoolean(ConfigStore.KEY_ACC_BG_ENABLED, false)};
@@ -1721,7 +2463,7 @@ public class MainActivity extends Activity {
         final LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.VERTICAL);
 
-        // Live Settings Vivo Account Card Preview
+        // Live Settings Vivo Account Card Preview (with real-time GitHub avatar!)
         final LinearLayout previewCard = new LinearLayout(this);
         previewCard.setOrientation(LinearLayout.HORIZONTAL);
         previewCard.setGravity(Gravity.CENTER_VERTICAL);
@@ -1730,19 +2472,11 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         prevLp.setMargins(dp(14), dp(12), dp(14), dp(10));
 
-        TextView avatarBadge = new TextView(this);
-        avatarBadge.setText("V");
-        avatarBadge.setTextColor(Color.WHITE);
-        avatarBadge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        avatarBadge.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        avatarBadge.setGravity(Gravity.CENTER);
-        GradientDrawable avBg = new GradientDrawable();
-        avBg.setShape(GradientDrawable.OVAL);
-        avBg.setColor(IosWidgets.COLOR_IOS_BLUE);
-        avatarBadge.setBackground(avBg);
-        LinearLayout.LayoutParams avLp = new LinearLayout.LayoutParams(dp(40), dp(40));
+        CouiWidgets.AuthorAvatarView accAvatar = new CouiWidgets.AuthorAvatarView(this, "H", false);
+        liveAvatarViews.add(accAvatar);
+        LinearLayout.LayoutParams avLp = new LinearLayout.LayoutParams(dp(42), dp(42));
         avLp.rightMargin = dp(12);
-        previewCard.addView(avatarBadge, avLp);
+        previewCard.addView(accAvatar, avLp);
 
         LinearLayout textCol = new LinearLayout(this);
         textCol.setOrientation(LinearLayout.VERTICAL);
@@ -1764,7 +2498,7 @@ public class MainActivity extends Activity {
 
         TextView chevron = new TextView(this);
         chevron.setText("\u203A");
-        chevron.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        chevron.setTextColor(0xFFAAB4CA);
         chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
         previewCard.addView(chevron);
 
@@ -1775,7 +2509,7 @@ public class MainActivity extends Activity {
         previewCard.setBackground(accPreviewDrawable);
         previewCard.setPadding(dp(14), dp(14), dp(14), dp(14));
 
-        final IosWidgets.IosSwitch[] masterHolder = new IosWidgets.IosSwitch[1];
+        final CouiWidgets.CouiSwitch[] masterHolder = new CouiWidgets.CouiSwitch[1];
         final Runnable refreshAccPreview = () -> {
             boolean on = masterHolder[0] != null && masterHolder[0].isChecked();
             controls.setVisibility(on ? View.VISIBLE : View.GONE);
@@ -1797,7 +2531,7 @@ public class MainActivity extends Activity {
             }
         };
 
-        card.addView(createIosSwitchRowWithHolder(
+        card.addView(createCouiSwitchRowWithHolder(
                 t("Enable RGB account card", "B\u1eadt RGB cho \u00f4 T\u00e0i kho\u1ea3n vivo"),
                 initMaster,
                 isChecked -> {
@@ -1806,13 +2540,13 @@ public class MainActivity extends Activity {
                 },
                 masterHolder));
 
-        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(CouiWidgets.createHairline(this, 16));
         controls.addView(previewCard, prevLp);
 
         // Layer 1: Card Background LED
-        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(CouiWidgets.createHairline(this, 16));
         controls.addView(createAccLayerSection(
-                IosWidgets.ICON_LAYER_BG, IosWidgets.COLOR_IOS_BLUE,
+                CouiWidgets.ICON_LAYER_BG, p.accentBlue,
                 t("Card Background LED", "LED n\u1ec1n th\u1ebb"),
                 bgOnState[0],
                 checked -> {
@@ -1840,9 +2574,9 @@ public class MainActivity extends Activity {
                 }));
 
         // Layer 2: Card Border LED
-        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(CouiWidgets.createHairline(this, 16));
         controls.addView(createAccLayerSection(
-                IosWidgets.ICON_LAYER_BORDER, IosWidgets.COLOR_IOS_PURPLE,
+                CouiWidgets.ICON_LAYER_BORDER, p.accentViolet,
                 t("Card Border LED", "LED vi\u1ec1n th\u1ebb"),
                 borderOnState[0],
                 checked -> {
@@ -1870,9 +2604,9 @@ public class MainActivity extends Activity {
                 }));
 
         // Layer 3: Account Name LED
-        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(CouiWidgets.createHairline(this, 16));
         controls.addView(createAccLayerSection(
-                IosWidgets.ICON_LAYER_TEXT, IosWidgets.COLOR_IOS_TEAL,
+                CouiWidgets.ICON_LAYER_TEXT, p.accentMint,
                 t("Account Name LED", "LED t\u00ean t\u00e0i kho\u1ea3n"),
                 nameOnState[0],
                 checked -> {
@@ -1914,7 +2648,7 @@ public class MainActivity extends Activity {
             int initialStyle, IntCallback onStyle,
             String speedLabel, int initialSpeed, IntCallback onSpeed,
             String glowLabel, int initialGlow, int glowMin, int glowMax, IntCallback onGlow) {
-
+        CouiWidgets.Palette p = CouiWidgets.palette();
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
 
@@ -1927,19 +2661,22 @@ public class MainActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(16), dp(12), dp(16), dp(12));
 
-        IosWidgets.IosIconBadge badge = new IosWidgets.IosIconBadge(this, iconType, accentColor);
-        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(26), dp(26));
+        CouiWidgets.CouiIconBadge badge = new CouiWidgets.CouiIconBadge(
+                this, iconType,
+                CouiWidgets.softTint(accentColor),
+                CouiWidgets.onSoftTint(accentColor));
+        LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(dp(30), dp(30));
         bLp.rightMargin = dp(11);
         header.addView(badge, bLp);
 
         TextView tv = new TextView(this);
         tv.setText(title);
-        tv.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        tv.setTextColor(p.textPrimary);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         header.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        IosWidgets.IosSwitch sw = new IosWidgets.IosSwitch(this);
+        CouiWidgets.CouiSwitch sw = new CouiWidgets.CouiSwitch(this);
         sw.setCheckedSilent(initialEnabled);
         sw.setOnCheckedChangeListener((b, isChecked) -> {
             body.setVisibility(isChecked ? View.VISIBLE : View.GONE);
@@ -1948,10 +2685,9 @@ public class MainActivity extends Activity {
         header.addView(sw);
         box.addView(header);
 
-        // 4-option iOS Segmented Palette Picker
         LinearLayout segWrap = new LinearLayout(this);
         segWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
-        IosWidgets.IosSegmentedControl seg = new IosWidgets.IosSegmentedControl(
+        CouiWidgets.CouiSegmentedControl seg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{
                         t("Rainbow", "C\u1ea7u v\u1ed3ng"),
@@ -1965,8 +2701,8 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         body.addView(segWrap);
 
-        body.addView(createIosSliderRow(speedLabel, "x", initialSpeed, 1, 10, accentColor, onSpeed));
-        body.addView(createIosSliderRow(glowLabel, "%", initialGlow, glowMin, glowMax, accentColor, onGlow));
+        body.addView(createCouiSliderRow(speedLabel, "x", initialSpeed, 1, 10, accentColor, onSpeed));
+        body.addView(createCouiSliderRow(glowLabel, "%", initialGlow, glowMin, glowMax, accentColor, onGlow));
         box.addView(body);
         return box;
     }
@@ -1974,12 +2710,13 @@ public class MainActivity extends Activity {
     // ==================== VIVO ACCOUNT PAGE BACKGROUND CARD ====================
 
     private LinearLayout createVivoAccountPageBgCard(final SharedPreferences sp) {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        card.addView(IosWidgets.createCardHeaderRow(
+        card.addView(CouiWidgets.createCardHeaderRow(
                 this,
-                IosWidgets.ICON_WALLPAPER,
-                IosWidgets.COLOR_IOS_TEAL,
+                CouiWidgets.ICON_WALLPAPER,
+                p.accentMint,
                 t("Vivo Account Background", "M\u00e0u n\u1ec1n T\u00e0i kho\u1ea3n vivo"),
                 t("Custom solid color or animated RGB for com.bbk.account",
                         "Ch\u1ec9nh m\u00e0u \u0111\u01a1n ho\u1eb7c RGB \u0111\u1ed9ng cho trang T\u00e0i kho\u1ea3n vivo")));
@@ -1991,7 +2728,7 @@ public class MainActivity extends Activity {
         refreshBbkHookStatus();
         card.addView(bbkStatus);
 
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
 
         final boolean initEnabled = sp.getBoolean(ConfigStore.KEY_BBK_BG_ENABLED, false);
         final int[] modeState = {sp.getInt(ConfigStore.KEY_BBK_BG_MODE, ConfigStore.BBK_BG_MODE_SOLID)};
@@ -2027,12 +2764,11 @@ public class MainActivity extends Activity {
         miniScreen.setOutlineProvider(new ViewOutlineProvider() {
             @Override
             public void getOutline(View v, Outline o) {
-                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(18));
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(22));
             }
         });
         RgbLogoEffect.disableVivoNightMode(miniScreen);
 
-        // Top nav bar ("<  Tài khoản vivo")
         TextView miniNav = new TextView(this);
         miniNav.setText(t("<  vivo Account", "<  T\u00e0i kho\u1ea3n vivo"));
         miniNav.setTextColor(Color.WHITE);
@@ -2040,23 +2776,14 @@ public class MainActivity extends Activity {
         miniNav.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         miniScreen.addView(miniNav);
 
-        // Center avatar + name
         LinearLayout profileCol = new LinearLayout(this);
         profileCol.setOrientation(LinearLayout.VERTICAL);
         profileCol.setGravity(Gravity.CENTER_HORIZONTAL);
         profileCol.setPadding(0, dp(10), 0, dp(10));
 
-        TextView miniAvatar = new TextView(this);
-        miniAvatar.setText("H");
-        miniAvatar.setTextColor(Color.WHITE);
-        miniAvatar.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
-        miniAvatar.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        miniAvatar.setGravity(Gravity.CENTER);
-        GradientDrawable avBg = new GradientDrawable();
-        avBg.setShape(GradientDrawable.OVAL);
-        avBg.setColor(IosWidgets.COLOR_IOS_BLUE);
-        miniAvatar.setBackground(avBg);
-        profileCol.addView(miniAvatar, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        CouiWidgets.AuthorAvatarView miniAvatar = new CouiWidgets.AuthorAvatarView(this, "H", false);
+        liveAvatarViews.add(miniAvatar);
+        profileCol.addView(miniAvatar, new LinearLayout.LayoutParams(dp(44), dp(44)));
 
         final TextView miniName = new TextView(this);
         miniName.setText("huyzxr");
@@ -2074,7 +2801,6 @@ public class MainActivity extends Activity {
         profileCol.addView(miniPhone);
         miniScreen.addView(profileCol);
 
-        // Seamless grouped frosted glass & RGB border menu cards matching real Vivo Account page
         final VivoAccountPageHook.FrostedGlassCardDrawable miniCardGlass1a =
                 new VivoAccountPageHook.FrostedGlassCardDrawable(this, null, null,
                         cardBlurEnabledState[0], cardAlphaState[0], cardBlurState[0],
@@ -2211,13 +2937,13 @@ public class MainActivity extends Activity {
             }
             hexBadge.setText(String.format(Locale.US, "#%06X", colorState[0] & 0x00FFFFFF));
             GradientDrawable hbBg = new GradientDrawable();
-            hbBg.setCornerRadius(dp(8));
+            hbBg.setCornerRadius(dp(12));
             hbBg.setColor(0xFF000000 | (colorState[0] & 0x00FFFFFF));
             hbBg.setStroke(dp(1), 0x44FFFFFF);
             hexBadge.setBackground(hbBg);
         };
 
-        card.addView(createIosSwitchRow(
+        card.addView(createCouiSwitchRow(
                 t("Enable Vivo Account background", "B\u1eadt m\u00e0u n\u1ec1n T\u00e0i kho\u1ea3n vivo"),
                 initEnabled,
                 checked -> {
@@ -2232,10 +2958,9 @@ public class MainActivity extends Activity {
                     }
                 }));
 
-        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(CouiWidgets.createHairline(this, 16));
         controls.addView(previewWrap);
 
-        // Mode Segmented Control: Solid Color | Animated RGB
         final LinearLayout solidPanel = new LinearLayout(this);
         solidPanel.setOrientation(LinearLayout.VERTICAL);
         final LinearLayout rgbPanel = new LinearLayout(this);
@@ -2243,7 +2968,7 @@ public class MainActivity extends Activity {
 
         LinearLayout modeSegWrap = new LinearLayout(this);
         modeSegWrap.setPadding(dp(16), dp(2), dp(16), dp(10));
-        IosWidgets.IosSegmentedControl modeSeg = new IosWidgets.IosSegmentedControl(
+        CouiWidgets.CouiSegmentedControl modeSeg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{
                         t("Solid Color", "M\u00e0u \u0111\u01a1n"),
@@ -2267,7 +2992,7 @@ public class MainActivity extends Activity {
                 0xFF0C4A6E, 0xFF451A03, 0xFF831843, 0xFF1E293B, 0xFF09090B
         };
         final View[] swatchViews = new View[presets.length];
-        final IosWidgets.IosSlider[] rgbSliders = new IosWidgets.IosSlider[3];
+        final CouiWidgets.CouiSlider[] rgbSliders = new CouiWidgets.CouiSlider[3];
         final TextView[] rgbValLabels = new TextView[3];
 
         final Runnable updateSwatchRings = () -> {
@@ -2277,12 +3002,11 @@ public class MainActivity extends Activity {
                 GradientDrawable gd = new GradientDrawable();
                 gd.setShape(GradientDrawable.OVAL);
                 gd.setColor(presets[i]);
-                gd.setStroke(dp(sel ? 3 : 1), sel ? Color.WHITE : 0x38FFFFFF);
+                gd.setStroke(dp(sel ? 3 : 1), sel ? p.primary : p.divider);
                 swatchViews[i].setBackground(gd);
             }
         };
 
-        // Header row with live HEX badge
         LinearLayout hexRow = new LinearLayout(this);
         hexRow.setOrientation(LinearLayout.HORIZONTAL);
         hexRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -2290,7 +3014,7 @@ public class MainActivity extends Activity {
 
         TextView hexLbl = new TextView(this);
         hexLbl.setText(t("Color Presets & Custom RGB", "M\u00e0u m\u1eabu & T\u00f9y ch\u1ec9nh RGB"));
-        hexLbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        hexLbl.setTextColor(p.textSecondary);
         hexLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         hexRow.addView(hexLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -2301,7 +3025,6 @@ public class MainActivity extends Activity {
         hexRow.addView(hexBadge);
         solidPanel.addView(hexRow);
 
-        // 2 rows of 5 circular color preset swatches
         for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
             LinearLayout swRow = new LinearLayout(this);
             swRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -2315,6 +3038,7 @@ public class MainActivity extends Activity {
                 FrameLayout.LayoutParams dLp = new FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER);
                 cell.addView(dot, dLp);
                 swatchViews[idx] = dot;
+                CouiWidgets.attachCouiPress(cell);
                 cell.setOnClickListener(v -> {
                     colorState[0] = pColor;
                     sp.edit().putInt(ConfigStore.KEY_BBK_BG_COLOR, pColor).apply();
@@ -2336,9 +3060,8 @@ public class MainActivity extends Activity {
         }
         updateSwatchRings.run();
 
-        // Custom R, G, B sliders (0..255)
         String[] chNames = {t("Red (R)", "\u0110\u1ecf (R)"), t("Green (G)", "Xanh l\u00e1 (G)"), t("Blue (B)", "Xanh d\u01b0\u01a1ng (B)")};
-        int[] chAccents = {IosWidgets.COLOR_IOS_RED, IosWidgets.COLOR_IOS_GREEN, IosWidgets.COLOR_IOS_BLUE};
+        int[] chAccents = {p.error, p.accentGreen, p.accentBlue};
         int[] initCh = {Color.red(colorState[0]), Color.green(colorState[0]), Color.blue(colorState[0])};
         for (int ch = 0; ch < 3; ch++) {
             final int channel = ch;
@@ -2350,19 +3073,20 @@ public class MainActivity extends Activity {
             top.setOrientation(LinearLayout.HORIZONTAL);
             TextView lbl = new TextView(this);
             lbl.setText(chNames[ch]);
-            lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+            lbl.setTextColor(p.textPrimary);
             lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
             top.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView valTv = new TextView(this);
             valTv.setText(String.valueOf(initCh[ch]));
-            valTv.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+            valTv.setTextColor(p.textSecondary);
             valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.5f);
+            valTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
             rgbValLabels[ch] = valTv;
             top.addView(valTv);
             sWrap.addView(top);
 
-            IosWidgets.IosSlider slider = new IosWidgets.IosSlider(this);
+            CouiWidgets.CouiSlider slider = new CouiWidgets.CouiSlider(this);
             slider.setAccentColor(chAccents[ch]);
             slider.setRange(0, 255);
             slider.setValue(initCh[ch]);
@@ -2386,7 +3110,7 @@ public class MainActivity extends Activity {
         // ===== ANIMATED RGB PANEL =====
         LinearLayout palSegWrap = new LinearLayout(this);
         palSegWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
-        IosWidgets.IosSegmentedControl palSeg = new IosWidgets.IosSegmentedControl(
+        CouiWidgets.CouiSegmentedControl palSeg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{
                         t("Rainbow", "C\u1ea7u v\u1ed3ng"),
@@ -2404,18 +3128,18 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         rgbPanel.addView(palSegWrap);
 
-        rgbPanel.addView(createIosSliderRow(
+        rgbPanel.addView(createCouiSliderRow(
                 t("RGB Wave Speed", "T\u1ed1c \u0111\u1ed9 ch\u1ea1y RGB"), "x",
-                rgbSpeedState[0], 1, 10, IosWidgets.COLOR_IOS_PURPLE,
+                rgbSpeedState[0], 1, 10, p.accentViolet,
                 val -> {
                     rgbSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_BG_RGB_SPEED, val).apply();
                     refreshBbkPreview.run();
                 }));
 
-        rgbPanel.addView(createIosSliderRow(
+        rgbPanel.addView(createCouiSliderRow(
                 t("Background Color Intensity", "\u0110\u1ed9 \u0111\u1eadm m\u00e0u n\u1ec1n"), "%",
-                rgbAlphaState[0], 15, 100, IosWidgets.COLOR_IOS_TEAL,
+                rgbAlphaState[0], 15, 100, p.accentMint,
                 val -> {
                     rgbAlphaState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_BG_RGB_ALPHA, val).apply();
@@ -2427,12 +3151,12 @@ public class MainActivity extends Activity {
         controls.addView(solidPanel);
         controls.addView(rgbPanel);
 
-        // Independent toggle + sliders for Menu Card Glass Blur
-        controls.addView(IosWidgets.createHairline(this, 16));
+        // Menu Card Glass Blur
+        controls.addView(CouiWidgets.createHairline(this, 16));
         final LinearLayout blurSlidersBox = new LinearLayout(this);
         blurSlidersBox.setOrientation(LinearLayout.VERTICAL);
 
-        controls.addView(createIosSwitchRow(
+        controls.addView(createCouiSwitchRow(
                 t("Enable Menu Card Blur", "B\u1eadt hi\u1ec7u \u1ee9ng m\u1edd b\u1ea3ng menu (Blur)"),
                 cardBlurEnabledState[0],
                 checked -> {
@@ -2442,17 +3166,17 @@ public class MainActivity extends Activity {
                     refreshBbkPreview.run();
                 }));
 
-        blurSlidersBox.addView(createIosSliderRow(
+        blurSlidersBox.addView(createCouiSliderRow(
                 t("Menu Card Glass Blur", "\u0110\u1ed9 m\u1edd k\u00ednh b\u1ea3ng menu (Blur)"), "%",
-                cardBlurState[0], 0, 100, IosWidgets.COLOR_IOS_TEAL,
+                cardBlurState[0], 0, 100, p.accentMint,
                 val -> {
                     cardBlurState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_BG_CARD_BLUR, val).apply();
                     refreshBbkPreview.run();
                 }));
-        blurSlidersBox.addView(createIosSliderRow(
+        blurSlidersBox.addView(createCouiSliderRow(
                 t("Menu Card Opacity", "\u0110\u1ed9 \u0111\u1eadm n\u1ec1n b\u1ea3ng menu"), "%",
-                cardAlphaState[0], 15, 100, IosWidgets.COLOR_IOS_BLUE,
+                cardAlphaState[0], 15, 100, p.accentBlue,
                 val -> {
                     cardAlphaState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_BG_CARD_ALPHA, val).apply();
@@ -2461,12 +3185,12 @@ public class MainActivity extends Activity {
         blurSlidersBox.setVisibility(cardBlurEnabledState[0] ? View.VISIBLE : View.GONE);
         controls.addView(blurSlidersBox);
 
-        // ===== INDEPENDENT RGB FOR ACCOUNT NAME ("huyzxr") =====
-        controls.addView(IosWidgets.createHairline(this, 16));
+        // Account Name RGB LED
+        controls.addView(CouiWidgets.createHairline(this, 16));
         final LinearLayout bbkNameRgbBox = new LinearLayout(this);
         bbkNameRgbBox.setOrientation(LinearLayout.VERTICAL);
 
-        controls.addView(createIosSwitchRow(
+        controls.addView(createCouiSwitchRow(
                 t("Account Name RGB LED", "M\u00e0u LED RGB cho t\u00ean t\u00e0i kho\u1ea3n"),
                 nameRgbEnabledState[0],
                 checked -> {
@@ -2478,7 +3202,7 @@ public class MainActivity extends Activity {
 
         LinearLayout namePalWrap = new LinearLayout(this);
         namePalWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
-        IosWidgets.IosSegmentedControl namePalSeg = new IosWidgets.IosSegmentedControl(
+        CouiWidgets.CouiSegmentedControl namePalSeg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{
                         t("Rainbow", "C\u1ea7u v\u1ed3ng"),
@@ -2496,17 +3220,17 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bbkNameRgbBox.addView(namePalWrap);
 
-        bbkNameRgbBox.addView(createIosSliderRow(
+        bbkNameRgbBox.addView(createCouiSliderRow(
                 t("Name LED Speed", "T\u1ed1c \u0111\u1ed9 LED t\u00ean"), "x",
-                nameRgbSpeedState[0], 1, 10, IosWidgets.COLOR_IOS_PURPLE,
+                nameRgbSpeedState[0], 1, 10, p.accentViolet,
                 val -> {
                     nameRgbSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_NAME_RGB_SPEED, val).apply();
                     refreshBbkPreview.run();
                 }));
-        bbkNameRgbBox.addView(createIosSliderRow(
+        bbkNameRgbBox.addView(createCouiSliderRow(
                 t("Name LED Glow", "\u0110\u1ed9 ph\u00e1t s\u00e1ng LED t\u00ean"), "%",
-                nameRgbGlowState[0], 0, 100, IosWidgets.COLOR_IOS_PINK,
+                nameRgbGlowState[0], 0, 100, p.accentRed,
                 val -> {
                     nameRgbGlowState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_NAME_RGB_GLOW, val).apply();
@@ -2515,12 +3239,12 @@ public class MainActivity extends Activity {
         bbkNameRgbBox.setVisibility(nameRgbEnabledState[0] ? View.VISIBLE : View.GONE);
         controls.addView(bbkNameRgbBox);
 
-        // ===== INDEPENDENT RGB BORDER FOR GROUPED MENU CARDS =====
-        controls.addView(IosWidgets.createHairline(this, 16));
+        // Menu Card RGB Border
+        controls.addView(CouiWidgets.createHairline(this, 16));
         final LinearLayout bbkBorderRgbBox = new LinearLayout(this);
         bbkBorderRgbBox.setOrientation(LinearLayout.VERTICAL);
 
-        controls.addView(createIosSwitchRow(
+        controls.addView(createCouiSwitchRow(
                 t("Menu Card RGB Border", "Vi\u1ec1n LED RGB cho b\u1ea3ng menu"),
                 cardBorderEnabledState[0],
                 checked -> {
@@ -2532,7 +3256,7 @@ public class MainActivity extends Activity {
 
         LinearLayout borderPalWrap = new LinearLayout(this);
         borderPalWrap.setPadding(dp(16), dp(2), dp(16), dp(6));
-        IosWidgets.IosSegmentedControl borderPalSeg = new IosWidgets.IosSegmentedControl(
+        CouiWidgets.CouiSegmentedControl borderPalSeg = new CouiWidgets.CouiSegmentedControl(
                 this,
                 new String[]{
                         t("Rainbow", "C\u1ea7u v\u1ed3ng"),
@@ -2550,17 +3274,17 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         bbkBorderRgbBox.addView(borderPalWrap);
 
-        bbkBorderRgbBox.addView(createIosSliderRow(
+        bbkBorderRgbBox.addView(createCouiSliderRow(
                 t("Border LED Speed", "T\u1ed1c \u0111\u1ed9 vi\u1ec1n RGB"), "x",
-                cardBorderSpeedState[0], 1, 10, IosWidgets.COLOR_IOS_ORANGE,
+                cardBorderSpeedState[0], 1, 10, p.accentOrange,
                 val -> {
                     cardBorderSpeedState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_CARD_BORDER_SPEED, val).apply();
                     refreshBbkPreview.run();
                 }));
-        bbkBorderRgbBox.addView(createIosSliderRow(
+        bbkBorderRgbBox.addView(createCouiSliderRow(
                 t("Border LED Glow", "\u0110\u1ed9 ph\u00e1t s\u00e1ng vi\u1ec1n RGB"), "%",
-                cardBorderGlowState[0], 15, 100, IosWidgets.COLOR_IOS_TEAL,
+                cardBorderGlowState[0], 15, 100, p.accentMint,
                 val -> {
                     cardBorderGlowState[0] = val;
                     sp.edit().putInt(ConfigStore.KEY_BBK_CARD_BORDER_GLOW, val).apply();
@@ -2572,12 +3296,12 @@ public class MainActivity extends Activity {
         // Quick Force Stop Vivo Account button
         LinearLayout bbkBtnRow = new LinearLayout(this);
         bbkBtnRow.setOrientation(LinearLayout.HORIZONTAL);
-        bbkBtnRow.setPadding(dp(16), dp(8), dp(16), dp(14));
-        TextView stopBbkBtn = IosWidgets.createIosButton(
+        bbkBtnRow.setPadding(dp(16), dp(10), dp(16), dp(14));
+        TextView stopBbkBtn = CouiWidgets.createCapsuleButton(
                 this,
                 t("Force Stop vivo Account", "Bu\u1ed9c d\u1eebng T\u00e0i kho\u1ea3n vivo"),
-                IosWidgets.COLOR_IOS_BLUE,
-                Color.WHITE,
+                p.primary,
+                p.onPrimary,
                 v -> forceStopVivoAccount());
         bbkBtnRow.addView(stopBbkBtn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -2593,12 +3317,13 @@ public class MainActivity extends Activity {
     // ==================== BATTERY HEALTH & CHARGING CARD (com.iqoo.powersaving) ====================
 
     private LinearLayout createBatteryHealthCard(SharedPreferences sp) {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        card.addView(IosWidgets.createCardHeaderRow(
+        card.addView(CouiWidgets.createCardHeaderRow(
                 this,
-                IosWidgets.ICON_BATTERY,
-                IosWidgets.COLOR_IOS_GREEN,
+                CouiWidgets.ICON_BATTERY,
+                p.accentGreen,
                 t("Fake Maximum Battery Capacity", "Gi\u1ea3 l\u1eadp dung l\u01b0\u1ee3ng pin t\u1ed1i \u0111a"),
                 t("Spoof Battery Health percentage in com.iqoo.powersaving",
                         "\u0110\u1ed5i % pin t\u1ed1i \u0111a & x\u00f3a c\u1ea3nh b\u00e1o pin th\u1ea5p trong S\u1ee9c kh\u1ecfe pin")));
@@ -2610,7 +3335,7 @@ public class MainActivity extends Activity {
         refreshPwrHookStatus();
         card.addView(pwrStatus);
 
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
 
         final boolean initEnabled = sp.getBoolean(ConfigStore.KEY_BAT_HEALTH_ENABLED, false);
         final int[] pctState = {Math.max(50, Math.min(100, sp.getInt(ConfigStore.KEY_BAT_HEALTH_PERCENT, 100)))};
@@ -2625,11 +3350,11 @@ public class MainActivity extends Activity {
         LinearLayout miniBatCard = new LinearLayout(this);
         miniBatCard.setOrientation(LinearLayout.HORIZONTAL);
         miniBatCard.setGravity(Gravity.CENTER_VERTICAL);
-        miniBatCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+        miniBatCard.setPadding(dp(16), dp(14), dp(16), dp(14));
         GradientDrawable mbBg = new GradientDrawable();
-        mbBg.setCornerRadius(dp(16));
-        mbBg.setColor(0xFF141416);
-        mbBg.setStroke(dp(1), 0x1AFFFFFF);
+        mbBg.setCornerRadius(dp(20));
+        mbBg.setColor(p.cardElevated);
+        mbBg.setStroke(dp(1), p.divider);
         miniBatCard.setBackground(mbBg);
         RgbLogoEffect.disableVivoNightMode(miniBatCard);
 
@@ -2638,7 +3363,7 @@ public class MainActivity extends Activity {
 
         TextView pvTitle = new TextView(this);
         pvTitle.setText(t("Maximum battery capacity", "Dung l\u01b0\u1ee3ng pin t\u1ed1i \u0111a"));
-        pvTitle.setTextColor(Color.WHITE);
+        pvTitle.setTextColor(p.textPrimary);
         pvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         pvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         leftCol.addView(pvTitle);
@@ -2651,7 +3376,7 @@ public class MainActivity extends Activity {
         miniBatCard.addView(leftCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         final TextView pvVal = new TextView(this);
-        pvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        pvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
         pvVal.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         miniBatCard.addView(pvVal);
 
@@ -2660,27 +3385,27 @@ public class MainActivity extends Activity {
         controls.addView(prevWrap);
 
         final TextView[] sliderValRef = new TextView[1];
-        final IosWidgets.IosSlider[] sliderRef = new IosWidgets.IosSlider[1];
+        final CouiWidgets.CouiSlider[] sliderRef = new CouiWidgets.CouiSlider[1];
 
         final Runnable refreshBatPreview = () -> {
-            int p = pctState[0];
-            pvVal.setText(p + "%");
-            if (p >= 80) {
-                pvVal.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+            int pct = pctState[0];
+            pvVal.setText(pct + "%");
+            if (pct >= 80) {
+                pvVal.setTextColor(p.success);
                 pvSub.setText(t(
                         "Battery capacity is normal. No service warning shown.",
                         "Dung l\u01b0\u1ee3ng pin hi\u1ec7n t\u1ea1i b\u00ecnh th\u01b0\u1eddng (kh\u00f4ng hi\u1ec7n c\u1ea3nh b\u00e1o thay pin)."));
-                pvSub.setTextColor(0xFF98989F);
+                pvSub.setTextColor(p.textSecondary);
             } else {
-                pvVal.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+                pvVal.setTextColor(p.warning);
                 pvSub.setText(t(
                         "Low battery capacity (< 80%). Service center notice will be shown.",
                         "Dung l\u01b0\u1ee3ng pin th\u1ea5p (< 80%). S\u1ebd hi\u1ec7n th\u00f4ng b\u00e1o thay pin."));
-                pvSub.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+                pvSub.setTextColor(p.warning);
             }
         };
 
-        card.addView(createIosSwitchRow(
+        card.addView(createCouiSwitchRow(
                 t("Enable fake maximum capacity", "B\u1eadt gi\u1ea3 l\u1eadp dung l\u01b0\u1ee3ng pin t\u1ed1i \u0111a"),
                 initEnabled,
                 checked -> {
@@ -2688,9 +3413,8 @@ public class MainActivity extends Activity {
                     controls.setVisibility(checked ? View.VISIBLE : View.GONE);
                 }));
 
-        controls.addView(IosWidgets.createHairline(this, 16));
+        controls.addView(CouiWidgets.createHairline(this, 16));
 
-        // Percentage Slider (50% .. 100%)
         LinearLayout sWrap = new LinearLayout(this);
         sWrap.setOrientation(LinearLayout.VERTICAL);
         sWrap.setPadding(dp(16), dp(8), dp(16), dp(6));
@@ -2699,21 +3423,21 @@ public class MainActivity extends Activity {
         sTop.setOrientation(LinearLayout.HORIZONTAL);
         TextView sLbl = new TextView(this);
         sLbl.setText(t("Target capacity percentage", "Ph\u1ea7n tr\u0103m pin t\u1ed1i \u0111a mong mu\u1ed1n"));
-        sLbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        sLbl.setTextColor(p.textPrimary);
         sLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         sTop.addView(sLbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView sVal = new TextView(this);
         sVal.setText(pctState[0] + "%");
-        sVal.setTextColor(IosWidgets.COLOR_IOS_GREEN);
-        sVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        sVal.setTextColor(p.success);
+        sVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
         sVal.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         sliderValRef[0] = sVal;
         sTop.addView(sVal);
         sWrap.addView(sTop);
 
-        IosWidgets.IosSlider slider = new IosWidgets.IosSlider(this);
-        slider.setAccentColor(IosWidgets.COLOR_IOS_GREEN);
+        CouiWidgets.CouiSlider slider = new CouiWidgets.CouiSlider(this);
+        slider.setAccentColor(p.success);
         slider.setRange(50, 100);
         slider.setValue(pctState[0]);
         slider.setOnValueChangeListener((v, fromUser) -> {
@@ -2728,19 +3452,18 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         controls.addView(sWrap);
 
-        // Quick Preset Chips: 100% | 99% | 95% | 90% | 85%
         int[] quickPcts = {100, 99, 95, 90, 85};
         LinearLayout chipRow = new LinearLayout(this);
         chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipRow.setPadding(dp(16), dp(2), dp(16), dp(8));
+        chipRow.setPadding(dp(16), dp(2), dp(16), dp(10));
         for (int i = 0; i < quickPcts.length; i++) {
             final int qp = quickPcts[i];
             if (i > 0) chipRow.addView(hSpacer(6));
-            TextView chip = IosWidgets.createIosButton(
+            TextView chip = CouiWidgets.createCapsuleButton(
                     this,
                     qp + "%",
-                    qp == 100 ? 0x2E30D158 : IosWidgets.COLOR_CARD_ELEVATED,
-                    qp == 100 ? IosWidgets.COLOR_IOS_GREEN : IosWidgets.COLOR_LABEL_PRIMARY,
+                    qp == 100 ? p.successSoft : p.container,
+                    qp == 100 ? p.onSuccessSoft : p.textPrimary,
                     v -> {
                         pctState[0] = qp;
                         sp.edit().putInt(ConfigStore.KEY_BAT_HEALTH_PERCENT, qp).apply();
@@ -2748,18 +3471,18 @@ public class MainActivity extends Activity {
                         if (sliderValRef[0] != null) sliderValRef[0].setText(qp + "%");
                         refreshBatPreview.run();
                     });
+            chip.setPadding(dp(4), dp(9), dp(4), dp(9));
             chipRow.addView(chip, weightLp());
         }
         controls.addView(chipRow);
 
-        // Quick Force Stop Power Saving button
         LinearLayout pwrBtnRow = new LinearLayout(this);
         pwrBtnRow.setOrientation(LinearLayout.HORIZONTAL);
         pwrBtnRow.setPadding(dp(16), dp(4), dp(16), dp(14));
-        TextView stopPwrBtn = IosWidgets.createIosButton(
+        TextView stopPwrBtn = CouiWidgets.createCapsuleButton(
                 this,
                 t("Force Stop Battery App", "Bu\u1ed9c d\u1eebng \u1ee9ng d\u1ee5ng Pin"),
-                IosWidgets.COLOR_IOS_GREEN,
+                p.success,
                 Color.WHITE,
                 v -> forceStopPowerSaving());
         pwrBtnRow.addView(stopPwrBtn, new LinearLayout.LayoutParams(
@@ -2773,16 +3496,84 @@ public class MainActivity extends Activity {
         return card;
     }
 
-    // ==================== GUIDE & ABOUT CARD ====================
+    // ==================== COUI 17 GUIDE, REAL-TIME GITHUB AUTHOR & UPDATES CARD ====================
 
     private LinearLayout createGuideAndAboutCard() {
-        LinearLayout card = IosWidgets.createGroupedCard(this);
+        CouiWidgets.Palette p = CouiWidgets.palette();
+        LinearLayout card = CouiWidgets.createCouiCard(this);
 
-        // How to Apply
-        card.addView(IosWidgets.createCardHeaderRow(
+        // Real-Time GitHub Author Profile Showcase
+        LinearLayout authorBox = new LinearLayout(this);
+        authorBox.setOrientation(LinearLayout.VERTICAL);
+        authorBox.setPadding(dp(16), dp(16), dp(16), dp(14));
+
+        LinearLayout authorRow = new LinearLayout(this);
+        authorRow.setOrientation(LinearLayout.HORIZONTAL);
+        authorRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        CouiWidgets.AuthorAvatarView bigAvatar = new CouiWidgets.AuthorAvatarView(this, "H", true);
+        liveAvatarViews.add(bigAvatar);
+        CouiWidgets.attachCouiPress(bigAvatar);
+        bigAvatar.setOnClickListener(v -> refreshAuthorAvatarLive(true, true));
+        LinearLayout.LayoutParams avLp = new LinearLayout.LayoutParams(dp(56), dp(56));
+        avLp.rightMargin = dp(14);
+        authorRow.addView(bigAvatar, avLp);
+
+        LinearLayout authorInfo = new LinearLayout(this);
+        authorInfo.setOrientation(LinearLayout.VERTICAL);
+
+        TextView aName = new TextView(this);
+        aName.setText("@huyzxr");
+        aName.setTextColor(p.textPrimary);
+        aName.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17.5f);
+        aName.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        authorInfo.addView(aName);
+
+        TextView aRole = new TextView(this);
+        aRole.setText(t("GitHub Author \u2022 Live Avatar", "T\u00e1c gi\u1ea3 GitHub \u2022 Avatar th\u1eddi gian th\u1ef1c"));
+        aRole.setTextColor(p.primaryText);
+        aRole.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.4f);
+        aRole.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        aRole.setPadding(0, dp(1), 0, 0);
+        authorInfo.addView(aRole);
+
+        TextView syncTv = new TextView(this);
+        syncTv.setText(t("Syncing live avatar\u2026", "\u0110ang \u0111\u1ed3ng b\u1ed9 avatar tr\u1ef1c ti\u1ebfp\u2026"));
+        syncTv.setTextColor(p.textSecondary);
+        syncTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.4f);
+        syncTv.setPadding(0, dp(2), 0, 0);
+        this.authorSyncStatusView = syncTv;
+        authorInfo.addView(syncTv);
+
+        authorRow.addView(authorInfo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        authorBox.addView(authorRow);
+
+        // COUI Capsule Actions: Check for Updates + Refresh Avatar
+        LinearLayout ghBtnRow = new LinearLayout(this);
+        ghBtnRow.setOrientation(LinearLayout.HORIZONTAL);
+        ghBtnRow.setPadding(0, dp(12), 0, 0);
+        ghBtnRow.addView(CouiWidgets.createCapsuleButton(
                 this,
-                IosWidgets.ICON_BOOK,
-                0xFF636366,
+                t("Check for Updates", "Ki\u1ec3m tra c\u1eadp nh\u1eadt"),
+                p.primary,
+                p.onPrimary,
+                v -> checkGitHubUpdate(true)), weightLp());
+        ghBtnRow.addView(hSpacer(8));
+        ghBtnRow.addView(CouiWidgets.createCapsuleButton(
+                this,
+                t("Refresh Avatar", "L\u00e0m m\u1edbi avatar"),
+                p.primarySoft,
+                p.primaryText,
+                v -> refreshAuthorAvatarLive(true, true)), weightLp());
+        authorBox.addView(ghBtnRow);
+        card.addView(authorBox);
+
+        card.addView(CouiWidgets.createHairline(this, 16));
+
+        card.addView(CouiWidgets.createCardHeaderRow(
+                this,
+                CouiWidgets.ICON_BOOK,
+                p.primary,
                 t("How to Apply", "H\u01b0\u1edbng d\u1eabn \u00e1p d\u1ee5ng"),
                 null));
 
@@ -2794,41 +3585,47 @@ public class MainActivity extends Activity {
                 "1. B\u1eadt m\u00f4-\u0111un About Phone trong LSPosed v\u00e0 ch\u1ecdn C\u00e0i \u0111\u1eb7t h\u1ec7 th\u1ed1ng (com.android.settings).\n"
                         + "2. T\u00f9y ch\u1ec9nh \u1ea2nh/Video, Logo LED, Th\u00f4ng s\u1ed1 \u0111i\u1ec7n tho\u1ea1i v\u00e0 Th\u1ebb T\u00e0i kho\u1ea3n vivo RGB.\n"
                         + "3. Nh\u1ea5n Bu\u1ed9c d\u1eebng C\u00e0i \u0111\u1eb7t (ho\u1eb7c \u00c1p d\u1ee5ng \u1edf g\u00f3c tr\u00ean ph\u1ea3i), sau \u0111\u00f3 m\u1edf l\u1ea1i C\u00e0i \u0111\u1eb7t."));
-        steps.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+        steps.setTextColor(p.textSecondary);
         steps.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
         steps.setLineSpacing(dp(3), 1.0f);
         steps.setPadding(dp(16), 0, dp(16), dp(14));
         card.addView(steps);
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(createDetailRow(t("Version", "Phi\u00ean b\u1ea3n"), "About Phone \u2022 v3.7.0 (OS5, OS6 & OS7)"));
+        card.addView(CouiWidgets.createHairline(this, 16));
+        LinearLayout verRow = createDetailRow(
+                t("Version", "Phi\u00ean b\u1ea3n"),
+                "v" + installedVersionName + " (OS5, OS6 & OS7)");
+        updateStatusRowValue = (TextView) verRow.getChildAt(1);
+        card.addView(verRow);
 
-        card.addView(IosWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createHairline(this, 16));
         card.addView(createDetailRow(t("Developer", "Ph\u00e1t tri\u1ec3n b\u1edfi"), "huyzxr"));
 
-        card.addView(IosWidgets.createHairline(this, 16));
-        card.addView(IosWidgets.createActionRow(
+        card.addView(CouiWidgets.createHairline(this, 16));
+        card.addView(CouiWidgets.createActionRow(
                 this,
                 t("Open GitHub (github.com/huyzxr)", "M\u1edf GitHub (github.com/huyzxr)"),
-                IosWidgets.COLOR_IOS_BLUE,
+                p.primaryText,
                 true,
                 v -> openUrl(GITHUB_URL)));
 
         return card;
     }
 
-    // ==================== REUSABLE iOS ACCORDION DRAWER BUILDER ====================
+    // ==================== COUI 17 G2 SQUIRCLE ACCORDION DRAWER BUILDER ====================
 
     private void addAccordionDrawer(
             LinearLayout parent,
             final ScrollView scroll,
+            int segmentPosition,
             int iconType,
-            int iconColor,
+            int accentColor,
             String title,
             String subtitle,
             View bodyContent,
             String footerText,
             BadgeSupplier badgeSupplier) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         final DrawerEntry entry = new DrawerEntry();
         entry.badgeSupplier = badgeSupplier;
         entry.expanded = false;
@@ -2837,19 +3634,21 @@ public class MainActivity extends Activity {
         wrapper.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams wLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        wLp.bottomMargin = dp(10);
+        wLp.bottomMargin = dp(3);
         entry.outerCard = wrapper;
 
-        // Tappable iOS Drawer Header Row Card
-        LinearLayout headerCard = IosWidgets.createGroupedCard(this);
+        LinearLayout headerCard = CouiWidgets.createCouiGroupCard(this, segmentPosition);
         LinearLayout headerRow = new LinearLayout(this);
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.setPadding(dp(14), dp(12), dp(14), dp(12));
+        headerRow.setPadding(dp(15), dp(14), dp(15), dp(14));
 
-        IosWidgets.IosIconBadge icon = new IosWidgets.IosIconBadge(this, iconType, iconColor);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(32), dp(32));
-        iconLp.rightMargin = dp(12);
+        CouiWidgets.CouiIconBadge icon = new CouiWidgets.CouiIconBadge(
+                this, iconType,
+                CouiWidgets.softTint(accentColor),
+                CouiWidgets.onSoftTint(accentColor));
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        iconLp.rightMargin = dp(13);
         headerRow.addView(icon, iconLp);
 
         LinearLayout txtCol = new LinearLayout(this);
@@ -2857,8 +3656,8 @@ public class MainActivity extends Activity {
 
         TextView tvTitle = new TextView(this);
         tvTitle.setText(title);
-        tvTitle.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
-        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        tvTitle.setTextColor(p.textPrimary);
+        tvTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.6f);
         tvTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tvTitle.setMaxLines(1);
         tvTitle.setEllipsize(TextUtils.TruncateAt.END);
@@ -2867,8 +3666,8 @@ public class MainActivity extends Activity {
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView tvSub = new TextView(this);
             tvSub.setText(subtitle);
-            tvSub.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
-            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.8f);
+            tvSub.setTextColor(p.textSecondary);
+            tvSub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             tvSub.setMaxLines(1);
             tvSub.setEllipsize(TextUtils.TruncateAt.END);
             tvSub.setPadding(0, dp(2), dp(6), 0);
@@ -2877,14 +3676,11 @@ public class MainActivity extends Activity {
         headerRow.addView(txtCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView badge = new TextView(this);
-        badge.setTextColor(IosWidgets.COLOR_IOS_GREEN);
-        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f);
+        badge.setTextColor(p.primaryText);
+        badge.setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.6f);
         badge.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-        badge.setPadding(dp(8), dp(3), dp(8), dp(3));
-        GradientDrawable bBg = new GradientDrawable();
-        bBg.setCornerRadius(dp(9));
-        bBg.setColor(0x2830D158);
-        badge.setBackground(bBg);
+        badge.setPadding(dp(9), dp(4), dp(9), dp(4));
+        badge.setBackground(CouiWidgets.createCapsuleDrawable(this, p.primarySoft));
         LinearLayout.LayoutParams bLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bLp.rightMargin = dp(8);
@@ -2894,45 +3690,44 @@ public class MainActivity extends Activity {
 
         TextView chevron = new TextView(this);
         chevron.setText("\u203A");
-        chevron.setTextColor(IosWidgets.COLOR_LABEL_TERTIARY);
+        chevron.setTextColor(p.textTertiary);
         chevron.setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f);
         chevron.setGravity(Gravity.CENTER);
         chevron.setIncludeFontPadding(false);
-        headerRow.addView(chevron, new LinearLayout.LayoutParams(dp(20), dp(22)));
+        headerRow.addView(chevron, new LinearLayout.LayoutParams(dp(22), dp(22)));
         entry.chevron = chevron;
 
-        IosWidgets.attachTouchDim(headerRow);
+        CouiWidgets.attachCouiPress(headerCard);
         headerCard.addView(headerRow);
         wrapper.addView(headerCard);
 
-        // Collapsible Drawer Body Container
         LinearLayout bodyWrap = new LinearLayout(this);
         bodyWrap.setOrientation(LinearLayout.VERTICAL);
-        bodyWrap.setPadding(0, dp(8), 0, dp(2));
+        bodyWrap.setPadding(0, dp(8), 0, dp(10));
         bodyWrap.addView(bodyContent);
         if (footerText != null && !footerText.isEmpty()) {
-            bodyWrap.addView(IosWidgets.createSectionFooter(this, footerText));
+            bodyWrap.addView(CouiWidgets.createSectionFooter(this, footerText));
         }
         bodyWrap.setVisibility(View.GONE);
         entry.bodyWrap = bodyWrap;
         wrapper.addView(bodyWrap);
 
-        headerRow.setOnClickListener(v -> {
+        headerCard.setOnClickListener(v -> {
             boolean willOpen = !entry.expanded;
-            // Accordion focus: smoothly collapse any previously open drawer
             for (DrawerEntry other : drawerEntries) {
                 if (other != entry && other.expanded) {
                     other.expanded = false;
                     other.bodyWrap.setVisibility(View.GONE);
-                    other.chevron.animate().rotation(0f).setDuration(180L).start();
+                    other.chevron.animate().rotation(0f).setDuration(200L).start();
                 }
             }
             entry.expanded = willOpen;
             entry.bodyWrap.setVisibility(willOpen ? View.VISIBLE : View.GONE);
-            entry.chevron.animate().rotation(willOpen ? 90f : 0f).setDuration(200L).start();
+            entry.chevron.animate().rotation(willOpen ? 90f : 0f).setDuration(210L)
+                    .setInterpolator(new OvershootInterpolator(1.0f)).start();
             if (willOpen && scroll != null) {
                 scroll.post(() -> {
-                    int targetY = Math.max(0, entry.outerCard.getTop() - dp(68));
+                    int targetY = Math.max(0, entry.outerCard.getTop() - dp(70));
                     scroll.smoothScrollTo(0, targetY);
                 });
             }
@@ -2942,9 +3737,10 @@ public class MainActivity extends Activity {
         parent.addView(wrapper, wLp);
     }
 
-    // ==================== REUSABLE iOS ROW BUILDERS ====================
+    // ==================== REUSABLE COUI 17 ROW BUILDERS ====================
 
     private LinearLayout createDetailRow(String key, String value) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -2952,35 +3748,40 @@ public class MainActivity extends Activity {
 
         TextView k = new TextView(this);
         k.setText(key);
-        k.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        k.setTextColor(p.textPrimary);
         k.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         row.addView(k, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView v = new TextView(this);
         v.setText(value);
-        v.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        v.setTextColor(p.textSecondary);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13.8f);
+        v.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         row.addView(v);
         return row;
     }
 
-    private LinearLayout createIosSwitchRow(String label, boolean initial, BoolCallback cb) {
-        return createIosSwitchRowWithHolder(label, initial, cb, null);
+    private LinearLayout createCouiSwitchRow(String label, boolean initial, BoolCallback cb) {
+        return createCouiSwitchRowWithHolder(label, initial, cb, null);
     }
 
-    private LinearLayout createIosSwitchRowWithHolder(String label, boolean initial, BoolCallback cb, IosWidgets.IosSwitch[] holder) {
+    private LinearLayout createCouiSwitchRowWithHolder(
+            String label, boolean initial, BoolCallback cb,
+            CouiWidgets.CouiSwitch[] holder) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(11), dp(16), dp(11));
+        row.setPadding(dp(16), dp(13), dp(16), dp(13));
 
         TextView tv = new TextView(this);
         tv.setText(label);
-        tv.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
+        tv.setTextColor(p.textPrimary);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        tv.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         row.addView(tv, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        IosWidgets.IosSwitch sw = new IosWidgets.IosSwitch(this);
+        CouiWidgets.CouiSwitch sw = new CouiWidgets.CouiSwitch(this);
         sw.setCheckedSilent(initial);
         sw.setOnCheckedChangeListener((view, isChecked) -> cb.onChanged(isChecked));
         if (holder != null && holder.length > 0) {
@@ -2990,7 +3791,8 @@ public class MainActivity extends Activity {
         return row;
     }
 
-    private LinearLayout createIosSliderRow(String label, String unit, int initial, int min, int max, int accentColor, IntCallback cb) {
+    private LinearLayout createCouiSliderRow(String label, String unit, int initial, int min, int max, int accentColor, IntCallback cb) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(16), dp(10), dp(16), dp(10));
@@ -3001,19 +3803,21 @@ public class MainActivity extends Activity {
 
         TextView lbl = new TextView(this);
         lbl.setText(label);
-        lbl.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
+        lbl.setTextColor(p.textPrimary);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.2f);
         header.addView(lbl, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView valTv = new TextView(this);
         valTv.setText(initial + unit);
-        valTv.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
-        valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
-        valTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        valTv.setTextColor(p.primaryText);
+        valTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
+        valTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        valTv.setPadding(dp(9), dp(3), dp(9), dp(3));
+        valTv.setBackground(CouiWidgets.createCapsuleDrawable(this, p.primarySoft));
         header.addView(valTv);
         box.addView(header);
 
-        IosWidgets.IosSlider slider = new IosWidgets.IosSlider(this);
+        CouiWidgets.CouiSlider slider = new CouiWidgets.CouiSlider(this);
         slider.setRange(min, max);
         slider.setValue(initial);
         slider.setAccentColor(accentColor);
@@ -3030,51 +3834,54 @@ public class MainActivity extends Activity {
         return box;
     }
 
-    private EditText addIosGroupedInput(LinearLayout parent, String label, String hint, String initialValue) {
+    private EditText addCouiInput(LinearLayout parent, String label, String hint, String initialValue) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(dp(16), dp(9), dp(16), dp(9));
+        row.setPadding(dp(16), dp(10), dp(16), dp(10));
 
         TextView lbl = new TextView(this);
         lbl.setText(label);
-        lbl.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
-        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
-        lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        lbl.setTextColor(p.textSecondary);
+        lbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.2f);
+        lbl.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         row.addView(lbl);
 
         EditText et = new EditText(this);
         et.setText(initialValue != null ? initialValue : "");
         et.setHint(hint);
-        et.setTextColor(IosWidgets.COLOR_LABEL_PRIMARY);
-        et.setHintTextColor(IosWidgets.COLOR_LABEL_TERTIARY);
-        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        et.setTextColor(p.textPrimary);
+        et.setHintTextColor(p.textTertiary);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
         et.setSingleLine(true);
         et.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        et.setBackground(null);
-        et.setPadding(0, dp(3), 0, dp(2));
+        et.setBackground(new CouiSquircle.SquircleDrawable(
+                p.inputBg, CouiWidgets.dpF(this, 14f), CouiSquircle.WEIGHT_NORMAL));
+        et.setPadding(dp(13), dp(10), dp(13), dp(10));
         et.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
+            @Override
+            public void afterTextChanged(Editable s) {
                 syncLiveAboutPreview();
             }
         });
-        row.addView(et, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams etLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        etLp.topMargin = dp(6);
+        row.addView(et, etLp);
 
         parent.addView(row);
         return et;
     }
 
     private TextView createStatusChip() {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         TextView tv = new TextView(this);
-        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        tv.setPadding(dp(12), dp(7), dp(12), dp(7));
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(10));
-        gd.setColor(0xFF141416);
-        gd.setStroke(Math.max(1, dp(1) / 2), 0x18FFFFFF);
-        tv.setBackground(gd);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.4f);
+        tv.setPadding(dp(13), dp(9), dp(13), dp(9));
+        tv.setBackground(new CouiSquircle.SquircleDrawable(
+                p.cardElevated, CouiWidgets.dpF(this, 14f), CouiSquircle.WEIGHT_NORMAL));
         return tv;
     }
 
@@ -3095,7 +3902,7 @@ public class MainActivity extends Activity {
     }
 
     private int dp(int value) {
-        return IosWidgets.dp(this, value);
+        return CouiWidgets.dp(this, value);
     }
 
     private int getStatusBarHeight() {
@@ -3139,11 +3946,11 @@ public class MainActivity extends Activity {
     }
 
     private void resetDeviceLogo(
-            IosWidgets.IosSwitch enableSw,
-            IosWidgets.IosSwitch hideBrandSw,
-            IosWidgets.IosSwitch brandRgbSw,
-            IosWidgets.IosSwitch textRgbSw,
-            IosWidgets.IosSwitch whiteOutlineSw) {
+            CouiWidgets.CouiSwitch enableSw,
+            CouiWidgets.CouiSwitch hideBrandSw,
+            CouiWidgets.CouiSwitch brandRgbSw,
+            CouiWidgets.CouiSwitch textRgbSw,
+            CouiWidgets.CouiSwitch whiteOutlineSw) {
         if (etLogoText != null) etLogoText.setText("");
         if (enableSw != null) enableSw.setChecked(false);
         if (hideBrandSw != null) hideBrandSw.setChecked(false);
@@ -3210,7 +4017,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void resetSpecs(IosWidgets.IosSwitch enableSwitch) {
+    private void resetSpecs(CouiWidgets.CouiSwitch enableSwitch) {
         if (etSpecCpu != null) etSpecCpu.setText("");
         if (etSpecRam != null) etSpecRam.setText("");
         if (etSpecStorage != null) etSpecStorage.setText("");
@@ -3288,17 +4095,18 @@ public class MainActivity extends Activity {
 
     private void refreshBbkHookStatus() {
         if (this.bbkHookStatusView == null) return;
+        CouiWidgets.Palette p = CouiWidgets.palette();
         long ts = ConfigStore.prefs(this).getLong(MediaBridgeProvider.KEY_LAST_BBK_HOOK_TS, 0L);
         if (ts > 0L) {
             this.bbkHookStatusView.setText(t(
                     "\u2713 Connected to vivo Account (com.bbk.account)",
                     "\u2713 \u0110\u00e3 k\u1ebft n\u1ed1i T\u00e0i kho\u1ea3n vivo (com.bbk.account)"));
-            this.bbkHookStatusView.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+            this.bbkHookStatusView.setTextColor(p.success);
         } else {
             this.bbkHookStatusView.setText(t(
                     "\u26A0 Not hooked yet \u2014 enable \"vivo Account\" (com.bbk.account) in LSPosed",
                     "\u26A0 Ch\u01b0a nh\u1eadn hook \u2014 h\u00e3y t\u00edch \"T\u00e0i kho\u1ea3n vivo\" trong LSPosed r\u1ed3i m\u1edf l\u1ea1i"));
-            this.bbkHookStatusView.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+            this.bbkHookStatusView.setTextColor(p.warning);
         }
     }
 
@@ -3334,17 +4142,18 @@ public class MainActivity extends Activity {
 
     private void refreshPwrHookStatus() {
         if (this.pwrHookStatusView == null) return;
+        CouiWidgets.Palette p = CouiWidgets.palette();
         long ts = ConfigStore.prefs(this).getLong(MediaBridgeProvider.KEY_LAST_PWR_HOOK_TS, 0L);
         if (ts > 0L) {
             this.pwrHookStatusView.setText(t(
                     "\u2713 Connected to Battery App (com.iqoo.powersaving)",
                     "\u2713 \u0110\u00e3 k\u1ebft n\u1ed1i \u1ee9ng d\u1ee5ng Pin (com.iqoo.powersaving)"));
-            this.pwrHookStatusView.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+            this.pwrHookStatusView.setTextColor(p.success);
         } else {
             this.pwrHookStatusView.setText(t(
                     "\u26A0 Not hooked yet \u2014 enable \"Battery\" (com.iqoo.powersaving) in LSPosed",
                     "\u26A0 Ch\u01b0a nh\u1eadn hook \u2014 h\u00e3y t\u00edch \"Pin / Ti\u1ebft ki\u1ec7m pin\" trong LSPosed"));
-            this.pwrHookStatusView.setTextColor(IosWidgets.COLOR_IOS_ORANGE);
+            this.pwrHookStatusView.setTextColor(p.warning);
         }
     }
 
@@ -3600,15 +4409,16 @@ public class MainActivity extends Activity {
     }
 
     private void updateLogoStatusChip() {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         if (logoBrandStatusText != null) {
             File brandFile = ConfigStore.getLogoBrandImageFile(this);
             if (brandFile.exists() && brandFile.length() > 0L) {
                 logoBrandStatusText.setText(String.format(Locale.US, "%s \u2022 %s",
                         t("Brand Logo PNG ready", "\u0110\u00e3 ch\u1ecdn \u1ea3nh Logo h\u00e3ng"), formatSize(brandFile.length())));
-                logoBrandStatusText.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+                logoBrandStatusText.setTextColor(p.success);
             } else {
                 logoBrandStatusText.setText(t("No brand logo PNG selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh Logo h\u00e3ng"));
-                logoBrandStatusText.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+                logoBrandStatusText.setTextColor(p.textSecondary);
             }
         }
         if (logoStatusText != null) {
@@ -3616,15 +4426,16 @@ public class MainActivity extends Activity {
             if (logoFile.exists() && logoFile.length() > 0L) {
                 logoStatusText.setText(String.format(Locale.US, "%s \u2022 %s",
                         t("Model Text PNG ready", "\u0110\u00e3 ch\u1ecdn \u1ea3nh Ch\u1eef t\u00ean m\u00e1y"), formatSize(logoFile.length())));
-                logoStatusText.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+                logoStatusText.setTextColor(p.success);
             } else {
                 logoStatusText.setText(t("No model text PNG selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh Ch\u1eef t\u00ean m\u00e1y"));
-                logoStatusText.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+                logoStatusText.setTextColor(p.textSecondary);
             }
         }
     }
 
     private void updateStatusChip(TextView tv, boolean isCard) {
+        CouiWidgets.Palette p = CouiWidgets.palette();
         SharedPreferences sp = ConfigStore.prefs(this);
         File activeFile = ConfigStore.getActiveMediaFile(this, isCard);
         if (activeFile.exists() && activeFile.length() > 0L) {
@@ -3636,12 +4447,12 @@ public class MainActivity extends Activity {
             float zoom = sp.getFloat(isCard ? ConfigStore.KEY_CARD_ZOOM : ConfigStore.KEY_BG_ZOOM, 1.0f);
             tv.setText(String.format(Locale.US, "%s \u2022 %s \u2022 %d\u00B0 \u2022 %.2fx",
                     typeLabel, formatSize(activeFile.length()), rot, zoom));
-            tv.setTextColor(IosWidgets.COLOR_IOS_GREEN);
+            tv.setTextColor(p.success);
         } else {
             tv.setText(isCard
                     ? t("No card video or image selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh / video th\u1ebb")
                     : t("No background video or image selected", "Ch\u01b0a ch\u1ecdn \u1ea3nh / video n\u1ec1n"));
-            tv.setTextColor(IosWidgets.COLOR_LABEL_SECONDARY);
+            tv.setTextColor(p.textSecondary);
         }
     }
 

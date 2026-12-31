@@ -304,6 +304,67 @@ public final class AppStrings {
                 "安装教程 \u2022 v3.7.0 \u2022 @huyzxr",
                 "Инструкция \u2022 v3.7.0 \u2022 @huyzxr");
 
+        // ===== COUI 17 Theme, Live GitHub Avatar & In-App Direct APK Updater =====
+        put("OriginOS 5, 6 & 7 \u2022 COUI 17 Studio",
+                "OriginOS 5、6 与 7 \u2022 COUI 17 工作室",
+                "OriginOS 5, 6 и 7 \u2022 COUI 17 Студия");
+        put("COUI 17 \u2022 Dark", "COUI 17 \u2022 深色", "COUI 17 \u2022 Тёмная");
+        put("COUI 17 \u2022 Light", "COUI 17 \u2022 浅色", "COUI 17 \u2022 Светлая");
+        put("COUI Accent Color", "COUI 主题强调色", "Акцент COUI 17");
+        put("Appearance & Language", "外观与语言", "Оформление и язык");
+        put("Dark", "深色", "Тёмная");
+        put("Light", "浅色", "Светлая");
+        put("Theme", "主题", "Тема");
+        put("Update Available", "发现新版本", "Доступно обновление");
+        put("New version of About Phone is ready on GitHub",
+                "GitHub 上有新的 About Phone 版本可供更新",
+                "Новая версия About Phone доступна на GitHub");
+        put("Update Now", "立即更新", "Обновить");
+        put("Download & Install", "下载并安装", "Скачать и установить");
+        put("Install Now", "立即安装", "Установить сейчас");
+        put("Downloading update\u2026", "正在应用内下载更新\u2026", "Загрузка обновления\u2026");
+        put("Download complete! Opening installer\u2026",
+                "下载完成！正在启动安装程序\u2026",
+                "Загрузка завершена! Запуск установки\u2026");
+        put("Allow \"Install unknown apps\" to install the update",
+                "请授予“安装未知应用”权限以安装更新",
+                "Разрешите «Установку неизвестных приложений» для обновления");
+        put("Grant Install Permission", "授予安装权限", "Разрешить установку");
+        put("Download failed: ", "下载失败：", "Ошибка загрузки: ");
+        put("Download cancelled", "已取消下载", "Загрузка отменена");
+        put("Cancel Download", "取消下载", "Отменить загрузку");
+        put("Retry Download", "重新下载", "Повторить загрузку");
+        put("APK downloaded & ready to install",
+                "APK 已下载完成，随时可安装",
+                "APK загружен и готов к установке");
+        put("Later", "稍后", "Позже");
+        put("Download APK", "下载 APK", "Скачать APK");
+        put("View on GitHub", "在 GitHub 查看", "Открыть GitHub");
+        put("What's New", "更新内容", "Что нового");
+        put("Tap Download & Install to update directly inside the app.",
+                "点击“下载并安装”即可直接在应用内下载并更新。",
+                "Нажмите «Скачать и установить» для обновления прямо в приложении.");
+        put("Check for Updates", "检查更新", "Проверить обновления");
+        put("Checking GitHub releases\u2026", "正在检查 GitHub 发布\u2026", "Проверка релизов GitHub\u2026");
+        put("You're on the latest version", "当前已是最新版本", "Установлена последняя версия");
+        put("Could not check GitHub updates (offline or network error)",
+                "无法检查 GitHub 更新（离线或网络错误）",
+                "Не удалось проверить обновления GitHub");
+        put("GitHub Author \u2022 Live Avatar",
+                "GitHub 作者 \u2022 实时头像",
+                "Автор GitHub \u2022 Живой аватар");
+        put("Synced live from github.com/huyzxr",
+                "已从 github.com/huyzxr 实时同步",
+                "Синхронизировано с github.com/huyzxr");
+        put("Syncing live avatar\u2026",
+                "正在同步实时头像\u2026",
+                "Загрузка живого аватара\u2026");
+        put("Refresh Avatar", "刷新头像", "Обновить аватар");
+        put("GitHub avatar updated live", "已实时刷新 GitHub 头像", "Аватар GitHub обновлён");
+        put("Setup steps \u2022 Updates \u2022 @huyzxr",
+                "使用教程 \u2022 检查更新 \u2022 @huyzxr",
+                "Инструкция \u2022 Обновления \u2022 @huyzxr");
+
         // ===== Guide & About =====
         put("How to Apply", "使用指南", "Как применить");
         put("1. Enable About Phone in LSPosed and select System Settings (com.android.settings).\n"
